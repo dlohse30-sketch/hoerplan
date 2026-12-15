@@ -1,11 +1,11 @@
 /* Hörplan – 00-lokal: eigenständige Version ohne Claude.
    Texterkennung auf dem Gerät (Tesseract.js) und Auswertung des erkannten Textes,
    Dateien speichern über den Browser. */
-const OCR_LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+const OCR_LIB='vendor/ocr/tesseract.min.js';
 let ocrWorkerP=null;
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)})}
 function ocrWorker(){
-  if(!ocrWorkerP)ocrWorkerP=(async()=>{if(!window.Tesseract)await loadScript(OCR_LIB);return Tesseract.createWorker(['deu','eng'])})().catch(e=>{ocrWorkerP=null;throw e});
+  if(!ocrWorkerP)ocrWorkerP=(async()=>{if(!window.Tesseract)await loadScript(OCR_LIB);const base=new URL('vendor/ocr/',location.href).href;return Tesseract.createWorker(['deu','eng'],1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',workerBlobURL:false})})().catch(e=>{ocrWorkerP=null;throw e});
   return ocrWorkerP;
 }
 async function ocrImage(file,onStep){const w=await ocrWorker();if(onStep)onStep();const r=await w.recognize(file);return r.data.text||''}
@@ -174,7 +174,7 @@ const LOCAL_OCR=typeof window==='undefined'?null:{
     let text='';for(const f of imgs){if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};text+='\n'+await ocrImage(f)}
     if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};
     window.lastOcrText=text;
-    if(/Player/.test(prompt))return parseStandText(text,S.books.filter(isOpen));
+    if(/gerade abgespielt/.test(prompt))return parseStandText(text,S.books.filter(isOpen));
     return{items:parseBooksText(text,S.books)};
   }
 };
