@@ -11,11 +11,11 @@ function ocrWorker(){
 async function ocrImage(file,onStep){const w=await ocrWorker();if(onStep)onStep();const r=await w.recognize(file);return r.data.text||''}
 
 /* ---------- Text auswerten ---------- */
-const HP_STOP=/^(start|bibliothek|stöbern|stobern|profil|titel|empfehlungen|info|merkzettel|reinhören|reinhoren|weiterhören|weiterhoren|abspielen|in bibliothek anzeigen|titel holen|fertig|hörbuch|horbuch|gesprochen von|von gesprochen von|von|erster teil der serie|listen|hörbücher|podcasts|sortieren|filter|alle titel|verfügbare guthaben.*|regulärer preis.*|um .* reduziert.*|\d+\. titel|\d+ titel)$/i;
+const HP_STOP=/^(start|bibliothek|stöbern|stobern|profil|titel|empfehlungen|info|merkzettel|reinhören|reinhoren|weiterhören|weiterhoren|abspielen|in bibliothek anzeigen|titel holen|fertig|inhaltsangabe|mehr optionen|mehr|beschreibung|details|kapitel|hörbuch|horbuch|gesprochen von|von gesprochen von|von|erster teil der serie|listen|hörbücher|podcasts|sortieren|filter|alle titel|verfügbare guthaben.*|regulärer preis.*|um .* reduziert.*|\d+\. titel|\d+ titel)$/i;
 function hpFixDigits(s){return s.replace(/(\d)[Tt](?=\s*min)/g,'$17').replace(/(\d)[oO](?=\s*(h|min|std))/gi,'$10').replace(/(\d)[lI|](?=\s*(h|min|std))/gi,'$11').replace(/\b[lI](\d)(?=\s*(h|min|std))/gi,'1$1')}
 function hpDur(s){
   s=hpFixDigits(s);
-  let m=s.match(/(\d{1,3})\s*(?:h|std\.?|stunden?)\s*(?:(\d{1,2})\s*(?:m\b|min\.?|minuten))?/i);
+  let m=s.match(/(\d{1,3})\s*(?:h\b|std\.?|st\.|stunden?)\s*(?:(\d{1,2})\s*(?:m\b|m\.|min\.?|minuten))?/i);
   if(m)return(+m[1])*60+(+(m[2]||0));
   m=s.match(/(\d{1,3})\s*(?:min\.?|minuten)\b/i);if(m)return +m[1];
   m=s.match(/\b(\d{1,2}):(\d{2})\s*(?:std|h)\b/i);if(m)return(+m[1])*60+(+m[2]);
@@ -25,11 +25,14 @@ const hpLetters=s=>(s.match(/[A-Za-zÄÖÜäöüß]/g)||[]).length;
 const HP_SHORT=new Set(['die','der','das','des','dem','den','ein','eine','im','am','zum','zur','the','a','an','of','und','in','es','er','sie','wir','ich','mo','ii','iii','iv']);
 function hpStrip(l){
   let t=l.split(' ');
+  /* deutliche Störzeichen in den ersten Wörtern: alles davor abschneiden */
+  let k=-1;for(let i=0;i<Math.min(4,t.length-1);i++){const w=t[i];if(/[;%\\{}<>=~^*_]/.test(w)&&/^[A-ZÄÖÜa-zäöü]/.test(t[i+1]||''))k=i}
+  if(k>=0)t=t.slice(k+1);
   /* Reste von Covern am Zeilenanfang entfernen */
   while(t.length>1){const w=t[0],c=w.replace(/[^A-Za-zÄÖÜäöüß0-9]/g,'');
     const ok=/^[A-ZÄÖÜ0-9„"'‚]/.test(w)&&!/[^A-Za-zÄÖÜäöüß0-9.'’,:!?-]/.test(w.replace(/^[„"‚']/,''))&&(c.length>=3||HP_SHORT.has(c.toLowerCase()));
     if(ok)break;t.shift()}
-  while(t.length>1&&(hpLetters(t[t.length-1])<2&&!/^(\d+[.,]?\d*|I|V|X)$/.test(t[t.length-1])))t.pop();
+  while(t.length>1&&(hpLetters(t[t.length-1])<2&&!/^(\d+[.,]?\d*\)?|I|V|X)$/.test(t[t.length-1])))t.pop();
   return t.join(' ').trim();
 }
 function hpClean(text){
@@ -46,6 +49,7 @@ function hpIsTitle(l){
   if(HP_STOP.test(l.toLowerCase().replace(/[.:]+$/,'')))return false;
   if(/bewertung|guthaben|€|preis|abo\b|verbleibend|übrig|ubrig|gesprochen|hörbuch\s*[-·•+]|start bibliothek/i.test(l))return false;
   if(/^von\s/i.test(l)&&hpIsName(l.slice(4)))return false;
+  if(/kapitel\s*\d|merkzettel|empfehlungen|gelesen von|wird hinzugef|weiterh.?ren|reinh.?ren|abspielen|clips|notizen|titeldetails|h[oö]rprotokoll|geschwindigkeit|auto-modus|\btimer\b|schlaf-?timer|lesezeichen|chapter\s*\d/i.test(l))return false;
   if(!/^[A-ZÄÖÜ0-9„"‚']/.test(l))return false;
   if(/\d{1,2}:\d{2}/.test(l))return false;
   return true;
@@ -62,10 +66,24 @@ function hpMatch(title,books){
 }
 function hpIsName(x){const w=x.split(/,|\bund\b/)[0].trim().split(' ');return w.length<=5&&!w.some(t=>/^[a-zäöü]{3,}/.test(t)&&!/^(von|van|de|der|den|le|la|du)$/.test(t))}
 function hpName(x){let w=x.split(/,|\bund\b/)[0].trim().split(' ');while(w.length>1&&hpLetters(w[w.length-1])<2)w.pop();return w.join(' ').replace(/[\s.]+$/,m=>m.includes('.')&&/[A-Z]\.$/.test(w[w.length-1])?'.':'')}
-function hpTitle(t){t=String(t||'').replace(/\s*\([^)]*(\.{2,}|…)?\s*\d*$/,'').replace(/(\.{2,}|…)\s*\d*$/,'').replace(/\s+\d{1,2}$/,'').replace(/\bIll\b/g,'III').replace(/\bIl\b/g,'II').trim();return t}
+function hpTitle(t){t=String(t||'').replace(/\s*\([^)]*(\.{2,}|…)?\s*\d*$/,'').replace(/(\.{2,}|…)\s*\d*$/,'').replace(/\bIll\b/g,'III').replace(/\bIl\b/g,'II').trim();return t}
 /* Bücher aus Bibliothek, Merkzettel, Detailseite oder Player */
 function parseBooksText(text,books){
   const L=hpClean(text),items=[];let cur=null;
+  /* Detailseite: Titel steht über der Zeile „Hörbuch · 30h 6m“ */
+  const hI=L.findIndex(l=>/h[oö]rbuch\s*[-·•+]?\s*\d/i.test(l)&&hpDur(l)!==null);
+  if(hI>0&&/gesprochen\s+von/i.test(text)){
+    let ti=-1;for(let j=Math.max(0,hI-3);j<hI;j++){const c=L[j];if(hpIsTitle(c)&&!hpJunk(c)&&hpLetters(c)>=5&&!((c.match(/[A-ZÄÖÜ]/g)||[]).length/hpLetters(c)>0.7)){ti=j;break}}
+    if(ti>=0){const it={title:L[ti],lengthMin:hpDur(L[hI])};
+      if(ti<hI-1&&/\s\d+([.,]\d+)?$/.test(L[hI-1])&&!/\(/.test(L[hI-1]))it.series=L[hI-1];
+      const g=L.findIndex(l=>/gesprochen\s+von/i.test(l));const nx=L[g+1]||'';
+      if(g>=0&&hpLetters(nx)>4){const w=nx.split(' ');const k=w.length>=4?Math.floor(w.length/2):Math.min(2,w.length);it.author=w.slice(0,k).join(' ');if(w.length>k)it.narrator=w.slice(k).join(' ').replace(/^(und|and)\s+/i,'')}
+      if(/weiterh.?ren|abspielen|in bibliothek anzeigen/i.test(text))it.owned=true;else if(/titel holen|\d+,\d{2}\s*€/i.test(text))it.owned=false;
+      items.push(it);
+      /* danach nur noch die Player-Leiste auswerten */
+      for(let i=hI+1;i<L.length;i++){const d=hpDur(L[i]);if(d!==null&&/verbleibend|übrig|ubrig|left|remaining/i.test(L[i])){let t=null;for(let j=i-1;j>=Math.max(hI,i-2);j--){if(hpIsTitle(L[j])&&!hpJunk(L[j])){t=L[j].replace(/\.{2,}|…/g,'').replace(/\s*\d+\s*$/,'').trim();break}}items.push({title:t||it.title,remainingMin:d});break}}
+      return hpFinish(items,text,books)}
+  }
   const push=()=>{if(cur&&cur.title)items.push(cur);cur=null};
   for(let i=0;i<L.length;i++){
     const l=L[i],low=l.toLowerCase();
@@ -84,31 +102,53 @@ function parseBooksText(text,books){
     if(hpIsTitle(l)&&(hpLetters(l)>=5||hpMatch(l,books))){
       /* Reihe mit Bandnummer direkt unter dem Titel */
       if(cur&&cur.title&&!cur.lengthMin&&!cur.author&&!cur.series){
-        if(cur.cont&&/\s\d+([.,]\d+)?$/.test(l)&&l.length<50&&!/book\s*\d|band\s*\d/i.test(l)){cur.series=l;continue}
+        if(cur.cont&&/\s\d+([.,]\d+)?$/.test(l)&&l.length<50&&!/\.{2,}|…|\(/.test(l)&&!/book\s*\d|band\s*\d/i.test(l)){cur.series=l;continue}
         if(cur.cont){push();cur={title:l};continue}
         if(hpMatch(l,books)&&!hpMatch(cur.title,books)){cur.title=l;continue}
         if(/(\s(and|of|the|der|die|das|und|von|des|vom|zum|zur)|,|-)$/i.test(cur.title)){cur.title=cur.title.replace(/-$/,'')+(cur.title.endsWith('-')?'':' ')+l;cur.cont=1;continue}
-        if(hpMatch(cur.title,books)){if(/\s\d+([.,]\d+)?$/.test(l)&&l.length<50)cur.series=l;continue}
+        if(hpMatch(cur.title,books)){if(/\s\d+([.,]\d+)?$/.test(l)&&l.length<50&&!/\.{2,}|…|\(/.test(l))cur.series=l;continue}
         const joined=cur.title.replace(/-$/,'')+(cur.title.endsWith('-')?'':' ')+l;
         if(hpMatch(joined,books)&&!hpMatch(cur.title,books)){cur.title=joined;cur.cont=1;continue}
-        if(/\s\d+([.,]\d+)?$/.test(l)&&l.length<50&&!/book\s*\d|band\s*\d/i.test(l)){cur.series=l;continue}
+        if(/\s\d+([.,]\d+)?$/.test(l)&&l.length<50&&!/\.{2,}|…|\(/.test(l)&&!/book\s*\d|band\s*\d/i.test(l)){cur.series=l;continue}
         if(/^[a-zäöü]/.test(l)||/(\s(and|of|the|der|die|das|und|von|des)|,)$/i.test(cur.title)||/^(book|band|teil)\b|,\s*(book|band)\s*\d/i.test(l)){cur.title=joined;cur.cont=1;continue}
-        cur.title=l;continue}
+        const caps=s=>{const a=(s.match(/[A-ZÄÖÜ]/g)||[]).length,b=hpLetters(s);return b&&a/b>0.7};
+        if(caps(cur.title)||hpJunk(cur.title)||hpLetters(cur.title)<6){cur.title=l;continue}
+        continue}
       push();cur={title:l};continue}
   }
   push();
+  return hpFinish(items,text,books,L);
+}
+function hpFinish(items,text,books,L){
+  L=L||hpClean(text);
+  /* Vollbild-Player: Restzeit ohne erkannten Titel */
+  if(!items.some(x=>x.remainingMin!=null)){const rl=L.find(l=>/verbleibend|übrig|ubrig|remaining|left/i.test(l)&&hpDur(l)!==null);
+    if(rl){const b=hpScan(text,books);if(b)items.push({title:b.title,remainingMin:hpDur(rl)})}}
   /* Zuordnen und Rauschen entfernen, doppelte zusammenführen */
   const out=[],byT=new Map();
   for(const it of items){
-    const b=hpMatch(it.title,books);
+    let b=hpMatch(it.title,books);
+    if(!b&&it.remainingMin!=null&&!it.author&&!it.lengthMin){b=hpScan(text,books);if(!b&&hpJunk(it.title))continue}
+    if(!b&&hpJunk(it.title)&&!it.author)continue;
     if(!b&&!(it.author||it.lengthMin||it.remainingMin!=null))continue;
     const key=b?b.id:hpNorm(hpTitle(it.title));const prev=byT.get(key);
     if(prev){for(const k of ['author','narrator','series','lengthMin','remainingMin'])if(prev[k]==null&&it[k]!=null)prev[k]=it[k];if(it.finished)prev.finished=true;continue}
-    const o={title:b?b.title:hpTitle(it.title),author:it.author||null,narrator:it.narrator||null,series:it.series||null,lengthMin:it.lengthMin||null,
+    let ser=it.series||null;const pm=String(it.title).match(/\(([^)]*\D\s\d+(?:[.,]\d+)?)\)\s*$/);if(pm&&!ser)ser=pm[1];
+    const o={title:b?b.title:hpTitle(String(it.title).replace(/\s*\([^)]*\)\s*$/,'')),author:it.author||null,narrator:it.narrator||null,series:ser,lengthMin:it.lengthMin||null,
       remainingMin:it.remainingMin!=null?it.remainingMin:null,finished:!!it.finished,app:/spotify/i.test(text)?'spotify':/audible|guthaben/i.test(text)?'audible':null,
       owned:typeof it.owned==='boolean'?it.owned:null,matchId:b?b.id:null};byT.set(key,o);out.push(o);
   }
   return out;
+}
+function hpJunk(t){const w=String(t).split(' ');const sh=w.filter(x=>hpLetters(x)<=2).length;return sh>=2&&sh/w.length>0.3}
+/* Buch im gesamten Text suchen (z. B. Titel auf dem Cover im Vollbild-Player) */
+function hpScan(text,books){
+  const T=' '+String(text).toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim()+' ';let best=null,bs=0;
+  for(const b of books){const w=hpNorm(b.title).split(' ').filter(x=>x.length>=4);if(!w.length)continue;
+    const hit=w.filter(x=>T.includes(' '+x+' ')).length;if(hit<Math.min(2,w.length)||hit/w.length<0.6)continue;
+    const sc=hit/w.length+(b.status==='run'?0.3:0)+(hpNorm(b.author).split(' ').some(a=>a.length>=4&&T.includes(' '+a+' '))?0.2:0);
+    if(sc>bs){bs=sc;best=b}}
+  return best;
 }
 /* Player-Leiste: Titel und Restzeit */
 function parseStandText(text,books){
@@ -116,8 +156,8 @@ function parseStandText(text,books){
   for(let i=L.length-1;i>=0;i--){
     const l=L[i];if(!/verbleibend|übrig|ubrig|left|remaining/i.test(l))continue;
     const R=hpDur(l);if(R===null)continue;
-    let t=null;for(let j=i-1;j>=Math.max(0,i-3);j--){const c=L[j].replace(/\.{2,}|…/g,'').replace(/\s*\d+\s*$/,'').trim();if(hpIsTitle(c)){t=c;break}}
-    const b=t&&hpMatch(t,books);
+    let t=null;for(let j=i-1;j>=Math.max(0,i-3);j--){if(!hpIsTitle(L[j].replace(/\.{2,}|…/g,'')))continue;const c=L[j].replace(/\.{2,}|…/g,'').replace(/\s*\d+\s*$/,'').trim();if(hpIsTitle(c)&&!hpJunk(c)){t=c;break}}
+    const b=(t&&hpMatch(t,books))||hpScan(text,books);
     return{title:b?b.title:(t||'').replace(/\s*\(.*$/,'').trim()||null,author:null,lengthMin:null,remainingMin:R,matchId:b?b.id:null};
   }
   const any=L.map(hpDur).find(x=>x!==null);

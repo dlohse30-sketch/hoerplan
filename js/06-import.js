@@ -70,7 +70,7 @@ function buildImport(items){
   }
   sheetOnly('imp');imp={rows};
   const act=rows.filter(r=>r.kind!=='same'),same=rows.length-act.length;
-  if(!rows.length){openSheet2(`<h3>Nichts erkannt</h3><p>Auf dem Screenshot wurde kein Hörbuch gefunden.</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
+  if(!rows.length){openSheet2(`<h3>Nichts erkannt</h3><p>Auf dem Screenshot wurde kein Hörbuch gefunden.</p><p class="meta">Am besten klappt es mit der Detailseite eines Buchs (Titel, „Hörbuch · 30h 6m“, Von / Gesprochen von) oder mit der Bibliotheksliste. Im Vollbild-Player steht der Titel oft nur auf dem Cover – den erkennt die App nur, wenn das Buch schon im Plan ist.</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
   const li=rows.map((r,i)=>r.kind==='same'?'':`<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind==='new'?' n':''}">${r.kind==='new'?'neu':'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span></span></li>`).join('');
   const hasNew=rows.some(r=>r.kind==='new'&&r.n.status!=='done');
   openSheet2(`<h3>Vorschau</h3><p class="meta">${rows.length} Bücher erkannt${same?`, ${same} davon schon aktuell`:''}. Prüfe die Liste und übernimm, was stimmt.</p>
