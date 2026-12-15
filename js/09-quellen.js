@@ -42,7 +42,7 @@ function openOnboard(){
   openSheet2(`<h3>Willkommen beim Hörplan</h3>
   <p class="tagl">Planen. Hören. Abhaken.</p>
   <details class="bcd tvd"><summary><span class="bcn">▶ Kurzes Video: Was kann der Hörplan?</span><span class="meta">1:29</span></summary><video class="tvid" controls playsinline preload="none" poster="media/teaser.jpg" src="media/teaser.mp4" aria-label="Video: Was kann der Hörplan?"></video></details>
-  <p class="meta">Dein eigener, privater Plan: Niemand sonst sieht deine Bücher. Drei kurze Fragen, dann geht es los.</p>
+  <p class="meta">Dein eigener, privater Plan: Niemand sonst sieht deine Bücher (<a href="datenschutz.html">Datenschutz</a>). Drei kurze Fragen, dann geht es los.</p>
   <span class="lbl">1. Wo hörst du meistens?</span>
   <div class="seg" id="obsrc">${SRC.map(([k,l])=>`<button type="button" class="chip" data-obs="${k}" aria-pressed="${k===ob.src}">${l}</button>`).join('')}</div>
   <label class="f" for="obt">2. Wie viel hörst du ungefähr pro Tag? <span id="obv"></span></label>
