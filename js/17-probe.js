@@ -5,9 +5,20 @@ async function demoStart(){
   try{
     const r=await fetch('beispiel-hoerplan.json');if(!r.ok)throw 0;const d=await r.json();
     if(!d||!Array.isArray(d.books))throw 0;
+    demoShift(d);
     const p={...(d.set||{}),books:d.books,speed:+d.speed||1,onb:true};
     localStorage.setItem('hoerplan.demo',JSON.stringify(p));sessionStorage.setItem('hpDemo','1');location.reload();
   }catch(e){toast('Die Beispieldaten konnten nicht geladen werden')}
+}
+/* Beispieldaten stammen vom 15.12.2026: alle Daten so verschieben, dass sie zum heutigen Tag passen */
+function demoShift(d){
+  const ref=d.stand||'2026-12-15',D=Math.round((Date.parse(today())-Date.parse(ref))/864e5);if(!D)return;
+  const sh=x=>{if(!/^\d{4}-\d\d-\d\d$/.test(x||''))return x;const t=new Date(Date.parse(x)+D*864e5);return t.toISOString().slice(0,10)};
+  const [ry,rm]=ref.split('-').map(Number),[ty,tm]=today().split('-').map(Number),M=(ty*12+tm)-(ry*12+rm);
+  for(const b of d.books){for(const k of ['done','start','upd','pausedAt'])if(b[k])b[k]=sh(b[k]);
+    if(b.status==='done'&&b.done){b.year=+b.done.slice(0,4);b.month=+b.done.slice(5,7)}
+    else if(b.year&&b.month){const k=b.year*12+b.month-1+M;b.year=Math.floor(k/12);b.month=k%12+1}}
+  const L=d.set&&d.set.log;if(L&&typeof L==='object'){const o={};for(const k in L)o[sh(k)]=L[k];d.set.log=o}
 }
 function demoEnd(){try{localStorage.removeItem('hoerplan.demo');sessionStorage.removeItem('hpDemo')}catch(e){}location.reload()}
 if(DEMO){
