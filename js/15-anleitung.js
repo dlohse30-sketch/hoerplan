@@ -1,0 +1,75 @@
+/* Hörplan – 15-anleitung: alle Erklärtexte an einer Stelle.
+   Die Anleitung (⚙ → Anleitung) und die Spielregeln (Erfolge, Aufgabenwahl) lesen beide von hier.
+   Zahlen stehen nicht im Text, sondern als {Platzhalter}: Die App setzt die Werte ein, mit denen sie auch rechnet. */
+
+/* Werte für die Platzhalter – kommen aus den Regeln in 14-aufgaben */
+function guideVars(){const p=x=>'+'+Math.round((x-1)*100)+' %';return{
+  wahl:QC.wahl,f1:p(QC.F[0]),f2:p(QC.F[1]),f3:p(QC.F[2]),gar:QC.gar,rr:QC.rr,
+  capb:JCAP.b,caps:JCAP.s,capg:JCAP.g,
+  leicht:`3–${QC.mid-1}`,mittel:`${QC.mid}–${QC.hard-1}`,schwer:`${QC.hard}–9`,
+  odds:guideOdds()}}
+function guideOdds(){const pc=x=>Math.round(x*100)+' %',t=v=>{const o=JODDS[v];return`<tr><td>${v}</td><td>${pc(o.b)}</td><td>${pc(o.s)}</td><td>${pc(o.g)}</td><td>${pc(1-Math.pow(1-o.g,QC.rr+1))}</td></tr>`};
+  return`<table class="qtab"><tr><th></th><th>Bronze</th><th>Silber</th><th>Gold</th><th>Gold mit ${QC.rr}× neu</th></tr>${['leicht','mittel','schwer'].map(t).join('')}</table>`}
+function gfill(s,V){return String(s).replace(/\{(\w+)\}/g,(m,k)=>k in V?V[k]:m)}
+
+/* ---------- Spielregeln ---------- */
+const RULES=[
+  {t:'Monats-Aufgaben',p:['Drei Aufgaben pro Monat: zwei legt die App fest, die dritte wählst du aus drei Karten (normal, schwer, extrem). Du hast {wahl} Tage Zeit, sonst nimmt die App „normal“. Erledigte Aufgaben bleiben erledigt. Zum Monatsende wird das Ergebnis eingefroren: Spätere Änderungen an Büchern wirken sich nicht mehr auf Aufgaben, Ziehung und Joker aus.']},
+  {t:'Stufen und Monatswert',p:['Ziele richten sich nach deinem Schnitt der letzten 90 Tage: normal {f1}, schwer {f2}, extrem {f3}. Punkte: normal 1, schwer 2, extrem 3. Die Summe der drei Aufgaben ergibt den Monatswert: {leicht} leicht, {mittel} mittel, {schwer} schwer.']},
+  {t:'Joker-Ziehung',p:['Jeder Monat, den du ohne Joker meisterst, bringt eine Ziehung. Die Chancen hängen vom Monatswert ab:','{odds}','Jede Ziehung steht für den Monat fest – Neuladen ändert nichts.']},
+  {t:'Lager und Aufwertung',p:['Du kannst höchstens {capb} Bronze, {caps} Silber und {capg} Gold besitzen. Ist die gezogene Art voll, wird sie zur nächsthöheren. Ist auch Gold voll, verfällt die Ziehung.','<span class="meta">Beispiel: {capb} Bronze im Lager, du ziehst Bronze → du bekommst Silber.</span>']},
+  {t:'Neu ziehen',p:['Solange das Ziehungsfenster offen ist, kannst du mit einem Bronze-Joker neu ziehen, bis zu {rr}-mal. Das letzte Ergebnis gilt, auch wenn es schlechter ist. Schließt du das Fenster, steht das Ergebnis fest.']},
+  {t:'Gold-Garantie',p:['Zählt schwere Monate, die du ohne Joker geschafft hast und deren erste Ziehung kein Gold war. Nach {gar} solchen Monaten ist im nächsten schweren Monat Gold garantiert. Sobald du Gold ziehst – auch per Neu-Ziehen –, beginnt der Zähler von vorn.']},
+  {t:'Joker einsetzen',p:['<b>Bronze</b> tauscht eine offene Aufgabe (nicht den Monatsplan) gegen eine gleich schwere oder schwerere – oder wiederholt eine Ziehung. <b>Silber</b> rettet einen Monat, in dem genau eine Aufgabe fehlt. <b>Gold</b> rettet einen ganzen Monat. Über Rettungen entscheidest du bis Ende des Folgemonats. Ein geretteter Monat hält die Serie, bringt aber keine Ziehung.']},
+  {t:'Pause',p:['In ⚙ → Erfolge kannst du die Erfolge pausieren. Pausierte Monate zählen nicht: keine Aufgaben, keine Ziehung, die Serie wächst nicht und reißt nicht, Joker und Gold-Garantie bleiben erhalten. Pause und Fortsetzen gelten ab dem nächsten Monat, in den ersten {wahl} Tagen eines Monats auch für den laufenden.']}
+];
+function rulesBody(){const V=guideVars();
+  return RULES.map(r=>`<details><summary>${r.t}</summary>${r.p.map(x=>{const h=gfill(x,V);return h.startsWith('<table')?h:`<p>${h}</p>`}).join('')}</details>`).join('')}
+
+/* ---------- Anleitung ---------- */
+const GUIDE=[
+  {t:'Erste Schritte',k:'Einrichten oder erst mit Beispieldaten umsehen.',go:{tab:'set',open:'Ausprobieren'},
+    s:['Auf der leeren Startseite „Jetzt einrichten“ tippen: wo du hörst und wie viel pro Tag.','Erste Bücher per Screenshot holen oder eintippen.','„Umplanen“ verteilt sie auf die Monate.'],
+    tip:['Zum Umsehen ohne eigene Daten: ⚙ → Ausprobieren. Dein Plan bleibt dabei unberührt.','Als App auf dem Startbildschirm startet der Hörplan schneller und läuft auch offline: ⚙ → Als App auf den Startbildschirm.']},
+  {t:'Bücher erfassen',k:'Per Screenshot, als eingefügter Text, getippt oder aus Excel.',go:{tab:'plan',el:'#impb'},
+    s:['In Audible oder Spotify Screenshots der Bibliothek, des Merkzettels oder einer Detailseite machen.','„Screenshot importieren“ tippen und die Bilder wählen – die Texterkennung läuft auf deinem Gerät.','In der Vorschau prüfen, was übernommen wird, und bestätigen.','Einzelne Bücher mit ＋ unten rechts eintippen.'],
+    tip:['Klappt die Erkennung nicht: in ⚙ → Import per Screenshot „Text einfügen“ nutzen, etwa mit Text aus Google Lens.','Bücher bearbeiten: auf ein Buch tippen. Dort gibt es auch Reihe, Genre, Sprecher, Bewertung, Notiz und „Englische Ausgabe“.','Viele Bücher auf einmal ändern: ⚙ → Plan ausgeben → als Tabelle, in Excel bearbeiten und mit „Tabelle laden“ zurückholen.']},
+  {t:'Hörstand aktualisieren',k:'Wie weit du bist – per Screenshot vom Player oder von Hand.',go:{tab:'plan',el:'#standb'},
+    s:['Oben „Hörstand“ tippen.','Einen Screenshot vom Player oder der Detailseite wählen: Die App liest die Restzeit und ordnet das Buch zu.','Oder den Fortschritt im Buch selbst eintragen.'],
+    tip:['Aus dem Hörstand entsteht dein Hörkalender. Einen Tag vergessen? Im Hörstand-Fenster bei „Gehört am“ den Tag wählen, bis zu 60 Tage zurück.','Ein fertiges Buch wird automatisch abgehakt. Über „Nochmal hören“ im Buch hörst du es ein zweites Mal.']},
+  {t:'Planen und Umplanen',k:'Monate, Tempo, Pensum pro Tag und Vorsprung oder Rückstand.',go:{tab:'plan',el:'#replanb'},
+    s:['Oben siehst du, wie viel in diesem Monat noch zu hören ist und wie viel das pro Tag bedeutet.','„Umplanen“ verteilt offene Bücher ab heute neu – nach gemessenem Tempo, einem eigenen Wert pro Tag oder einem Zieldatum.','Erst die Vorschau ansehen, dann übernehmen.'],
+    tip:['Bücher mit „Fest in diesem Monat“ bleiben beim Umplanen, wo sie sind.','Mit ⋮⋮ ziehst du ein Buch an eine andere Stelle; mit ‹ › blätterst du durch die Monate.','Hörgeschwindigkeit, Audible-Guthaben und Spotify-Stunden stellst du in ⚙ ein.','↶ oben macht die letzte Änderung rückgängig.']},
+  {t:'Statistik und Hörkalender',k:'Überblick, Verlauf, Verteilung und deine Hörtage.',go:{tab:'stats'},
+    s:['Im Tab Statistik zwischen Überblick, Verlauf und Verteilung wechseln.','Den Zeitraum wählen: Monat, Quartal, Jahr, Gesamt oder eigener Zeitraum.','Im Hörkalender auf einen Tag tippen, um zu sehen, wie viel du gehört hast.'],
+    tip:['Zum Monatsanfang gibt es einen Rückblick auf den Vormonat – auch als Bild zum Teilen.','„Mit vorherigem Zeitraum vergleichen“ zeigt, ob du mehr oder weniger gehört hast.']},
+  {t:'Reihen',k:'Fortschritt jeder Reihe, gefiltert nach laufend, geplant oder fertig.',go:{tab:'series'},
+    s:['Beim Buch die Reihe mit Band eintragen, etwa „Tintenwelt 3“.','Im Tab Reihen siehst du, wie weit du in jeder Reihe bist.','Mit den Filtern Laufend, Geplant und Fertig behältst du den Überblick.'],
+    tip:['Fehlt ein Band in deinem Plan, steht bei der Reihe „fehlt im Plan“.']},
+  {t:'Erfolge',k:'Monats-Aufgaben, Joker, Abzeichen und Stufen.',go:{tab:'ach'},rules:true,
+    s:['Zu Monatsbeginn wählst du deine dritte Aufgabe – je schwerer, desto bessere Joker-Chancen.','Schaffst du alle drei Aufgaben, ziehst du einen Joker.','Abzeichen und Stufen kommen mit jedem gehörten Buch von selbst.'],
+    tip:['ⓘ an den Monats-Aufgaben zeigt die Spielregeln mit deinem persönlichen Stand.','Keine Lust auf Aufgaben? In ⚙ → Erfolge pausieren oder ganz ausschalten.']},
+  {t:'Daten und Geräte',k:'Auf dem Gerät, in deinem Google Drive, als Sicherung.',go:{tab:'set',open:'Speichern'},
+    s:['Ohne alles Weitere bleiben deine Daten nur auf diesem Gerät.','Für Handy und Computer: ⚙ → Speichern → „Mit Google Drive verbinden“, auf jedem Gerät einmal.','Ab und zu ⚙ → Sicherung → „Sicherung speichern“.'],
+    tip:['Die App sieht in deinem Drive nur ihren eigenen, versteckten Ordner.','Neu anfangen: ⚙ → Sicherung → Zurücksetzen (Erfolge, Plan oder alles).','Den Plan zum Ausdrucken oder für Excel: ⚙ → Plan ausgeben.']}
+];
+function guideHTML(){const V=guideVars();
+  return GUIDE.map((g,i)=>`<details class="gd"><summary><b>${g.t}</b><span class="meta">${g.k}</span></summary>
+    <span class="lbl">So geht's</span><ol class="howto">${g.s.map(x=>`<li>${gfill(x,V)}</li>`).join('')}</ol>
+    ${g.tip&&g.tip.length?`<span class="lbl">Tipps</span><ul class="gtip">${g.tip.map(x=>`<li>${gfill(x,V)}</li>`).join('')}</ul>`:''}
+    ${g.rules?`<details class="qrules"><summary>Spielregeln im Detail</summary>${rulesBody()}</details>`:''}
+    <div class="acts"><button class="btn" data-ggo="${i}">Zeigen</button></div></details>`).join('')}
+function renderGuide(){const b=$('#guide');if(b&&!b.dataset.ok){b.innerHTML=guideHTML();b.dataset.ok='1'}}
+/* „Zeigen“: an die passende Stelle springen und sie kurz hervorheben */
+function guideGo(go){
+  tab=go.tab;setTab();render();
+  setTimeout(()=>{let el=null;
+    if(go.open){el=[...document.querySelectorAll('#vset details.setd')].find(d=>d.querySelector('.st')&&d.querySelector('.st').textContent.trim()===go.open);if(el)el.open=true}
+    else if(go.el)el=$(go.el);
+    if(!el||el.classList.contains('hide')){window.scrollTo({top:go.el&&/standb|replanb/.test(go.el)?0:document.querySelector('nav.tabs').offsetTop,behavior:'smooth'});if(!el)return}
+    el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('gflash');void el.offsetWidth;el.classList.add('gflash');setTimeout(()=>el.classList.remove('gflash'),2200)},60)}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-ggo]');if(t){const g=GUIDE[+t.dataset.ggo];if(g){closeSheet2();guideGo(g.go)}return}
+  if(e.target.closest('[data-guide]')){e.preventDefault();closeSheet2();guideGo({tab:'set',open:'Anleitung'})}
+});
+document.addEventListener('toggle',e=>{if(e.target.id==='setguide'&&e.target.open)renderGuide()},true);

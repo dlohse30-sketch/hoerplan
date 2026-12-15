@@ -11,6 +11,8 @@ const QT={
 };
 const JXN={b:'Tausch-Joker',s:'Rettungs-Joker',g:'Serien-Joker'};
 const LVN=['normal','schwer','extrem'],JN={b:'Bronze',s:'Silber',g:'Gold'},JX={b:'Tausch',s:'Rettung',g:'Serie'},JCAP={b:3,s:2,g:1};
+/* Regelwerte – die Anleitung (15-anleitung) liest sie für ihre Texte */
+const QC={wahl:7,F:[1.1,1.25,1.4],gar:2,rr:3,mid:5,hard:7};
 const JODDS={leicht:{b:.70,s:.25,g:.05},mittel:{b:.45,s:.40,g:.15},schwer:{b:.20,s:.45,g:.35}};
 const isEn=b=>b.lang==='en';
 const kStart=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}-01`;
@@ -32,7 +34,7 @@ function qBase(c){
 /* Ziel einer Aufgabe je Stufe (Minuten bzw. Tage) */
 function qTarget(q,t,l){
   if(!q.v){if(t==='hrs')return q.tg.hrs*60;if(t==='days')return q.tg.days;if(t==='long')return 180;if(t==='early')return Math.max(60,q.R/2);return 1}
-  const F=[1.1,1.25,1.4][l-1]||1.1;
+  const F=QC.F[l-1]||QC.F[0];
   if(t==='hrs')return Math.max(3,Math.round(q.avg*q.per*F/60))*60;
   if(t==='days')return Math.min(Math.floor(q.per*.95),Math.max(3,Math.ceil(q.sh*q.per*F)));
   if(t==='long')return[180,240,300][l-1];
@@ -62,7 +64,7 @@ function qCreate(k){
   off.sort((a,b)=>a.l-b.l);
   return{v:2,c,per,R,avg:B.avg,sh:B.sh,ids:mb.map(b=>b.id),a:[fixed,{t:sec,l:secL}],off,ch:null,sw:[],rr:0,dz:false,dr:false,res:null,pop:false,st:{}};
 }
-const qDeadline=q=>dAdd(q.c,7);
+const qDeadline=q=>dAdd(q.c,QC.wahl);
 /* Aufgabenliste eines Monats (nach Wahl und Tausch) */
 function qTasks(q){
   if(!q.v){const t=q.a.slice();const ch=q.ch||(today()>qDeadline(q)||!q.off.length?q.off[0]:null);if(ch)t.push(ch);return t.map(t=>({t,l:1}))}
@@ -83,7 +85,7 @@ function qEval(q,k,x){
   return{ok,v:Math.max(0,Math.min(1,v)),txt};
 }
 const qPts=T=>T.reduce((s,x)=>s+x.l,0);
-const qVal=p=>p>=7?'schwer':p>=5?'mittel':'leicht';
+const qVal=p=>p>=QC.hard?'schwer':p>=QC.mid?'mittel':'leicht';
 function qDraw(k,i,val,force){if(force)return'g';const o=JODDS[val],u=hash(k*7+3,i+1);return u<o.g?'g':u<o.g+o.s?'s':'b'}
 /* Alles nachrechnen: Joker-Lager, Serie, Monatsstatus */
 function qState(){
@@ -94,7 +96,7 @@ function qState(){
     for(const s of q.sw||[])inv.b=Math.max(0,inv.b-1);
     const pts=qPts(T)+(N-T.length),val=qVal(pts),m={k,n:done,N,pts,val,q};
     if(q.pz){m.st='paused';L.push(m);continue}
-    if(done===N){m.st='gem';const sch=val==='schwer',force=sch&&G>=2,seq=[qDraw(k,0,val,force)];
+    if(done===N){m.st='gem';const sch=val==='schwer',force=sch&&G>=QC.gar,seq=[qDraw(k,0,val,force)];
       for(let i=1;i<=(q.rr||0);i++){if(inv.b<1)break;inv.b--;seq.push(qDraw(k,i,val,false))}
       if(seq.includes('g'))G=0;else if(sch)G++;
       m.seq=seq;m.force=force;m.fin=seq[seq.length-1];m.got=add(m.fin);run++;gem++}
@@ -132,7 +134,7 @@ function drawInner(k){
   const st=qState(),m=st.L.find(x=>x.k===k);if(!m||!m.seq)return'';const q=S.qst[k];
   const f=m.fin,rest=m.got?'':' – Lager voll, verfällt';
   const up=m.got&&m.got!==f?` – Lager voll, wird zu ${JN[m.got]}`:'';
-  const can=!q.dz&&st.inv.b>0&&k===curK();
+  const can=!q.dz&&st.inv.b>0&&(q.rr||0)<QC.rr&&k===curK();
   return`<div class="jk jk-${f}"><b>${JN[f]}</b><span>${JXN[f]}${m.force&&m.seq.length===1?' (Garantie)':''}${up}${rest}</span></div>
   ${m.seq.length>1?`<p class="meta">Ziehungen: ${m.seq.map(x=>JN[x]).join(' → ')}</p>`:''}
   ${can?`<button class="btn" data-qrr="${k}">Mit Bronze neu ziehen (noch ${st.inv.b})</button><p class="meta">Das neue Ergebnis gilt – auch wenn es schlechter ist.</p>`:''}`;
@@ -148,7 +150,7 @@ function qMerge(o){if(!o||typeof o!=='object'||Array.isArray(o))return;const L=S
     const st=q.st&&typeof q.st==='object'?q.st:{},ids=Array.isArray(q.ids)?q.ids.filter(x=>typeof x==='string'):[];
     if(q.v===2){if(!q.a.every(okT))continue;const off=Array.isArray(q.off)?q.off.filter(okT):[];
       R[k]={v:2,c:q.c,per:+q.per||30,R:+q.R||0,avg:+q.avg||60,sh:+q.sh||.6,ids,a:q.a,off,ch:Number.isInteger(q.ch)&&q.ch>=0&&q.ch<off.length?q.ch:null,
-        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(3,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
+        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(QC.rr,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
     else{const ok=t=>typeof t==='string'&&QT[t];if(!q.a.every(ok))continue;
       R[k]={pz:!!q.pz,c:q.c,ids,R:+q.R||0,tg:{hrs:+(q.tg&&q.tg.hrs)||10,days:+(q.tg&&q.tg.days)||10},a:q.a,off:Array.isArray(q.off)?q.off.filter(ok):[],ch:ok(q.ch)?q.ch:null,st,...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}}
   for(const k in L){if(!R[k]){R[k]=L[k];continue}const l=L[k],r=R[k];if(!!l.v!==!!r.v){R[k]=l;continue}
@@ -202,7 +204,7 @@ document.addEventListener('click',e=>{
   if(d.qch1!=null&&q&&!q.v&&!q.ch){q.ch=d.qch1;qSave();afterQ();return}
   if(d.qswo!=null&&q){openSheet2(swapHTML(k,+d.qswo));return}
   if(d.qsw!=null&&q){const [p,tt,l]=d.qsw.split(':');if(qState().inv.b<1)return;q.sw=(q.sw||[]).concat([{p:+p,t:tt,l:+l}]);qSave();closeSheet2();afterQ();toast(`Aufgabe getauscht (Bronze eingesetzt)`);return}
-  if(d.qrr!=null){const kk=+d.qrr,qq=S.qst[kk];if(!qq||qq.dz||qState().inv.b<1||(qq.rr||0)>=3)return;qq.rr=(qq.rr||0)+1;qSave();const box=document.querySelector(`#sh2 .qdraw[data-k="${kk}"]`);if(box)box.innerHTML=drawInner(kk);const rp=document.querySelector('#sh2 .qrp');if(rp)rp.outerHTML=rulesPersonal();return}
+  if(d.qrr!=null){const kk=+d.qrr,qq=S.qst[kk];if(!qq||qq.dz||qState().inv.b<1||(qq.rr||0)>=QC.rr)return;qq.rr=(qq.rr||0)+1;qSave();const box=document.querySelector(`#sh2 .qdraw[data-k="${kk}"]`);if(box)box.innerHTML=drawInner(kk);const rp=document.querySelector('#sh2 .qrp');if(rp)rp.outerHTML=rulesPersonal();return}
   if(d.qdraw!=null){drawSheet(+d.qdraw);return}
   if(d.qres!=null){const [kk,r]=d.qres.split(':');const qq=S.qst[kk];if(!qq||qq.res)return;qq.res=r;qSave();render();toast(r==='x'?`${MN[kk%12]} verfallen lassen`:`${MN[kk%12]} mit ${JN[r]} gerettet`)}
 });
@@ -212,23 +214,13 @@ function rulesPersonal(){try{
   const q=questEnsure();if(!q)return'';const k=curK(),T=qTasks(q),st=qState(),m=st.L.find(x=>x.k===k)||{};const L=[];
   if(q.v&&T.length<3&&q.off.length){const b=qPts(q.a),vs=q.off.map(x=>qVal(b+x.l)),gs=vs.map(v=>JODDS[v].g);L.push(`<b>${MN[k%12]}:</b> je nach Wahl Monat ${vs[0]===vs[vs.length-1]?vs[0]:vs[0]+' bis '+vs[vs.length-1]} · Gold ${Math.min(...gs)!==Math.max(...gs)?Math.round(Math.min(...gs)*100)+'–'+pc(Math.max(...gs)):pc(gs[0])}`)}
   else{const v=m.val||qVal(qPts(T)),o=JODDS[v];L.push(`<b>${MN[k%12]}:</b> Monat ${v} · Bronze ${pc(o.b)} · Silber ${pc(o.s)} · Gold ${pc(o.g)}${m.seq?' · Ziehung schon erfolgt':''}`)}
-  L.push(`<b>Gold-Garantie:</b> ${st.G>=2?'bereit – dein nächster schwerer Monat, den du ohne Joker schaffst, bringt sicher Gold':`${st.G} von 2 schweren Monaten ohne Gold`}`);
-  L.push(`<b>Lager:</b> Bronze ${st.inv.b}/3 · Silber ${st.inv.s}/2 · Gold ${st.inv.g}/1`);
-  if(st.inv.b>=3)L.push(st.inv.s>=2?(st.inv.g>=1?'Bronze, Silber und Gold voll: ein Gewinn verfällt.':'Bronze und Silber voll: ein Bronze- oder Silber-Gewinn wird zu Gold.'):'Bronze voll: ein Bronze-Gewinn wird zu Silber.');
-  else if(st.inv.s>=2)L.push(st.inv.g>=1?'Silber und Gold voll: ein Silber- oder Gold-Gewinn verfällt.':'Silber voll: ein Silber-Gewinn wird zu Gold.');
-  else if(st.inv.g>=1)L.push('Gold voll: ein Gold-Gewinn verfällt.');
+  L.push(`<b>Gold-Garantie:</b> ${st.G>=QC.gar?'bereit – dein nächster schwerer Monat, den du ohne Joker schaffst, bringt sicher Gold':`${st.G} von ${QC.gar} schweren Monaten ohne Gold`}`);
+  L.push(`<b>Lager:</b> Bronze ${st.inv.b}/${JCAP.b} · Silber ${st.inv.s}/${JCAP.s} · Gold ${st.inv.g}/${JCAP.g}`);
+  if(st.inv.b>=JCAP.b)L.push(st.inv.s>=JCAP.s?(st.inv.g>=JCAP.g?'Bronze, Silber und Gold voll: ein Gewinn verfällt.':'Bronze und Silber voll: ein Bronze- oder Silber-Gewinn wird zu Gold.'):'Bronze voll: ein Bronze-Gewinn wird zu Silber.');
+  else if(st.inv.s>=JCAP.s)L.push(st.inv.g>=JCAP.g?'Silber und Gold voll: ein Silber- oder Gold-Gewinn verfällt.':'Silber voll: ein Silber-Gewinn wird zu Gold.');
+  else if(st.inv.g>=JCAP.g)L.push('Gold voll: ein Gold-Gewinn verfällt.');
   return`<div class="qrp">${L.map(x=>`<p>${x}</p>`).join('')}</div>`}catch(e){return''}}
-function rulesBody(){const t=v=>{const o=JODDS[v];return`<tr><td>${v}</td><td>${pc(o.b)}</td><td>${pc(o.s)}</td><td>${pc(o.g)}</td><td>${pc(1-Math.pow(1-o.g,4))}</td></tr>`};
-  return`<details><summary>Monats-Aufgaben</summary><p>Drei Aufgaben pro Monat: zwei legt die App fest, die dritte wählst du aus drei Karten (normal, schwer, extrem). Du hast 7 Tage Zeit, sonst nimmt die App „normal“. Erledigte Aufgaben bleiben erledigt. Zum Monatsende wird das Ergebnis eingefroren: Spätere Änderungen an Büchern wirken sich nicht mehr auf Aufgaben, Ziehung und Joker aus.</p></details>
-  <details><summary>Stufen und Monatswert</summary><p>Ziele richten sich nach deinem Schnitt der letzten 90 Tage: normal +10 %, schwer +25 %, extrem +40 %. Punkte: normal 1, schwer 2, extrem 3. Die Summe der drei Aufgaben ergibt den Monatswert: 3–4 leicht, 5–6 mittel, 7–9 schwer.</p></details>
-  <details><summary>Joker-Ziehung</summary><p>Jeder Monat, den du ohne Joker meisterst, bringt eine Ziehung. Die Chancen hängen vom Monatswert ab:</p>
-  <table class="qtab"><tr><th></th><th>Bronze</th><th>Silber</th><th>Gold</th><th>Gold mit 3× neu</th></tr>${['leicht','mittel','schwer'].map(t).join('')}</table>
-  <p>Jede Ziehung steht für den Monat fest – Neuladen ändert nichts.</p></details>
-  <details><summary>Lager und Aufwertung</summary><p>Du kannst höchstens 3 Bronze, 2 Silber und 1 Gold besitzen. Ist die gezogene Art voll, wird sie zur nächsthöheren. Ist auch Gold voll, verfällt die Ziehung.</p><p class="meta">Beispiel: 3 Bronze im Lager, du ziehst Bronze → du bekommst Silber.</p></details>
-  <details><summary>Neu ziehen</summary><p>Solange das Ziehungsfenster offen ist, kannst du mit einem Bronze-Joker neu ziehen, bis zu dreimal. Das letzte Ergebnis gilt, auch wenn es schlechter ist. Schließt du das Fenster, steht das Ergebnis fest.</p></details>
-  <details><summary>Gold-Garantie</summary><p>Zählt schwere Monate, die du ohne Joker geschafft hast und deren erste Ziehung kein Gold war. Nach zwei solchen Monaten ist im nächsten schweren Monat Gold garantiert. Sobald du Gold ziehst – auch per Neu-Ziehen –, beginnt der Zähler von vorn.</p></details>
-  <details><summary>Joker einsetzen</summary><p><b>Bronze</b> tauscht eine offene Aufgabe (nicht den Monatsplan) gegen eine gleich schwere oder schwerere – oder wiederholt eine Ziehung. <b>Silber</b> rettet einen Monat, in dem genau eine Aufgabe fehlt. <b>Gold</b> rettet einen ganzen Monat. Über Rettungen entscheidest du bis Ende des Folgemonats. Ein geretteter Monat hält die Serie, bringt aber keine Ziehung.</p></details>
-  <details><summary>Pause</summary><p>In ⚙ → Erfolge kannst du die Erfolge pausieren. Pausierte Monate zählen nicht: keine Aufgaben, keine Ziehung, die Serie wächst nicht und reißt nicht, Joker und Gold-Garantie bleiben erhalten. Pause und Fortsetzen gelten ab dem nächsten Monat, in den ersten 7 Tagen eines Monats auch für den laufenden.</p></details>`}
+/* rulesBody() steht in 15-anleitung, zusammen mit allen anderen Erklärtexten */
 const rulesFold=()=>`<details class="qrules"><summary>Spielregeln</summary>${rulesPersonal()}${rulesBody()}</details>`;
 function rulesSheet(){openSheet2(`<div class="qrw"><h3>Spielregeln</h3>${rulesPersonal()}${rulesBody()}<div class="acts"><button class="btn pri" data-close>Schließen</button></div></div>`)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-qrules]'))rulesSheet()});

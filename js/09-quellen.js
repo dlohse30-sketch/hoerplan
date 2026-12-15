@@ -50,7 +50,8 @@ function openOnboard(){
   <span class="lbl">3. Deine ersten Bücher</span>
   <p class="meta">Am schnellsten: Screenshots deiner Bibliothek oder Merkliste in Audible bzw. Spotify. Die App liest Titel, Autor und Länge. Danach verteilt „Umplanen“ die Bücher auf die Monate.</p>
   <div class="acts"><span class="btn filebtn pri hide" id="obimp">Per Screenshot importieren<input type="file" id="obf" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="obadd">Buch eintippen</button></div>
-  <div class="acts"><button class="btn" id="obdone">Erst einmal umsehen</button></div>`);
+  <div class="acts"><button class="btn" id="obdone">Erst einmal umsehen</button></div>
+  <p class="meta"><a href="#" data-guide>Anleitung: alle Funktionen ansehen</a></p>`);
   $('#obv').textContent=hm(ob.day)+' Std.';
   sampleP.then(s=>{if(s&&$('#obimp'))$('#obimp').classList.remove('hide')});
 }
