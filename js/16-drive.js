@@ -16,13 +16,16 @@ function gisLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)ret
   if(!gisP)gisP=loadScript('https://accounts.google.com/gsi/client').catch(e=>{gisP=null;throw e});return gisP}
 function driveToken(interactive){
   if(DRV.tok&&Date.now()<DRV.exp-60000)return Promise.resolve(DRV.tok);
+  /* Ohne Tippen nie ein Google-Fenster öffnen: Als installierte App springt das sonst zwischen App und Anmeldung hin und her */
+  if(!interactive)return Promise.reject({code:'auth'});
+  DRV.authing=true;
   return gisLoad().then(()=>new Promise((ok,no)=>{
     const c=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:DSCOPE,
       callback:r=>{if(!r||r.error){no({code:'auth',detail:r&&r.error});return}
         DRV.tok=r.access_token;DRV.exp=Date.now()+(+r.expires_in||3600)*1000;dset('hpDriveTok',JSON.stringify({t:DRV.tok,e:DRV.exp}));ok(DRV.tok)},
       error_callback:e=>no({code:'auth',detail:e&&e.type})});
-    c.requestAccessToken({prompt:interactive?'':'none'});
-  }));
+    c.requestAccessToken({prompt:''});
+  })).finally(()=>{DRV.authing=false});
 }
 function dropToken(){DRV.tok=null;DRV.exp=0;dset('hpDriveTok',null)}
 
@@ -124,7 +127,7 @@ async function driveSync(interactive){
     saveLocal();if(changed)render();
   }catch(e){
     const c=e&&e.code;
-    if(c==='auth'){DRV.st='auth';DRV.msg='Bitte bei Google anmelden, um abzugleichen.'}
+    if(c==='auth'){DRV.st='auth';DRV.msg='Die Google-Anmeldung ist abgelaufen. Tippe auf „Bei Google anmelden“ – deine Änderungen bleiben bis dahin auf dem Gerät.'}
     else if(c==='http'&&e.status===403){DRV.st='err';DRV.msg='Google hat den Zugriff abgelehnt.'}
     else{DRV.st='off';DRV.msg='Keine Verbindung zu Google Drive – Änderungen bleiben auf dem Gerät und werden später abgeglichen.';driveSchedule(60000)}
   }finally{
@@ -151,7 +154,7 @@ function renderDrive(){
   }
   let bar=$('#drvbar');
   if(DRV.on&&DRV.st==='auth'){
-    if(!bar){bar=document.createElement('div');bar.id='drvbar';bar.className='upd';bar.innerHTML='<span>Google Drive: Anmeldung nötig</span><button id="drvbarb">Anmelden</button>';document.body.appendChild(bar)}
+    if(!bar){bar=document.createElement('div');bar.id='drvbar';bar.className='upd';bar.innerHTML='<span>Google Drive: zum Abgleichen kurz anmelden</span><button id="drvbarb">Anmelden</button>';document.body.appendChild(bar)}
   }else if(bar)bar.remove();
 }
 document.addEventListener('click',e=>{
@@ -160,7 +163,7 @@ document.addEventListener('click',e=>{
   else if(id==='drvsync'||id==='drvbarb')driveSync(true);
   else if(id==='drvoff'){if(confirm('Google Drive trennen? Deine Daten bleiben auf diesem Gerät und in deinem Drive erhalten.'))driveOff()}
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DRV.on)driveSchedule(200)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DRV.on&&!DRV.authing&&DRV.st!=='auth')driveSchedule(200)});
 window.addEventListener('online',()=>{if(DRV.on)driveSchedule(500)});
-setInterval(()=>{if(DRV.on&&!document.hidden)driveSync(false)},3*60*1000);
+setInterval(()=>{if(DRV.on&&!document.hidden&&!DRV.authing&&DRV.st!=='auth')driveSync(false)},3*60*1000);
 window.addEventListener('load',()=>{renderDrive();if(DRV.on)driveSync(false)});
