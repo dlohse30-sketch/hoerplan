@@ -6,7 +6,7 @@ const DSCOPE='https://www.googleapis.com/auth/drive.appdata';
 const DFILE='hoerplan.json';
 const dget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const dset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
-const DRV={on:dget('hpDrive')==='1',st:'idle',msg:'',last:+dget('hpDriveLast')||0,tok:null,exp:0,
+const DRV={on:!DEMO&&dget('hpDrive')==='1',rst:+dget('hpRst')||0,force:false,st:'idle',msg:'',last:+dget('hpDriveLast')||0,tok:null,exp:0,
   fid:dget('hpDriveId'),ver:dget('hpDriveVer'),init:dget('hpDriveInit')==='1',busy:false,again:false,timer:0};
 try{const t=JSON.parse(dget('hpDriveTok')||'null');if(t&&t.t&&t.e>Date.now()+60000){DRV.tok=t.t;DRV.exp=t.e}}catch(e){}
 
@@ -53,7 +53,7 @@ async function dWrite(id,body){
 }
 
 /* ---------- Zusammenführen ---------- */
-function driveState(){return{app:'hoerplan',v:3,ts:Date.now(),books:S.books,
+function driveState(){return{app:'hoerplan',v:3,ts:Date.now(),rst:DRV.rst||0,books:S.books,
   settings:{speed:S.speed,col:S.col,...paceOut(),...extraOut(),dismissed:S.dismissed}}}
 function driveMerge(rem){
   const local=new Map(S.books.map(b=>[b.id,b]));
@@ -77,6 +77,15 @@ function driveMerge(rem){
   if(st.log&&typeof st.log==='object')S.log=logMax(S.log,st.log)[0];
 }
 
+/* Ein anderes Gerät hat zurückgesetzt: dessen Stand vollständig übernehmen, nichts zusammenführen */
+function driveAdopt(rem){
+  S.books=Array.isArray(rem.books)?rem.books.filter(b=>b&&typeof b.id==='string').map(mk):[];
+  const st=rem.settings&&typeof rem.settings==='object'?rem.settings:{};
+  S.log={};S.ach=null;S.qst={};S.recap=-1;S.col={};S.dismissed=-1;
+  const sp=+st.speed;if(sp>=0.5&&sp<=4)S.speed=sp;loadPace(st);loadExtra(st);if(st.col&&typeof st.col==='object')S.col=st.col;if(Number.isFinite(+st.dismissed))S.dismissed=+st.dismissed;
+  pending.clear();pf.clear();setDirty=false;undoStack.length=0;
+}
+
 /* ---------- Abgleich ---------- */
 function driveSchedule(ms){if(!DRV.on)return;clearTimeout(DRV.timer);DRV.timer=setTimeout(()=>driveSync(false),ms??1500)}
 async function driveSync(interactive){
@@ -90,20 +99,23 @@ async function driveSync(interactive){
     if(!meta){meta=await dFind();if(meta){DRV.fid=meta.id;dset('hpDriveId',meta.id)}}
     const localDirty=pending.size>0||setDirty;
     let changed=false,write=localDirty;
-    if(!meta){write=true}
+    let adopted=false;
+    if(!meta||DRV.force){write=true}
     else if(String(meta.version)!==String(DRV.ver)||!DRV.init){
       const rem=await dRead(meta.id);const before=JSON.stringify([S.books,S.log,extraOut(),paceOut(),S.speed]);
-      driveMerge(rem);
+      const rr=+rem.rst||0;
+      if(rr>(DRV.rst||0)&&DRV.init){driveAdopt(rem);adopted=true}else driveMerge(rem);
+      if(rr>(DRV.rst||0)){DRV.rst=rr;dset('hpRst',String(rr))}
       changed=JSON.stringify([S.books,S.log,extraOut(),paceOut(),S.speed])!==before;
       DRV.ver=String(meta.version);
       /* zurückschreiben, wenn dieses Gerät etwas beigesteuert hat */
       const mine=JSON.stringify(driveState().books)!==JSON.stringify((rem.books||[]).map(mk))||localDirty||!DRV.init;
-      write=mine;
+      write=adopted?false:mine;
     }
     if(write){
       const body=JSON.stringify(driveState());
       const r=DRV.fid?await dWrite(DRV.fid,body):await dCreate(body);
-      DRV.fid=r.id;DRV.ver=String(r.version);dset('hpDriveId',r.id);
+      DRV.fid=r.id;DRV.ver=String(r.version);dset('hpDriveId',r.id);DRV.force=false;
     }
     dset('hpDriveVer',DRV.ver);
     if((DRV.gen||0)===g0){pending.clear();pf.clear();setDirty=false}else DRV.again=true;
@@ -120,7 +132,7 @@ async function driveSync(interactive){
     if(DRV.again){DRV.again=false;driveSchedule(300)}
   }
 }
-function driveOn(){DRV.on=true;dset('hpDrive','1');driveSync(true)}
+function driveOn(){if(DEMO){toast('Im Probemodus nicht möglich');return}DRV.on=true;dset('hpDrive','1');driveSync(true)}
 function driveOff(){DRV.on=false;dset('hpDrive',null);dset('hpDriveId',null);dset('hpDriveVer',null);dset('hpDriveInit',null);DRV.fid=null;DRV.ver=null;DRV.init=false;DRV.st='idle';
   try{if(DRV.tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(DRV.tok,()=>{})}catch(e){}dropToken();renderDrive();try{renderSet()}catch(e){}toast('Google Drive getrennt – die Daten bleiben auf diesem Gerät')}
 
@@ -133,7 +145,8 @@ function driveLine(){
 function renderDrive(){
   const box=$('#drvbox');
   if(box){
-    if(!DRV.on)box.innerHTML=`<div class="box"><b>Google Drive</b><p class="meta">Deine Daten als Datei im versteckten App-Ordner deines Google Drive – so sind Handy, Tablet und PC auf demselben Stand. Die App sieht nur diesen Ordner, nichts sonst in deinem Drive.</p><div class="acts"><button class="btn pri" id="drvon">Mit Google Drive verbinden</button></div></div>`;
+    if(DEMO)box.innerHTML=`<div class="box"><b>Google Drive</b><p class="meta">Im Probemodus ist der Abgleich aus – die Beispieldaten landen nicht in deinem Drive.</p></div>`;
+    else if(!DRV.on)box.innerHTML=`<div class="box"><b>Google Drive</b><p class="meta">Deine Daten als Datei im versteckten App-Ordner deines Google Drive – so sind Handy, Tablet und PC auf demselben Stand. Die App sieht nur diesen Ordner, nichts sonst in deinem Drive.</p><div class="acts"><button class="btn pri" id="drvon">Mit Google Drive verbinden</button></div></div>`;
     else box.innerHTML=`<div class="box"><b>Google Drive verbunden</b><p class="meta">${esc(DRV.msg||(DRV.st==='sync'?'Gleiche gerade ab …':DRV.last?'Zuletzt abgeglichen um '+hhmm(DRV.last)+' Uhr.':''))}</p><div class="acts"><button class="btn${DRV.st==='auth'?' pri':''}" id="drvsync">${DRV.st==='auth'?'Bei Google anmelden':'Jetzt abgleichen'}</button><button class="btn" id="drvoff">Trennen</button></div></div>`;
   }
   let bar=$('#drvbar');

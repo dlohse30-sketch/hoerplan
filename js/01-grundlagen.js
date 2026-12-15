@@ -5,7 +5,9 @@ const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','Septe
 const MS=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const ST=[['open','Offen'],['run','Läuft'],['pause','Pausiert'],['done','Gehört'],['dnf','Abgebrochen']];
 const FI=[['all','Alle'],['open','Offen'],['run','Läuft'],['pause','Pausiert'],['done','Gehört'],['owned','Vorhanden'],['aud','Audible'],['spo','Spotify'],['dnf','Abgebrochen'],['chk','Prüfen']];
-const LS='hoerplan.v1';
+/* Probemodus: Beispieldaten unter eigenem Schlüssel, nur für diese Sitzung – der eigene Plan bleibt unberührt */
+const DEMO=(()=>{try{if(sessionStorage.getItem('hpDemo')==='1'&&localStorage.getItem('hoerplan.demo'))return true;localStorage.removeItem('hoerplan.demo');sessionStorage.removeItem('hpDemo')}catch(e){}return false})();
+const LS=DEMO?'hoerplan.demo':'hoerplan.v1';
 
 const uid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const str=v=>typeof v==='string'?v.slice(0,500):'';

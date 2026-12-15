@@ -1,0 +1,78 @@
+/* Hörplan – 17-probe: Probemodus mit Beispieldaten und Zurücksetzen */
+
+/* ---------- Probemodus ---------- */
+async function demoStart(){
+  try{
+    const r=await fetch('beispiel-hoerplan.json');if(!r.ok)throw 0;const d=await r.json();
+    if(!d||!Array.isArray(d.books))throw 0;
+    const p={...(d.set||{}),books:d.books,speed:+d.speed||1,onb:true};
+    localStorage.setItem('hoerplan.demo',JSON.stringify(p));sessionStorage.setItem('hpDemo','1');location.reload();
+  }catch(e){toast('Die Beispieldaten konnten nicht geladen werden')}
+}
+function demoEnd(){try{localStorage.removeItem('hoerplan.demo');sessionStorage.removeItem('hpDemo')}catch(e){}location.reload()}
+if(DEMO){
+  const b=document.createElement('div');b.className='demob';b.setAttribute('role','status');
+  b.innerHTML='<span><b>Probemodus</b> · Beispieldaten – dein eigener Plan bleibt unberührt</span><button type="button" id="demoend">Beenden</button>';
+  document.body.prepend(b);document.body.classList.add('demo');
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('#demoend,[data-demo]');if(!t)return;
+  if(t.id==='demoend')demoEnd();else demoStart();
+});
+/* Knopf im Willkommensfenster und auf der leeren Startseite */
+new MutationObserver(()=>{
+  if(DEMO)return;
+  const ob=$('#sh2 #obdone');if(ob&&!$('#sh2 [data-demo]')){const a=document.createElement('div');a.className='acts';a.innerHTML='<button class="btn" data-demo>Mit Beispieldaten ausprobieren</button>';ob.parentElement.after(a)}
+  const em=$('#list .empty #obopen');if(em&&!$('#list .empty [data-demo]')){const x=document.createElement('button');x.className='btn';x.dataset.demo='';x.textContent='Mit Beispieldaten ausprobieren';em.after(x)}
+}).observe(document.body,{subtree:true,childList:true});
+
+/* ---------- Zurücksetzen ---------- */
+const RST={
+  a:{t:'Erfolge zurücksetzen',ok:'Erfolge zurücksetzen',
+    weg:'Monats-Aufgaben, Joker, Serie und Ziehungen',bleibt:'Bücher, Hörkalender und Einstellungen. Abzeichen und Stufe richten sich nach deinen gehörten Büchern und bleiben deshalb.'},
+  p:{t:'Plan leeren',ok:'Plan leeren',
+    weg:'alle Bücher, der Hörkalender und alle Erfolge',bleibt:'Einstellungen wie Hörgeschwindigkeit, Tempo, Genres und Guthaben.'},
+  x:{t:'Alles zurücksetzen',ok:'Alles zurücksetzen',
+    weg:'alle Bücher, der Hörkalender, alle Erfolge und Einstellungen',bleibt:'nichts – die App startet wie neu installiert, mit dem Willkommensfenster.'}
+};
+let rsLv=null;
+function openReset(lv){
+  const c=RST[lv];if(!c)return;sheetOnly('rs');rsLv=lv;
+  openSheet2(`<h3>${c.t}?</h3>
+  <p><b>Weg:</b> ${c.weg}.</p>
+  <p><b>Bleibt:</b> ${c.bleibt}</p>
+  <p class="meta">Vorher speichert die App automatisch eine Sicherungsdatei. Mit ihr kannst du den jetzigen Stand über „Sicherung laden“ zurückholen.</p>
+  ${DRV.on?`<label class="chk"><input type="checkbox" id="rsdrv" checked> Auch in Google Drive zurücksetzen (gilt dann für alle verbundenen Geräte)</label><p class="meta" id="rsdrvh">Ohne Haken wird Google Drive getrennt, damit die alten Daten nicht beim nächsten Abgleich zurückkommen.</p>`:''}
+  <label class="f" for="rsin">Zum Bestätigen LÖSCHEN eintippen</label>
+  <input type="text" id="rsin" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="LÖSCHEN eintippen">
+  <div class="acts"><button class="btn del" id="rsok" disabled>${c.ok}</button><button class="btn" data-close>Abbrechen</button></div>`);
+}
+const rsMatch=v=>/^l(ö|oe|o)schen$/i.test(String(v||'').trim());
+$('#sh2').addEventListener('input',e=>{if(e.target.id==='rsin'&&$('#rsok'))$('#rsok').disabled=!rsMatch(e.target.value)});
+$('#sh2').addEventListener('click',e=>{if(e.target.id==='rsok'&&!e.target.disabled&&rsLv)doReset(rsLv,!!($('#rsdrv')&&$('#rsdrv').checked))});
+async function doReset(lv,withDrive){
+  /* 1. Sicherung */
+  try{await LOCAL_DL.save({filename:`hoerplan-vor-zuruecksetzen-${today()}.json`,data:exportText()})}catch(e){
+    if(!await ask('Sicherung ging nicht','Die Sicherungsdatei konnte nicht gespeichert werden. Trotzdem zurücksetzen?','Trotzdem'))return}
+  closeSheet2();rsLv=null;
+  /* 2. Zurücksetzen */
+  const freshAch=()=>{S.ach=null;S.qst={}};
+  if(lv==='a'){freshAch()}
+  else if(lv==='p'){for(const b of S.books)markDel(b.id);S.books=[];S.log={};freshAch();S.recap=-1;S.dismissed=-1;S.col={}}
+  else if(lv==='x'){Object.assign(S,JSON.parse(JSON.stringify(S_DEF)));S.ach=null;S.qst={}}
+  undoStack.length=0;setDirty=true;saveLocal();
+  /* 3. Google Drive */
+  if(DRV.on){
+    if(withDrive){DRV.rst=Date.now();dset('hpRst',String(DRV.rst));DRV.force=true;
+      if(DRV.busy){await new Promise(r=>{const i=setInterval(()=>{if(!DRV.busy){clearInterval(i);r()}},200)})}
+      await driveSync(false);
+      if(DRV.force){DRV.force=false;toast('Google Drive war nicht erreichbar – Drive wurde getrennt');driveOff()}
+    }else driveOff();
+  }
+  if(lv==='x'){
+    if(DRV.on){DRV.on=false;dset('hpDrive',null);dset('hpDriveId',null);dset('hpDriveVer',null);dset('hpDriveInit',null);dropToken()}
+    try{localStorage.removeItem(LS);localStorage.removeItem('hoerplan.det')}catch(e){}
+    location.reload();return}
+  render();toast(lv==='a'?'Erfolge zurückgesetzt':'Plan geleert');
+}
+$('#rsbox').addEventListener('click',e=>{const t=e.target.closest('[data-rs]');if(t)openReset(t.dataset.rs)});

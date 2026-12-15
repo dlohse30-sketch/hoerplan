@@ -192,7 +192,7 @@ function questHTML(){
 function questTeaser(){try{const q=questEnsure();if(!q)return'';if(q.pz)return' · Erfolge pausiert';const k=curK(),T=qTasks(q);return` · Aufgaben ${T.filter(x=>qEval(q,k,x).ok).length}/3`}catch(e){return''}}
 /* Wahl erscheint zu Monatsbeginn einmal von selbst */
 function questPopup(){try{const q=questEnsure();if(!q||q.pz||!q.v||q.ch!=null||q.pop||!S.gam||today()>qDeadline(q))return;
-  setTimeout(()=>{if(!$('#ov2').classList.contains('hide')||q.pop||q.ch!=null)return;q.pop=true;qSave();openSheet2(chooseHTML(curK()))},900)}catch(e){}}
+  setTimeout(()=>{if(!S.qst||S.qst[curK()]!==q||!$('#ov2').classList.contains('hide')||q.pop||q.ch!=null)return;q.pop=true;qSave();openSheet2(chooseHTML(curK()))},900)}catch(e){}}
 function afterQ(){try{const ev=questEvents();const d=ev.find(e=>e.draw!=null);if(d&&$('#ov2').classList.contains('hide'))drawSheet(d.draw)}catch(e){}render()}
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-qch],[data-qch1],[data-qcho],[data-qswo],[data-qsw],[data-qrr],[data-qdraw],[data-qres]');if(!t)return;
