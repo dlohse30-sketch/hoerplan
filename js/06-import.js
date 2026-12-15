@@ -1,0 +1,105 @@
+/* Hörplan – 06-import (Teil der App, wird in dieser Reihenfolge geladen) */
+/* ---------- Import per Screenshot ---------- */
+let imp=null;
+const sampleP=Promise.resolve(LOCAL_OCR);
+sampleP.then(async s=>{if(!s)return;const l=await s.limits().catch(()=>null);if(!l||!l.images)return;$('#impb').classList.remove('hide');$('#impb2').classList.remove('hide')});
+const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
+async function runImport(files){
+  if(!files.length)return;
+  const s=await sampleP;if(!s){toast('Import ist hier nicht verfügbar');return}
+  const lim=await s.limits().catch(()=>null),max=lim&&lim.images?lim.images.maxCount:1;
+  const pics=[...files].slice(0,max);
+  openSheet2(`<h3>Screenshot wird gelesen</h3><p><span class="spin"></span>Texterkennung liest ${pics.length===1?'den Screenshot':pics.length+' Screenshots'} … Beim ersten Mal werden die Sprachdaten geladen, das kann etwas dauern.</p><div class="acts"><button class="btn" data-close id="impstop">Abbrechen</button></div>`);
+  const ctl=new AbortController();$('#impstop').onclick=()=>ctl.abort();
+  const list=S.books.map(b=>`${b.id}|${b.title}|${b.author}|${b.min}`).join('\n');
+  const prompt=`Du bekommst Screenshots aus einer Hörbuch-App (z. B. Audible: Bibliothek, Merkzettel, Reihen- oder Detailseite, Player).
+Erfasse jedes sichtbare Hörbuch, auch das im Mini-Player am unteren Rand, falls dort eine Restzeit steht. Abgeschnittene Titel ergänzt du nur, wenn eindeutig.
+Felder je Buch:
+- title: Titel ohne Zusätze wie "(Ungekürzt)"
+- author: Autor (ohne Übersetzer) oder null
+- narrator: Sprecher oder null
+- series: Reihe mit Band, z. B. "Kingsbridge 2", oder null
+- lengthMin: Gesamtlänge in Minuten (z. B. "15h 6m" = 906) oder null
+- remainingMin: Restzeit in Minuten (z. B. "23h 43min übrig", "4min 14s verbleibend" = 4) oder null
+- finished: true, wenn beim Buch "Fertig" steht, sonst false
+- app: "audible" oder "spotify", je nachdem aus welcher App der Screenshot erkennbar stammt, sonst null
+- owned: true bei Abspielen-/Play-Knopf oder "Weiterhören", false bei "Titel holen", Preis oder Guthaben-Kauf, sonst null
+- matchId: die id aus der Liste unten, wenn es eindeutig dasselbe Buch ist (Schreibweise darf abweichen), sonst null
+Antworte nur mit JSON in dieser Form: {"items":[{"title":"…","author":"…","narrator":null,"series":null,"lengthMin":906,"remainingMin":null,"finished":false,"owned":true,"app":"audible","matchId":null}]}
+Bücher im Plan (id|Titel|Autor|Länge in Minuten):
+${list}`;
+  let data;
+  try{data=await s.json(prompt,{images:pics,signal:ctl.signal})}
+  catch(e){
+    const m={cancelled:'',not_granted:'Du hast Claude für diese App nicht freigegeben.',rate_limited:'Gerade zu viele Anfragen – bitte später noch einmal.',image_rejected:'Dieses Bild konnte nicht gelesen werden.',invalid_json:'Die Antwort war unvollständig – bitte noch einmal versuchen.',refused:'Claude konnte diesen Screenshot nicht auswerten.'}[e&&e.code];
+    if(m===''){closeSheet2();return}
+    openSheet2(`<h3>Import nicht möglich</h3><p>${esc(m||'Es ist ein Fehler aufgetreten. Bitte noch einmal versuchen.')}</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return;
+  }
+  const items=Array.isArray(data&&data.items)?data.items:[];
+  buildImport(items);
+}
+function buildImport(items){
+  const rows=[],seen=new Set();
+  for(const it of items){
+    if(!it||typeof it!=='object')continue;
+    const title=str(it.title).trim();if(!title)continue;
+    let b=it.matchId&&find(String(it.matchId));
+    if(!b){const n=norm(title);b=S.books.find(x=>norm(x.title)===n&&isOpen(x))||S.books.find(x=>norm(x.title)===n)}
+    if(!b)b=findDup({title,author:str(it.author),series:str(it.series)})
+    b=preferOpen(b);
+    if(b&&seen.has(b.id))continue;if(b)seen.add(b.id);
+    const L=Number.isFinite(+it.lengthMin)&&+it.lengthMin>0?Math.round(+it.lengthMin):null;
+    const R=Number.isFinite(+it.remainingMin)&&it.remainingMin!==null?Math.max(0,Math.round(+it.remainingMin)):null;
+    const fin=it.finished===true,own=typeof it.owned==='boolean'?it.owned:null;
+    if(b){
+      const p={},d=[];
+      if(L&&(isEst(b.note)||!b.min||Math.abs(b.min-L)>3)){p.min=L;d.push(`Länge ${hm(b.min)} → ${hm(L)}`);if(isEst(b.note))p.note=''}
+      const tot=p.min??b.min;
+      if(fin&&b.status!=='done'){p.status='done';p.heard=tot;p.done=today();p.upd=today();d.push('als gehört abhaken')}
+      else if(R!==null&&b.status!=='done'){const h=Math.max(0,tot-R);if(Math.abs(h-b.heard)>1){p.heard=h;p.upd=today();p.status=h>=tot?'done':h>0?'run':'open';if(p.status==='done')p.done=today();d.push(`Fortschritt: noch ${hm(Math.min(R,tot))} Std.`)}}
+      if(own!==null&&own!==b.owned){p.owned=own;d.push(own?'als vorhanden markieren':'nicht mehr als vorhanden markieren')}
+      if(it.narrator&&!b.narrator){p.narrator=str(it.narrator);d.push('Sprecher: '+p.narrator)}
+      if(it.series&&!b.series){p.series=str(it.series);d.push('Reihe: '+p.series)}
+      {const a=it.app==='spotify'?'spo':it.app==='audible'?'aud':'';if(a&&a!==b.src){p.src=a;d.push('Quelle: '+srcName(a))}}
+      rows.push({kind:d.length?'upd':'same',b,p,d,title:b.title});
+    }else{
+      const n={title,author:str(it.author),narrator:str(it.narrator),series:str(it.series),min:L||0,owned:!!own,note:L?'':'Länge fehlt',src:it.app==='spotify'?'spo':it.app==='audible'?'aud':S.defSrc};
+      if(fin){n.status='done';n.heard=n.min;n.done=today()}else if(R!==null&&L){n.heard=Math.max(0,L-R);n.status=n.heard>0?'run':'open';n.upd=today()}
+      rows.push({kind:'new',n,d:[[str(it.author),L?hm(L)+' Std.':'Länge unbekannt',fin?'gehört':own?'vorhanden':''].filter(Boolean).join(' · ')],title});
+    }
+  }
+  sheetOnly('imp');imp={rows};
+  const act=rows.filter(r=>r.kind!=='same'),same=rows.length-act.length;
+  if(!rows.length){openSheet2(`<h3>Nichts erkannt</h3><p>Auf dem Screenshot wurde kein Hörbuch gefunden.</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
+  const li=rows.map((r,i)=>r.kind==='same'?'':`<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind==='new'?' n':''}">${r.kind==='new'?'neu':'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span></span></li>`).join('');
+  const hasNew=rows.some(r=>r.kind==='new'&&r.n.status!=='done');
+  openSheet2(`<h3>Vorschau</h3><p class="meta">${rows.length} Bücher erkannt${same?`, ${same} davon schon aktuell`:''}. Prüfe die Liste und übernimm, was stimmt.</p>
+  ${act.length?`<ul class="chg">${li}</ul>`:'<p>Alles ist schon auf dem neuesten Stand.</p>'}
+  ${hasNew?`<label class="f" for="impwhere">Neue Bücher einplanen</label><select id="impwhere" class="sel"><option value="end">am Ende des Plans</option><option value="cur">im aktuellen Monat</option></select>`:''}
+  <div class="acts">${act.length?'<button class="btn pri" id="impgo">Übernehmen</button>':''}<button class="btn" data-close>${act.length?'Abbrechen':'Schließen'}</button></div>`);
+  if(act.length)$('#impgo').onclick=applyImport;
+}
+function applyImport(){
+  if(!imp)return;
+  const on=new Set([...document.querySelectorAll('#sh2 [data-i]')].filter(x=>x.checked).map(x=>+x.dataset.i));
+  const where=($('#impwhere')||{}).value||'end';
+  const cur=curK();
+  let n=0;
+  change(()=>{
+    imp.rows.forEach((r,i)=>{
+      if(!on.has(i))return;n++;
+      if(r.kind==='upd')Object.assign(r.b,r.p);
+      else if(r.kind==='new'){
+        let k=cur;if(r.n.status!=='done'&&where==='end'){const ks=S.books.filter(b=>isOpen(b)).map(b=>kOf(b));k=ks.length?Math.max(...ks,cur):cur}
+        const y=Math.floor(k/12),m=k%12+1;S.books.push(mk({...r.n,year:y,month:m,order:endOrder(y,m)}));
+      }
+    });
+  },'');
+  closeSheet2();toast(n?`${n} ${n===1?'Änderung':'Änderungen'} übernommen`:'Nichts übernommen',!!n);
+}
+/* ---------- Text einfügen (z. B. aus Google Lens kopiert) ---------- */
+function openPaste(){openSheet2(`<h3>Text einfügen</h3><p class="meta">Kopierten Text aus deiner Hörbuch-App hier einfügen. Erkannt werden Titel, „Von …“, Längen wie „15h 28min“ und Restzeiten wie „4h 23min übrig“.</p><textarea class="pastea" id="pastet" placeholder="Text hier einfügen" aria-label="Kopierter Text"></textarea><div class="acts"><button class="btn pri" id="pastego">Auswerten</button><button class="btn" data-close>Abbrechen</button></div>`)}
+document.addEventListener('click',e=>{
+  if(e.target.id==='pasteb'){openPaste();return}
+  if(e.target.id==='pastego'){const t=($('#pastet')||{}).value||'';const items=parseBooksText(t,S.books);if(!items.length){toast('Im Text wurde kein Buch erkannt');return}buildImport(items)}
+});

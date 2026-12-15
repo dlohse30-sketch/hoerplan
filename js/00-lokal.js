@@ -1,0 +1,162 @@
+/* Hörplan – 00-lokal: eigenständige Version ohne Claude.
+   Texterkennung auf dem Gerät (Tesseract.js) und Auswertung des erkannten Textes,
+   Dateien speichern über den Browser. */
+const OCR_LIB='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+let ocrWorkerP=null;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)})}
+function ocrWorker(){
+  if(!ocrWorkerP)ocrWorkerP=(async()=>{if(!window.Tesseract)await loadScript(OCR_LIB);return Tesseract.createWorker(['deu','eng'])})().catch(e=>{ocrWorkerP=null;throw e});
+  return ocrWorkerP;
+}
+async function ocrImage(file,onStep){const w=await ocrWorker();if(onStep)onStep();const r=await w.recognize(file);return r.data.text||''}
+
+/* ---------- Text auswerten ---------- */
+const HP_STOP=/^(start|bibliothek|stöbern|stobern|profil|titel|empfehlungen|info|merkzettel|reinhören|reinhoren|weiterhören|weiterhoren|abspielen|in bibliothek anzeigen|titel holen|fertig|hörbuch|horbuch|gesprochen von|von gesprochen von|von|erster teil der serie|listen|hörbücher|podcasts|sortieren|filter|alle titel|verfügbare guthaben.*|regulärer preis.*|um .* reduziert.*|\d+\. titel|\d+ titel)$/i;
+function hpFixDigits(s){return s.replace(/(\d)[Tt](?=\s*min)/g,'$17').replace(/(\d)[oO](?=\s*(h|min|std))/gi,'$10').replace(/(\d)[lI|](?=\s*(h|min|std))/gi,'$11').replace(/\b[lI](\d)(?=\s*(h|min|std))/gi,'1$1')}
+function hpDur(s){
+  s=hpFixDigits(s);
+  let m=s.match(/(\d{1,3})\s*(?:h|std\.?|stunden?)\s*(?:(\d{1,2})\s*(?:m\b|min\.?|minuten))?/i);
+  if(m)return(+m[1])*60+(+(m[2]||0));
+  m=s.match(/(\d{1,3})\s*(?:min\.?|minuten)\b/i);if(m)return +m[1];
+  m=s.match(/\b(\d{1,2}):(\d{2})\s*(?:std|h)\b/i);if(m)return(+m[1])*60+(+m[2]);
+  return null;
+}
+const hpLetters=s=>(s.match(/[A-Za-zÄÖÜäöüß]/g)||[]).length;
+const HP_SHORT=new Set(['die','der','das','des','dem','den','ein','eine','im','am','zum','zur','the','a','an','of','und','in','es','er','sie','wir','ich','mo','ii','iii','iv']);
+function hpStrip(l){
+  let t=l.split(' ');
+  /* Reste von Covern am Zeilenanfang entfernen */
+  while(t.length>1){const w=t[0],c=w.replace(/[^A-Za-zÄÖÜäöüß0-9]/g,'');
+    const ok=/^[A-ZÄÖÜ0-9„"'‚]/.test(w)&&!/[^A-Za-zÄÖÜäöüß0-9.'’,:!?-]/.test(w.replace(/^[„"‚']/,''))&&(c.length>=3||HP_SHORT.has(c.toLowerCase()));
+    if(ok)break;t.shift()}
+  while(t.length>1&&(hpLetters(t[t.length-1])<2&&!/^(\d+[.,]?\d*|I|V|X)$/.test(t[t.length-1])))t.pop();
+  return t.join(' ').trim();
+}
+function hpClean(text){
+  return String(text||'').split(/\r?\n/).map(l=>l.replace(/(\w)\s\|(?=\s|$)/g,'$1 I').replace(/[|{}\[\]©®™°»«]+/g,' ').replace(/\s+/g,' ').trim())
+    .map(l=>{const v=l.match(/(?:^|\s)(Von\s+[A-ZÄÖÜ].*)$/);if(v)return v[1].replace(/[^A-Za-zÄÖÜäöüß.)]+$/,'');
+      const f=l.match(/\bFert(?:ig|ie|e|i)\b/);if(f&&hpLetters(l.replace(f[0],''))<6)return'Fertig';
+      if(hpDur(l)!==null&&!/bewertung/i.test(l))return l.replace(/^.*?(?=(hörbuch|horbuch|\d{1,3}\s*(h|std|min)))/i,'');
+      return hpStrip(l)})
+    .filter(l=>l.length>=2);
+}
+function hpIsTitle(l){
+  if(l.length<3||l.length>90)return false;
+  const let_=hpLetters(l);if(let_<3||let_/l.replace(/\s/g,'').length<0.7)return false;
+  if(HP_STOP.test(l.toLowerCase().replace(/[.:]+$/,'')))return false;
+  if(/bewertung|guthaben|€|preis|abo\b|verbleibend|übrig|ubrig|gesprochen|hörbuch\s*[-·•+]|start bibliothek/i.test(l))return false;
+  if(/^von\s/i.test(l)&&hpIsName(l.slice(4)))return false;
+  if(!/^[A-ZÄÖÜ0-9„"‚']/.test(l))return false;
+  if(/\d{1,2}:\d{2}/.test(l))return false;
+  return true;
+}
+function hpNorm(x){return String(x||'').replace(/\bIll\b/g,'III').replace(/\bIl\b/g,'II').replace(/\bl\b/g,'I').toLowerCase().replace(/\(.*$/,'').replace(/\.{2,}|…/g,'').replace(/[^a-z0-9äöüß]+/g,' ').trim()}
+function hpMatch(title,books){
+  const n=hpNorm(title);if(n.length<3)return null;
+  let best=null,bs=0;
+  for(const b of books){const t=hpNorm(b.title);if(!t)continue;
+    let sc=0;if(t===n)sc=100;else if(t.startsWith(n+' ')&&n.length>=6)sc=80;else if(n.startsWith(t+' ')&&t.length>=6)sc=75;
+    else{const A=new Set(n.split(' ').filter(w=>w.length>2)),B=t.split(' ').filter(w=>w.length>2);const hit=B.filter(w=>A.has(w)).length;if(B.length&&hit/B.length>=0.75&&hit>=2)sc=50+hit}
+    if(sc>bs){bs=sc;best=b}}
+  return bs>=50?best:null;
+}
+function hpIsName(x){const w=x.split(/,|\bund\b/)[0].trim().split(' ');return w.length<=5&&!w.some(t=>/^[a-zäöü]{3,}/.test(t)&&!/^(von|van|de|der|den|le|la|du)$/.test(t))}
+function hpName(x){let w=x.split(/,|\bund\b/)[0].trim().split(' ');while(w.length>1&&hpLetters(w[w.length-1])<2)w.pop();return w.join(' ').replace(/[\s.]+$/,m=>m.includes('.')&&/[A-Z]\.$/.test(w[w.length-1])?'.':'')}
+function hpTitle(t){t=String(t||'').replace(/\s*\([^)]*(\.{2,}|…)?\s*\d*$/,'').replace(/(\.{2,}|…)\s*\d*$/,'').replace(/\s+\d{1,2}$/,'').replace(/\bIll\b/g,'III').replace(/\bIl\b/g,'II').trim();return t}
+/* Bücher aus Bibliothek, Merkzettel, Detailseite oder Player */
+function parseBooksText(text,books){
+  const L=hpClean(text),items=[];let cur=null;
+  const push=()=>{if(cur&&cur.title)items.push(cur);cur=null};
+  for(let i=0;i<L.length;i++){
+    const l=L[i],low=l.toLowerCase();
+    const d=hpDur(l);
+    if(d!==null&&/verbleibend|übrig|ubrig|left|remaining|noch\s/i.test(low)){
+      if(cur&&cur.title&&cur.remainingMin==null){cur.remainingMin=d}
+      else{const prev=L[i-1]&&hpIsTitle(L[i-1].replace(/\.{2,}|…/g,''))?L[i-1]:null;if(prev){push();items.push({title:prev.replace(/\s*\(.*$/,'').replace(/\.{2,}|…/g,'').trim(),remainingMin:d,player:true})}}
+      continue}
+    if(/^von\s+gesprochen\s+von$/i.test(l)){const nx=L[i+1]||'';if(cur&&!cur.author&&hpLetters(nx)>4){const w=nx.split(' ');const k=w.length>=4?Math.floor(w.length/2):Math.min(2,w.length);cur.author=w.slice(0,k).join(' ');if(w.length>k)cur.narrator=w.slice(k).join(' ').replace(/^(und|and)\s+/i,'');i++}continue}
+    if(/^von\s+/i.test(l)&&!/gesprochen/i.test(low)&&hpIsName(l.replace(/^von\s+/i,''))){if(cur&&!cur.author)cur.author=hpName(l.replace(/^von\s+/i,''));continue}
+    if(/^gesprochen von\s+/i.test(l)){if(cur&&!cur.narrator)cur.narrator=hpName(l.replace(/^gesprochen von\s+/i,''));continue}
+    if(/^fertig$/i.test(l.replace(/[^a-zA-Z]/g,''))){if(cur)cur.finished=true;continue}
+    if(/titel holen|\d+,\d{2}\s*€/i.test(l)){if(cur&&cur.owned==null)cur.owned=false}
+    if(/weiterhören|weiterhoren|abspielen|in bibliothek anzeigen/i.test(low)){if(cur&&cur.owned==null)cur.owned=true}
+    if(d!==null&&!/bewertung/i.test(low)){if(cur&&cur.lengthMin==null&&d>=10&&d<=5400)cur.lengthMin=d;continue}
+    if(hpIsTitle(l)&&(hpLetters(l)>=5||hpMatch(l,books))){
+      /* Reihe mit Bandnummer direkt unter dem Titel */
+      if(cur&&cur.title&&!cur.lengthMin&&!cur.author&&!cur.series){
+        if(cur.cont&&/\s\d+([.,]\d+)?$/.test(l)&&l.length<50&&!/book\s*\d|band\s*\d/i.test(l)){cur.series=l;continue}
+        if(cur.cont){push();cur={title:l};continue}
+        if(hpMatch(l,books)&&!hpMatch(cur.title,books)){cur.title=l;continue}
+        if(/(\s(and|of|the|der|die|das|und|von|des|vom|zum|zur)|,|-)$/i.test(cur.title)){cur.title=cur.title.replace(/-$/,'')+(cur.title.endsWith('-')?'':' ')+l;cur.cont=1;continue}
+        if(hpMatch(cur.title,books)){if(/\s\d+([.,]\d+)?$/.test(l)&&l.length<50)cur.series=l;continue}
+        const joined=cur.title.replace(/-$/,'')+(cur.title.endsWith('-')?'':' ')+l;
+        if(hpMatch(joined,books)&&!hpMatch(cur.title,books)){cur.title=joined;cur.cont=1;continue}
+        if(/\s\d+([.,]\d+)?$/.test(l)&&l.length<50&&!/book\s*\d|band\s*\d/i.test(l)){cur.series=l;continue}
+        if(/^[a-zäöü]/.test(l)||/(\s(and|of|the|der|die|das|und|von|des)|,)$/i.test(cur.title)||/^(book|band|teil)\b|,\s*(book|band)\s*\d/i.test(l)){cur.title=joined;cur.cont=1;continue}
+        cur.title=l;continue}
+      push();cur={title:l};continue}
+  }
+  push();
+  /* Zuordnen und Rauschen entfernen, doppelte zusammenführen */
+  const out=[],byT=new Map();
+  for(const it of items){
+    const b=hpMatch(it.title,books);
+    if(!b&&!(it.author||it.lengthMin||it.remainingMin!=null))continue;
+    const key=b?b.id:hpNorm(hpTitle(it.title));const prev=byT.get(key);
+    if(prev){for(const k of ['author','narrator','series','lengthMin','remainingMin'])if(prev[k]==null&&it[k]!=null)prev[k]=it[k];if(it.finished)prev.finished=true;continue}
+    const o={title:b?b.title:hpTitle(it.title),author:it.author||null,narrator:it.narrator||null,series:it.series||null,lengthMin:it.lengthMin||null,
+      remainingMin:it.remainingMin!=null?it.remainingMin:null,finished:!!it.finished,app:/spotify/i.test(text)?'spotify':/audible|guthaben/i.test(text)?'audible':null,
+      owned:typeof it.owned==='boolean'?it.owned:null,matchId:b?b.id:null};byT.set(key,o);out.push(o);
+  }
+  return out;
+}
+/* Player-Leiste: Titel und Restzeit */
+function parseStandText(text,books){
+  const L=hpClean(text);
+  for(let i=L.length-1;i>=0;i--){
+    const l=L[i];if(!/verbleibend|übrig|ubrig|left|remaining/i.test(l))continue;
+    const R=hpDur(l);if(R===null)continue;
+    let t=null;for(let j=i-1;j>=Math.max(0,i-3);j--){const c=L[j].replace(/\.{2,}|…/g,'').replace(/\s*\d+\s*$/,'').trim();if(hpIsTitle(c)){t=c;break}}
+    const b=t&&hpMatch(t,books);
+    return{title:b?b.title:(t||'').replace(/\s*\(.*$/,'').trim()||null,author:null,lengthMin:null,remainingMin:R,matchId:b?b.id:null};
+  }
+  const any=L.map(hpDur).find(x=>x!==null);
+  return{title:null,remainingMin:any??null,lengthMin:null,matchId:null};
+}
+if(typeof module!=='undefined')module.exports={parseBooksText,parseStandText,hpDur,hpClean};
+
+/* ---------- Ersatz für Claudes „sample“: Texterkennung auf dem Gerät ---------- */
+const LOCAL_OCR=typeof window==='undefined'?null:{
+  local:true,
+  limits:async()=>({images:{maxCount:8}}),
+  async json(prompt,opt={}){
+    const imgs=opt.images||[];if(!imgs.length)throw{code:'unsupported'};
+    let text='';for(const f of imgs){if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};text+='\n'+await ocrImage(f)}
+    if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};
+    window.lastOcrText=text;
+    if(/Player/.test(prompt))return parseStandText(text,S.books.filter(isOpen));
+    return{items:parseBooksText(text,S.books)};
+  }
+};
+/* ---------- Dateien speichern ---------- */
+const LOCAL_DL=typeof window==='undefined'?null:{
+  async save({filename,data}){
+    const blob=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(filename)?'application/json':/\.csv$/.test(filename)?'text/csv':/\.html?$/.test(filename)?'text/html':'text/plain'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+  }
+};
+
+/* ---------- App installierbar und offline; Hinweis auf neue Version ---------- */
+if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.protocol==='https:'){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(reg=>{
+      const offer=w=>{if(!w)return;const show=()=>{const b=document.createElement('div');b.className='upd';b.innerHTML='<span>Neue Version verfügbar</span><button>Aktualisieren</button>';b.querySelector('button').onclick=()=>{w.postMessage('skip')};document.body.appendChild(b)};
+        if(navigator.serviceWorker.controller)show()};
+      if(reg.waiting)offer(reg.waiting);
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')offer(w)})});
+      setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
+    }).catch(()=>{});
+    let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()});
+  });
+}

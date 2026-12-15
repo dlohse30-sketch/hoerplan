@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hörplan</title>
+<meta name="theme-color" content="#2d2a7a">
+<meta name="description" content="Dein persönlicher Hörbuch-Plan: planen, Hörstand erfassen, abhaken.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header id="hero"><div class="wrap">
+  <div class="bar1"><h1>Hörplan<small>Planen. Hören. Abhaken.</small></h1><button class="ib tb" id="standb">Hörstand</button><button class="ib tb" id="replanb">Umplanen</button><button class="ib" id="undo" aria-label="Letzte Änderung rückgängig" disabled>↶</button></div>
+  <div class="mnav"><button class="ib" id="prev" aria-label="Vorheriger Monat">‹</button><button id="mname">…</button><button class="ib" id="next" aria-label="Nächster Monat">›</button></div>
+  <div class="big" id="rem">…</div>
+  <p class="sub" id="remsub">wird geladen</p>
+  <div class="track"><i id="tfill" style="width:0"></i><u id="tmark" class="hide"></u></div>
+  <div class="pace" id="pace"></div>
+  <button class="nxt hide" id="nextb"></button>
+  <button class="nxt achb hide" id="achb"></button>
+  <details id="hdet" class="hdet"><summary>Details</summary><div class="pace" id="pace2"></div></details>
+  <div class="hint hide" id="hint"><p id="hintx"></p><div class="acts"><button id="hintgo">Vorschau ansehen</button><button id="hintno">Später</button></div></div>
+</div></header>
+
+<nav class="tabs"><div class="wrap" role="tablist">
+  <button role="tab" data-tab="plan" aria-selected="true">Plan</button>
+  <button role="tab" data-tab="stats" aria-selected="false">Statistik</button>
+  <button role="tab" data-tab="series" aria-selected="false">Reihen</button>
+  <button role="tab" data-tab="ach" aria-selected="false">Erfolge</button>
+  <button role="tab" data-tab="set" aria-selected="false" aria-label="Einstellungen" title="Einstellungen" class="tgear">⚙</button>
+</div></nav>
+
+<main class="wrap">
+  <section id="vplan">
+    <div class="tools">
+      <input type="search" id="q" placeholder="Titel, Autor, Sprecher suchen" aria-label="Suchen">
+      <div class="chips" id="chips"></div>
+      <span class="btn filebtn imp hide" id="impb">Screenshot importieren<input type="file" id="impf" accept="image/*" multiple aria-label="Screenshots auswählen"></span>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section id="vstats" class="vs hide"></section>
+  <section id="vser" class="vs hide"></section>
+  <section id="vach" class="vs hide"></section>
+
+  <section id="vset" class="vs set hide">
+    <h2>Einstellungen</h2>
+    <details class="setd"><summary><span class="st">Hörgeschwindigkeit</span><span class="sv" id="sv_spd"></span></summary><div class="sdb">
+    <div class="spd"><input type="range" id="spd" min="0.8" max="2.5" step="0.05" aria-label="Hörgeschwindigkeit"><b id="spdv">1,0×</b></div>
+    <p class="meta">Alle Restzeiten und das Tagespensum werden durch diesen Wert geteilt. Die Buchlängen in der Liste bleiben die Originallängen.</p>
+    </div></details>
+    <details class="setd"><summary><span class="st">Audible und Spotify</span><span class="sv" id="sv_src"></span></summary><div class="sdb">
+    <div id="srcset"></div>
+    </div></details>
+    <details class="setd"><summary><span class="st">Tempo und Umplanen</span><span class="sv" id="sv_pace"></span></summary><div class="sdb">
+    <div class="box"><b id="pacev">…</b><p class="meta" id="pacex"></p></div>
+    <div class="acts"><button class="btn pri" id="replan">Tempo einstellen und umplanen</button></div>
+    <p class="meta">Wähle gemessenes Tempo (mit Korrektur), einen eigenen Wert pro Tag oder ein Zieldatum, dazu Monatsfaktoren für Ferien. Offene Bücher werden in ihrer Reihenfolge ab heute neu auf die Monate verteilt. Gehörte und als „fest“ markierte Bücher bleiben, wo sie sind. Du siehst vorher eine Vorschau.</p>
+    </div></details>
+    <details class="setd"><summary><span class="st">Genres</span><span class="sv" id="sv_gn"></span></summary><div class="sdb">
+    <p class="meta" id="gninfo">Das Genre trägst du beim Bearbeiten eines Buchs ein. Oben siehst du, ob noch Genres fehlen.</p>
+    <div class="acts"><button class="btn hide" id="gnb">Fehlende Genres ergänzen</button></div>
+    </div></details>
+    <details class="setd"><summary><span class="st">Import per Screenshot</span></summary><div class="sdb">
+    <p class="meta" id="impinfo">Screenshots aus deiner Hörbuch-App (Bibliothek, Merkzettel, Detailseite, Player) werden direkt auf deinem Gerät gelesen (Texterkennung). Danach siehst du eine Vorschau und entscheidest, was übernommen wird. Beim ersten Mal lädt die Texterkennung einmalig ihre Sprachdaten.</p>
+    <div class="acts"><span class="btn filebtn hide" id="impb2">Screenshots auswählen<input type="file" id="impf2" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="pasteb">Text einfügen</button></div>
+    <p class="meta">„Text einfügen“: Auf Android kannst du in einem Screenshot oder mit Google Lens Text markieren und kopieren und ihn hier einfügen.</p>
+    </div></details>
+    <details class="setd"><summary><span class="st">Speichern</span><span class="sv" id="sv_stt"></span></summary><div class="sdb">
+    <div class="box"><b id="stt">…</b><p class="meta" id="sttx"></p></div>
+    </div></details>
+    <details class="setd"><summary><span class="st">Erfolge</span><span class="sv" id="sv_gam"></span></summary><div class="sdb">
+    <label class="chk"><input type="checkbox" id="gamon" checked> Erfolge aktiv (Feiern, Monats-Aufgaben und Joker)</label>
+    <p class="meta" id="gpzst"></p>
+    <p class="meta">Ausschalten pausiert die Erfolge: Pausierte Monate zählen nicht – keine Aufgaben, keine Ziehung, die Serie wächst nicht und reißt nicht, Joker bleiben im Lager. Die Pause gilt ab dem nächsten Monat, in den ersten 7 Tagen eines Monats auch für den laufenden. Fortsetzen funktioniert genauso. Stufen und Abzeichen laufen weiter.</p>
+    </div></details>
+    <details class="setd"><summary><span class="st">Sicherung</span></summary><div class="sdb">
+    <p class="meta">Speichere ab und zu eine Sicherungsdatei auf deinem Handy. Mit ihr kannst du jeden Stand wiederherstellen.</p>
+    <div class="acts" style="margin-top:10px">
+      <button class="btn pri" id="dl">Sicherung speichern</button>
+      <button class="btn" id="cp">Als Text kopieren</button>
+      <span class="btn filebtn">Sicherung laden<input type="file" id="fi" accept=".json,application/json,text/plain" aria-label="Sicherungsdatei laden"></span>
+    </div>
+    <textarea id="tx" class="hide" aria-label="Sicherung als Text" placeholder="Sicherungstext hier einfügen"></textarea>
+    <div class="acts"><button class="btn" id="txload">Sicherung aus Text laden</button></div>
+    </div></details>
+    <details class="setd"><summary><span class="st">Plan ausgeben</span></summary><div class="sdb">
+    <p class="meta">Dein Plan als lesbare Datei: als Liste zum Ausdrucken (im Browser öffnen, dann drucken oder als PDF speichern) oder als Tabelle für Excel.</p>
+    <div class="acts" style="margin-top:10px">
+      <button class="btn" id="outl">Als Liste (Druck)</button>
+      <button class="btn" id="outc">Als Tabelle (Excel)</button>
+      <span class="btn filebtn">Tabelle laden<input type="file" id="inc" accept=".csv,text/csv,text/plain" aria-label="Tabelle laden"></span>
+    </div>
+    <p class="meta">„Tabelle laden“ übernimmt Änderungen aus einer zuvor ausgegebenen und in Excel bearbeiteten Tabelle (als CSV gespeichert). Bücher werden über den Titel zugeordnet, neue Zeilen werden als neue Bücher angelegt, Bücher ohne Zeile bleiben unverändert.</p>
+    </div></details>
+    <details class="setd" id="setvid"><summary><span class="st">Was kann der Hörplan?</span><span class="sv">Video · 1:29</span></summary><div class="sdb"><video class="tvid" controls playsinline preload="none" poster="media/teaser.jpg" src="media/teaser.mp4" aria-label="Video: Was kann der Hörplan?"></video><p class="meta">Ein kurzer Rundgang durch alle Funktionen. Das Video lädt erst, wenn du es startest.</p></div></details>
+    <details class="setd"><summary><span class="st">Als App auf den Startbildschirm</span></summary><div class="sdb">
+    <ol class="howto">
+      <li>Den Hörplan in <b>Chrome</b> öffnen.</li>
+      <li>Oben rechts auf <b>⋮</b> tippen.</li>
+      <li><b>App installieren</b> bzw. <b>Zum Startbildschirm hinzufügen</b> wählen und bestätigen.</li>
+    </ol>
+    <p class="meta">Danach startet der Hörplan wie eine App, ohne Adresszeile, und funktioniert auch offline. Auf dem iPhone: in Safari auf „Teilen“ und „Zum Home-Bildschirm“.</p>
+    </div></details>
+  </section>
+</main>
+
+<button id="fab" aria-label="Neues Buch hinzufügen">+</button>
+
+<div class="ov hide" id="ov"><div class="sh" role="dialog" aria-modal="true" aria-label="Buch" id="shc"></div></div>
+<div class="ov hide" id="cf"><div class="sh" role="alertdialog" aria-modal="true" aria-labelledby="cft"><h3 id="cft"></h3><p class="meta" id="cfm"></p><div class="acts"><button class="btn pri" id="cfok">OK</button><button class="btn" id="cfno">Abbrechen</button></div></div></div>
+<div class="ov hide" id="ov2"><div class="sh" role="dialog" aria-modal="true" aria-label="Vorschau" id="sh2"></div></div>
+<div id="toast" class="hide" role="status" aria-live="polite"><span id="tmsg"></span><button id="tundo">Rückgängig</button></div>
+
+<script src="js/00-lokal.js"></script>
+<script src="js/01-grundlagen.js"></script>
+<script src="js/02-speichern.js"></script>
+<script src="js/03-ansichten.js"></script>
+<script src="js/04-bearbeiten.js"></script>
+<script src="js/05-tempo.js"></script>
+<script src="js/06-import.js"></script>
+<script src="js/07-erfolge.js"></script>
+<script src="js/08-auswertung.js"></script>
+<script src="js/09-quellen.js"></script>
+<script src="js/10-hoerstand.js"></script>
+<script src="js/12-reihen.js"></script>
+<script src="js/13-spiel.js"></script>
+<script src="js/14-aufgaben.js"></script>
+<script src="js/11-start.js"></script>
+</body>
+</html>

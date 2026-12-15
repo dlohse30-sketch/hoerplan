@@ -1,0 +1,90 @@
+/* Hörplan – 01-grundlagen (Teil der App, wird in dieser Reihenfolge geladen) */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const MS=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const ST=[['open','Offen'],['run','Läuft'],['pause','Pausiert'],['done','Gehört'],['dnf','Abgebrochen']];
+const FI=[['all','Alle'],['open','Offen'],['run','Läuft'],['pause','Pausiert'],['done','Gehört'],['owned','Vorhanden'],['aud','Audible'],['spo','Spotify'],['dnf','Abgebrochen'],['chk','Prüfen']];
+const LS='hoerplan.v1';
+
+const uid=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const str=v=>typeof v==='string'?v.slice(0,500):'';
+const int=(v,lo,hi,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+function mk(o){o=o||{};const t=new Date();return{id:/^[A-Za-z0-9_\-]{1,60}$/.test(o.id||'')?o.id:uid(),title:str(o.title),author:str(o.author),narrator:str(o.narrator),series:str(o.series),min:int(o.min,0,100000,0),heard:int(o.heard,0,100000,0),status:['open','run','pause','done','dnf'].includes(o.status)?o.status:'open',genre:str(o.genre).slice(0,60),src:['aud','spo','oth'].includes(o.src)?o.src:'',pausedAt:/^\d{4}-\d\d-\d\d$/.test(o.pausedAt||'')?o.pausedAt:'',pauseDays:int(o.pauseDays,0,5000,0),owned:!!o.owned,pinned:!!o.pinned,rating:int(o.rating,0,5,0),note:str(o.note),done:/^\d{4}-\d\d-\d\d$/.test(o.done||'')?o.done:'',upd:/^\d{4}-\d\d-\d\d$/.test(o.upd||'')?o.upd:'',start:/^\d{4}-\d\d-\d\d$/.test(o.start||'')?o.start:'',reOf:/^[A-Za-z0-9_\-]{1,60}$/.test(o.reOf||'')?o.reOf:'',round:int(o.round,1,99,1),lang:o.lang==='en'||(o.lang===undefined&&/englische ausgabe/i.test(o.note||''))?'en':'',year:int(o.year,2000,2200,t.getFullYear()),month:int(o.month,1,12,t.getMonth()+1),order:Number.isFinite(+o.order)?+o.order:0}}
+
+const S={books:[],speed:1,col:{},paceWin:6,dismissed:-1,pm:'meas',corr:0,perDay:90,goal:-1,seas:{},log:{},recap:-1,spoQ:12,defSrc:'aud',cred:{n:0,per:1,k:-1},srcMig:false,onb:false,ach:null,gam:true,qst:{},gpz:{on:false,at:0,t:0}};
+function loadExtra(d){if(!d)return;if(d.log&&typeof d.log==='object'){const o={};for(const k in d.log)if(/^\d{4}-\d\d-\d\d$/.test(k)){const v=Math.round(+d.log[k]);if(v>0&&v<100000)o[k]=v}S.log=o}if(Number.isInteger(+d.recap))S.recap=+d.recap;const q=+d.spoQ;if(q>=0&&q<=200)S.spoQ=Math.round(q);if(['aud','spo','oth'].includes(d.defSrc))S.defSrc=d.defSrc;if(d.cred&&typeof d.cred==='object')S.cred={n:int(d.cred.n,0,99,0),per:int(d.cred.per,0,12,1),k:int(d.cred.k,-1,1e6,-1)};if(d.srcMig===true)S.srcMig=true;if(d.onb===true)S.onb=true;if(d.ach&&typeof d.ach==='object'&&!Array.isArray(d.ach)){const o={};for(const k in d.ach)if(typeof d.ach[k]==='string'&&k.length<200)o[k]=d.ach[k];S.ach={...o,...(S.ach||{})}}if(typeof d.gam==='boolean')S.gam=d.gam;if(d.qst&&typeof qMerge==='function')try{qMerge(d.qst)}catch(e){}if(d.gpz&&typeof d.gpz==='object'&&Number.isInteger(d.gpz.at)&&(+d.gpz.t||0)>=(S.gpz.t||0))S.gpz={on:!!d.gpz.on,at:d.gpz.at,t:+d.gpz.t||0}}
+const extraOut=()=>({log:S.log,recap:S.recap,spoQ:S.spoQ,defSrc:S.defSrc,cred:S.cred,srcMig:S.srcMig,onb:S.onb,ach:S.ach,gam:S.gam,qst:S.qst,gpz:S.gpz});
+function loadPace(d){if(!d)return;const w=+d.paceWin;if(w>=1&&w<=12)S.paceWin=Math.round(w);if(['meas','own','goal'].includes(d.pm))S.pm=d.pm;const c=+d.corr;if(c>=-20&&c<=20)S.corr=Math.round(c/5)*5;const p=+d.perDay;if(p>=15&&p<=300)S.perDay=Math.round(p/15)*15;if(Number.isInteger(+d.goal))S.goal=+d.goal;if(d.seas&&typeof d.seas==='object'){const o={};for(let i=1;i<=12;i++){const v=+d.seas[i];if([0.5,0.75,1.25,1.5,2].includes(v))o[i]=v}S.seas=o}}
+let rpD=null,rp0='',pdCache=null;
+const C=()=>rpD||S;
+const dimK=k=>new Date(Math.floor(k/12),k%12+1,0).getDate();
+const facK=k=>+(C().seas[k%12+1])||1;
+const paceOut=()=>({paceWin:S.paceWin,pm:S.pm,corr:S.corr,perDay:S.perDay,goal:S.goal,seas:S.seas});
+const T=new Date();
+const view={y:T.getFullYear(),m:T.getMonth()+1};
+let tab='plan',filter='all',query='',showPast=false;
+const undoStack=[];
+const store={mode:'loading',base:null,col:null};
+const pending=new Map(),pf=new Map();
+function markSet(id){pending.set(id,'set');pf.delete(id)}
+function markDel(id){pending.set(id,'del');pf.delete(id)}
+function markUpd(id,fields){const p=pending.get(id);if(p==='set'||p==='del')return;pending.set(id,'upd');const x=pf.get(id)||new Set();for(const f of fields)x.add(f);pf.set(id,x)}
+const pendOut=()=>[...pending].map(([id,op])=>[id,op,op==='upd'?[...(pf.get(id)||[])]:null]);let setDirty=false,ftimer=0,flushing=false;
+
+const ymi=(y,m)=>y*12+m-1;
+const curK=()=>{const t=new Date();return ymi(t.getFullYear(),t.getMonth()+1)};
+const kOf=b=>ymi(b.year,b.month);
+const serKey=b=>{const s=(b&&b.series||'').trim(),k=s.replace(/\s*\([^)]*\)\s*$/,'').replace(/[\s,:–-]*(?:band|bd\.?|teil|buch|vol\.?|nr\.?)?\s*\d+(?:[.,]\d+)?\s*$/i,'').trim();return k||s};
+const rootOf=b=>b.reOf||b.id;
+const preferOpen=b=>{if(!b||isOpen(b))return b;const r=rootOf(b);return S.books.find(x=>isOpen(x)&&rootOf(x)===r)||b};
+const isOpen=b=>b.status==='open'||b.status==='run'||b.status==='pause';
+const SRC=[['aud','Audible','AUD'],['spo','Spotify','SPO'],['oth','Andere','AND']];
+const srcName=k=>(SRC.find(x=>x[0]===k)||[,''])[1];
+const spoNeed=k=>sum(S.books.filter(b=>kOf(b)===k&&b.src==='spo'&&!b.owned&&b.status!=='dnf'),planOf);
+const audBuy=b=>b.src==='aud'&&!b.owned&&isOpen(b);
+const persist=()=>{setDirty=true;saveLocal();schedule()};
+const today=()=>{const t=new Date();return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+const rem=b=>b.status==='done'||b.status==='dnf'?0:Math.max(0,b.min-b.heard);
+const heardOf=b=>b.status==='done'?b.min:Math.min(b.heard,b.min);
+const planOf=b=>b.status==='dnf'?Math.min(b.heard,b.min):b.min;
+const sum=(a,f)=>a.reduce((s,b)=>s+f(b),0);
+const fmt=x=>{x=Math.round(x);const h=Math.floor(x/60),m=x%60;return h?(m?`${h} Std. ${m} Min.`:`${h} Std.`):`${m} Min.`};
+const hm=x=>{x=Math.round(x);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const hrs=x=>(x/60).toLocaleString('de-DE',{maximumFractionDigits:x<600?1:0})+' Std.';
+const spT=()=>S.speed.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})+'×';
+const find=id=>S.books.find(b=>b.id===id);
+const inMonth=(y,m)=>S.books.filter(b=>b.year===y&&b.month===m).sort((a,b)=>a.order-b.order);
+const endOrder=(y,m,ex)=>{const o=inMonth(y,m).filter(b=>b.id!==ex).map(b=>b.order);return(o.length?Math.max(...o):0)+1000};
+const isEst=n=>/geschätzt|Länge fehlt/.test(n||'');
+const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const serNum=b=>{const m=String(b&&b.series||'').match(/(\d+(?:[.,]\d+)?)\s*\)?\s*$/);return m?parseFloat(m[1].replace(',','.')):NaN};
+function seqIssue(b){const n=serNum(b);if(!(n>=1)||b.reOf||!isOpen(b))return null;const s=serKey(b),k=kOf(b);let w=null;
+  for(const x of S.books){if(x===b||x.reOf||!isOpen(x)||serKey(x)!==s)continue;const m=serNum(x);if(!(m>=1&&m<n))continue;const kx=kOf(x);if(kx>k||(kx===k&&x.order>b.order)){if(w===null||m<w)w=m}}
+  return w}
+function issues(b){
+  const r={lvl:0,est:false,noLen:false,stale:false,over:false,seq:null};
+  if(b.status==='done'||b.status==='dnf')return r;
+  const cur=curK(),k=kOf(b),near=k<=cur+1;
+  r.noLen=!b.min;r.est=!r.noLen&&isEst(b.note);
+  r.stale=b.status==='run'&&(!b.upd||dayNum(today())-dayNum(b.upd)>7);
+  r.over=k<cur;r.seq=seqIssue(b);
+  if(r.seq!==null||r.stale||r.over||((r.noLen||r.est)&&near))r.lvl=2;else if(r.noLen||r.est)r.lvl=1;
+  return r;
+}
+const fdate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('de-DE')};
+
+/* ---------- Doppelte Bücher erkennen ---------- */
+const dupKey=t=>String(t||'').toLowerCase().replace(/[([].*?[)\]]/g,' ').replace(/\b(band|bd|teil|folge|buch)\.?\s*\d+(?:[.,]\d+)?\b/g,' ').replace(/[^a-z0-9äöüß]+/g,' ').trim();
+const lastName=a=>{const p=String(a||'').toLowerCase().split(/[,&]|\bund\b/)[0].trim().split(/\s+/);return p[p.length-1]||''};
+function findDup(c,exId){
+  const k=dupKey(c.title),sk=c.series?serKey(c):'',sn=c.series?serNum(c):NaN,la=lastName(c.author);let best=null;
+  for(const x of S.books){if(x.id===exId||x.reOf)continue;
+    const kx=dupKey(x.title),ln=lastName(x.author),authOk=!la||!ln||la===ln;
+    const tMatch=k&&kx&&(k===kx||(Math.min(k.length,kx.length)>=8&&(k.startsWith(kx)||kx.startsWith(k))&&authOk));
+    const sMatch=sk&&x.series&&serKey(x)===sk&&!isNaN(sn)&&serNum(x)===sn&&authOk;
+    if(tMatch||sMatch){if(!best||(isOpen(x)&&!isOpen(best)))best=x}}
+  return best}
+const dupText=x=>`„${x.title}“ steht schon im Plan (${MN[x.month-1]} ${x.year}, ${x.status==='done'?'gehört'+(x.done?' am '+x.done.split('-').reverse().join('.'):''):x.status==='dnf'?'abgebrochen':x.status==='run'?'läuft':'offen'})`;
+
+const dayKeyAgo=n=>{const t=new Date();t.setDate(t.getDate()-n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
