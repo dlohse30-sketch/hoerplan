@@ -35,6 +35,7 @@ function schedule(){clearTimeout(ftimer);ftimer=setTimeout(flush,600)}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function retry(f){try{return await f()}catch(e){if(e&&e.code==='unavailable'){await sleep(500+Math.random()*700);return f()}throw e}}
 async function flush(){
+  if(typeof DRV!=='undefined'&&DRV.on){DRV.gen=(DRV.gen||0)+1;driveSchedule();return}
   if(store.mode!=='cloud'||flushing)return;flushing=true;let cur=null;
   try{
     if(setDirty){setDirty=false;cur=['__s'];await retry(()=>store.base.set({speed:S.speed,...paceOut(),...extraOut(),dismissed:S.dismissed,v:1}))}

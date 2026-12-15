@@ -194,12 +194,13 @@ function renderSet(){
   try{renderSetPace()}catch(e){}
   $('#spd').value=S.speed;$('#spdv').textContent=spT();
   const m={loading:['Verbinde …','Dein Stand wird abgerufen.'],cloud:['Gespeichert in deinem Claude-Konto',pending.size?'Änderungen werden übertragen …':'Privat, nur für dich sichtbar. Jede Änderung wird sofort gesichert, zusätzlich liegt eine Kopie in diesem Browser.'],offline:['Gerade keine Verbindung','Änderungen liegen in diesem Browser und werden nachgereicht.'],local:['Gespeichert auf diesem Gerät','Deine Daten bleiben in diesem Browser. Speichere ab und zu eine Sicherung – bald kommt der Abgleich über Google Drive.']}[store.mode];
+  if(typeof DRV!=='undefined'&&DRV.on){m[0]='Gespeichert auf diesem Gerät und in Google Drive';m[1]='Jede Änderung wird nach kurzer Zeit mit der Datei in deinem Drive abgeglichen. Andere Geräte holen sich den Stand beim Öffnen.'}
   $('#stt').textContent=m[0];$('#sttx').textContent=m[1];
   try{const sv=(id,t)=>{const e=$('#'+id);if(e)e.textContent=t};
     sv('sv_spd',spT());let cs='';try{cs=credSum().short}catch(e){}sv('sv_src',`Guthaben ${S.cred.n} · ${cs}`);
     sv('sv_pace',($('#pacev').textContent||'').split('≈')[0].replace(/\s+/g,' ').trim().slice(0,32));
     const gm=S.books.filter(b=>!b.genre&&!b.reOf).length;sv('sv_gn',gm?`${gm} ohne Genre`:'vollständig');
-    sv('sv_stt',store.mode==='cloud'?'im Konto':store.mode==='local'?'nur auf diesem Gerät':'…');sv('sv_gam',S.gam!==false?'an':'aus')}catch(e){}
+    sv('sv_stt',typeof driveLine==='function'?driveLine():'nur auf diesem Gerät');sv('sv_gam',S.gam!==false?'an':'aus')}catch(e){}
 }
 
 function render(){migrateSrc();pdCache=null;serStats.c=null;renderHero();try{renderNext()}catch(e){}if(tab==='plan')renderList();else if(tab==='stats')renderStats();else if(tab==='series')renderSeries();else if(tab==='ach')renderAch();else renderSet();try{renderAchTeaser()}catch(e){}$('#undo').disabled=!undoStack.length;try{maybeRecap()}catch(e){}try{maybeOnboard()}catch(e){}}
