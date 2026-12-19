@@ -5,7 +5,7 @@
 
 /* Bekannte Aufteilungen (Längen im Sammelband, Minuten) */
 const COL_KNOWN=[
-  {m:/sherlock holmes.*definitive (audio )?collection/i,short:'Sherlock Holmes (Fry)',items:[
+  {m:/sherlock holmes.*definitive/i,short:'Sherlock Holmes (Fry)',items:[
     ['A Study in Scarlet',294],['The Sign of Four',281],['The Adventures of Sherlock Holmes',665],['The Memoirs of Sherlock Holmes',600],
     ['The Hound of the Baskervilles',389],['The Return of Sherlock Holmes',704],['The Valley of Fear',391],['His Last Bow',451],['The Case-Book of Sherlock Holmes',542]]}
 ];

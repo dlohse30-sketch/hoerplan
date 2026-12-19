@@ -75,9 +75,16 @@ function parseBooksText(text,books){
   if(hI>0&&/gesprochen\s+von/i.test(text)){
     let ti=-1;for(let j=Math.max(0,hI-3);j<hI;j++){const c=L[j];if(hpIsTitle(c)&&!hpJunk(c)&&hpLetters(c)>=5&&!((c.match(/[A-ZÄÖÜ]/g)||[]).length/hpLetters(c)>0.7)){ti=j;break}}
     if(ti>=0){const it={title:L[ti],lengthMin:hpDur(L[hI])};
+      /* zweizeiliger Titel: kurze Fortsetzungszeile anhängen („Sherlock Holmes: The Definitive“ / „Collection“) */
+      for(let j=ti+1;j<hI&&!/[()]/.test(it.title);j++){const c=L[j];if(/\d|[.:;()\-–]/.test(c)||/^(ein|eine|einer|a|an|the|der|die|das|roman|novel)\b/i.test(c)||c.split(' ').length>2||hpLetters(c)<3||hpJunk(c)||!/^[A-ZÄÖÜa-zäöü]/.test(c))break;it.title+=' '+c;ti=j}
       if(ti<hI-1&&/\s\d+([.,]\d+)?$/.test(L[hI-1])&&!/\(/.test(L[hI-1]))it.series=L[hI-1];
       const g=L.findIndex(l=>/gesprochen\s+von/i.test(l));const nx=L[g+1]||'';
-      if(g>=0&&hpLetters(nx)>4){const w=nx.split(' ');const k=w.length>=4?Math.floor(w.length/2):Math.min(2,w.length);it.author=w.slice(0,k).join(' ');if(w.length>k)it.narrator=w.slice(k).join(' ').replace(/^(und|and)\s+/i,'')}
+      const role=x=>x.split(/\s*,\s*/).filter(y=>y&&!/\s[-–]\s*(introductions?|einleitung|vorwort|übersetz|translat|editor|herausg|foreword)/i.test(y)).join(', ');
+      if(g>=0&&/,\s/.test(nx)){/* zwei Spalten, links mehrere Autoren: „A - introductions, Sprecher“ + nächste Zeile „B“ */
+        const i2=nx.lastIndexOf(', ');let au=nx.slice(0,i2+1),na=nx.slice(i2+2);const n2=L[g+2]||'';
+        if(hpIsName(n2)&&!/€|\d/.test(n2))au+=' '+n2;else{au=nx.slice(0,i2);}
+        it.author=role(au.replace(/,\s*$/,''))||au.replace(/,\s*$/,'');it.narrator=na}
+      else if(g>=0&&hpLetters(nx)>4){const w=nx.split(' ');const k=w.length>=4?Math.floor(w.length/2):Math.min(2,w.length);it.author=w.slice(0,k).join(' ');if(w.length>k)it.narrator=w.slice(k).join(' ').replace(/^(und|and)\s+/i,'')}
       if(/weiterh.?ren|abspielen|in bibliothek anzeigen/i.test(text))it.owned=true;else if(/titel holen|\d+,\d{2}\s*€/i.test(text))it.owned=false;
       items.push(it);
       /* danach nur noch die Player-Leiste auswerten */
