@@ -170,7 +170,32 @@ function parseStandText(text,books){
   const any=L.map(hpDur).find(x=>x!==null);
   return{title:null,remainingMin:any??null,lengthMin:null,matchId:null};
 }
-if(typeof module!=='undefined')module.exports={parseBooksText,parseStandText,hpDur,hpClean};
+/* ---------- Inhalt eines Sammelbands lesen (Screenshot oder eingefügter Text) ----------
+   Erwartet eine Liste mit Titel und Länge, nummeriert („1 A Study in Scarlet … 4 Std. 59 Min.“)
+   oder eine Zeile pro Buch („A Study in Scarlet – 4:59“). Liefert [{t,m}], m=0 wenn keine Länge. */
+function parseColText(text){
+  const H=/(\d{1,3})\s*(?:std\.?|stunden|stunde|hrs?\.?|hours?|h)(?![a-zäöü])/i,M=/(\d{1,3})\s*(?:min\.?|minuten|mins?|m)(?![a-zäöü])/i,C=/\b(\d{1,3}):(\d{2})(?::\d{2})?\b/;
+  const dur=s=>{const c=s.match(C);if(c)return+c[1]*60+ +c[2];const h=s.match(H),m=s.match(M);return h||m?(h?+h[1]*60:0)+(m?+m[1]:0):null};
+  const clean=s=>s.replace(/\([^)]*\)/g,' ').replace(/\(.*$/,' ').replace(C,' ').replace(new RegExp(H.source,'gi'),' ').replace(new RegExp(M.source,'gi'),' ')
+    .replace(/\b(part|teil|kapitel|chapter|cd|disc)\s*\d+\s*,?/gi,' ').replace(/[~_*|•·]+/g,' ').replace(/[\s\-–—:,;]+$/,'').replace(/^\s*[-–—:]+\s*/,'').replace(/\s+/g,' ').trim();
+  const L=String(text||'').split(/\r?\n/).map(l=>l.replace(/\|/g,' ').replace(/\t/g,' ').replace(/\s+/g,' ').trim());
+  /* 1) nummerierte Blöcke */
+  const out=[];let exp=1,cur=null;
+  for(const l of L){
+    const m=l.match(/^(\d{1,2})[.)]?(?:\s+(.*))?$/);
+    if(m&&+m[1]===exp&&!/^\d+\s*(std|stunden|h\b|hrs?|min|:)/i.test(l)){if(cur)out.push(cur);cur={x:m[2]||''};exp++;continue}
+    if(!cur)continue;
+    if(!l){if(cur.x&&dur(cur.x)!==null){out.push(cur);cur=null}continue}
+    if(/exportieren|hinweis|quelle|insgesamt|summe|gesamt/i.test(l)){out.push(cur);cur=null;continue}
+    cur.x+=' '+l}
+  if(cur)out.push(cur);
+  let r=out.map(o=>({t:clean(o.x),m:dur(o.x)||0})).filter(o=>o.t.length>=2);
+  if(r.length>=2)return r;
+  /* 2) eine Zeile pro Buch mit Länge */
+  r=L.filter(l=>dur(l)!==null&&!/^\d{1,2}:\d{2}$/.test(l)).map(l=>({t:clean(l.replace(/^\d{1,2}[.)]\s+/,'')),m:dur(l)})).filter(o=>o.t.length>=2&&!/gesamt|insgesamt|summe|verbleibend|hörbuch/i.test(o.t));
+  return r.length>=2?r:[];
+}
+if(typeof module!=='undefined')module.exports={parseBooksText,parseStandText,hpDur,hpClean,parseColText};
 
 /* ---------- Ersatz für Claudes „sample“: Texterkennung auf dem Gerät ---------- */
 const LOCAL_OCR=typeof window==='undefined'?null:{

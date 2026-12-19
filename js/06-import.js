@@ -79,7 +79,7 @@ function buildImport(items){
   sheetOnly('imp');imp={rows};
   const act=rows.filter(r=>r.kind!=='same'),same=rows.length-act.length;
   if(!rows.length){openSheet2(`<h3>Nichts erkannt</h3><p>Auf dem Screenshot wurde kein Hörbuch gefunden.</p><p class="meta">Am besten klappt es mit der Detailseite eines Buchs (Titel, „Hörbuch · 30h 6m“, Von / Gesprochen von) oder mit der Bibliotheksliste. Im Vollbild-Player steht der Titel oft nur auf dem Cover – den erkennt die App nur, wenn das Buch schon im Plan ist.</p>${window.lastOcrText?`<details class="bcd"><summary><span class="bcn">Erkannter Text anzeigen</span></summary><pre class="ocrt">${esc(window.lastOcrText.trim().slice(0,3000))}</pre></details>`:''}<div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
-  const li=rows.map((r,i)=>r.kind==='same'?'':`<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind==='new'?' n':''}">${r.kind==='new'?'neu':'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span></span></li>`).join('');
+  const li=rows.map((r,i)=>r.kind==='same'?'':`<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind==='new'?' n':''}">${r.kind==='new'?'neu':'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span>${r.kind==='new'?`<label class="colchk"><input type="checkbox" data-col="${i}"> Sammelband – aufteilen</label>`:''}</span></li>`).join('');
   const hasNew=rows.some(r=>r.kind==='new'&&r.n.status!=='done');
   openSheet2(`<h3>Vorschau</h3><p class="meta">${rows.length} Bücher erkannt${same?`, ${same} davon schon aktuell`:''}. Prüfe die Liste und übernimm, was stimmt.</p>
   ${act.length?`<ul class="chg">${li}</ul>`:'<p>Alles ist schon auf dem neuesten Stand.</p>'}
@@ -90,6 +90,7 @@ function buildImport(items){
 function applyImport(){
   if(!imp)return;
   const on=new Set([...document.querySelectorAll('#sh2 [data-i]')].filter(x=>x.checked).map(x=>+x.dataset.i));
+  const col=new Set([...document.querySelectorAll('#sh2 [data-col]')].filter(x=>x.checked).map(x=>+x.dataset.col)),colIds=[];
   const where=($('#impwhere')||{}).value||'end';
   const cur=curK();
   let n=0;
@@ -100,11 +101,12 @@ function applyImport(){
       else if(r.kind==='col'){if(r.pos!==null)colApply(r.cid,r.pos,today());if(r.own){const k=colKids(r.cid);k[0].owned=true;colOwned(k[0])}}
       else if(r.kind==='new'){
         let k=cur;if(r.n.status!=='done'&&where==='end'){const ks=S.books.filter(b=>isOpen(b)).map(b=>kOf(b));k=ks.length?Math.max(...ks,cur):cur}
-        const y=Math.floor(k/12),m=k%12+1;S.books.push(mk({...r.n,year:y,month:m,order:endOrder(y,m)}));
+        const y=Math.floor(k/12),m=k%12+1,nb=mk({...r.n,year:y,month:m,order:endOrder(y,m)});S.books.push(nb);if(col.has(i))colIds.push(nb.id);
       }
     });
   },'');
   closeSheet2();toast(n?`${n} ${n===1?'Änderung':'Änderungen'} übernommen`:'Nichts übernommen',!!n);
+  if(colIds.length){colQueue=colIds;colNext()}
 }
 /* ---------- Text einfügen (z. B. aus Google Lens kopiert) ---------- */
 function openPaste(){openSheet2(`<h3>Text einfügen</h3><p class="meta">Kopierten Text aus deiner Hörbuch-App hier einfügen. Erkannt werden Titel, „Von …“, Längen wie „15h 28min“ und Restzeiten wie „4h 23min übrig“.</p><textarea class="pastea" id="pastet" placeholder="Text hier einfügen" aria-label="Kopierter Text"></textarea><div class="acts"><button class="btn pri" id="pastego">Auswerten</button><button class="btn" data-close>Abbrechen</button></div>`)}

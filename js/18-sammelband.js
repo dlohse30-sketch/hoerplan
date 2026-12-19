@@ -34,7 +34,7 @@ function colWhere(cid,R){const tot=colTot(cid),pos=Math.max(0,tot-R);let a=0;for
 let colEd=null;
 function openSplit(b){
   const kn=colKnown(b.title);
-  colEd={id:b.id,rows:kn?kn.items.map(([t,m])=>({t,m})):[{t:'',m:0},{t:'',m:0}],per:true};
+  colEd={id:b.id,rows:kn?kn.items.map(([t,m])=>({t,m})):[{t:'',m:0},{t:'',m:0}],per:true,note:'',paste:false};
   sheetOnly('col');renderSplit(kn);
 }
 function renderSplit(kn){
@@ -43,6 +43,9 @@ function renderSplit(kn){
   <p class="meta">„${esc(b.title)}“ enthält mehrere Bücher. Trage sie in der Reihenfolge ein, in der sie im Hörbuch kommen. Jedes wird ein eigenes Buch im Plan; die Restzeit aus Audible wird automatisch auf die Bücher verteilt.</p>
   ${kn?`<p class="meta"><b>Bekannte Aufteilung übernommen</b> (${kn.items.length} Bücher). Die Längen sind gut geschätzt (± ca. 15 Min.) – du kannst sie hier oder später beim Buch ändern.</p>`:''}
   <ol class="colr">${colEd.rows.map((r,i)=>`<li><input type="text" class="sel" data-ct="${i}" value="${esc(r.t)}" placeholder="Titel" aria-label="Titel Buch ${i+1}"><div><span class="hm"><input type="number" min="0" inputmode="numeric" data-ch="${i}" value="${Math.floor((+r.m||0)/60)}" aria-label="Stunden"> Std. <input type="number" min="0" max="59" inputmode="numeric" data-cm="${i}" value="${(+r.m||0)%60}" aria-label="Minuten"> Min.</span>${colEd.rows.length>2?`<button type="button" class="lnk" data-cx="${i}" aria-label="Buch ${i+1} entfernen">✕</button>`:''}</div></li>`).join('')}</ol>
+  ${colEd.note?`<p class="meta" role="status">${colEd.note}</p>`:''}
+  <div class="acts"><span class="btn filebtn">Inhalt per Screenshot<input type="file" id="colf" accept="image/*" multiple aria-label="Screenshots mit der Liste der Bücher auswählen"></span><button type="button" class="btn" id="colpaste" aria-expanded="${!!colEd.paste}">Inhalt als Text einfügen</button></div>
+  ${colEd.paste?`<label class="f" for="coltx">Liste der Bücher mit Längen einfügen, z. B. aus einer Webseite oder einer KI-Antwort</label><textarea id="coltx" rows="6" placeholder="1  A Study in Scarlet  4 Std. 59 Min.&#10;2  The Sign of Four  4 Std. 46 Min."></textarea><div class="acts"><button type="button" class="btn pri" id="coltxgo">Übernehmen</button></div>`:''}
   <div class="acts"><button type="button" class="btn" id="coladd">+ Buch</button><button type="button" class="btn" id="coleq">Gleichmäßig aufteilen</button></div>
   <p class="meta" id="colsum" aria-live="polite">${colSumText(tot,b.min)}</p>
   <span class="lbl">Einplanen</span>
@@ -59,7 +62,30 @@ $('#sh2').addEventListener('click',e=>{
   const x=e.target.closest('[data-cx]');if(x){colRead();colEd.rows.splice(+x.dataset.cx,1);renderSplit(null);return}
   const p=e.target.closest('[data-cp]');if(p){colRead();colEd.per=p.dataset.cp==='1';renderSplit(null);return}
   if(e.target.id==='colgo'){colRead();doSplit(b)}
+  if(e.target.id==='colpaste'){colRead();colEd.paste=!colEd.paste;renderSplit(null);if(colEd.paste)$('#coltx').focus();return}
+  if(e.target.id==='coltxgo'){colRead();colFill(parseColText($('#coltx').value),'Text');return}
 });
+$('#sh2').addEventListener('change',async e=>{
+  if(e.target.id!=='colf'||!colEd)return;const fs=[...e.target.files].slice(0,8);e.target.value='';if(!fs.length)return;colRead();
+  colEd.note='<span class="spin"></span>Screenshot wird gelesen … (beim ersten Mal etwas länger)';renderSplit(null);
+  let tx='';try{for(const f of fs)tx+='\n'+await ocrImage(f)}catch(err){colEd.note='Der Screenshot konnte nicht gelesen werden.';renderSplit(null);return}
+  window.lastOcrText=tx;if(!colEd)return;colFill(parseColText(tx),'Screenshot');
+});
+/* gelesene Liste übernehmen und an die Gesamtlänge anpassen */
+function colFill(r,src){
+  const b=find(colEd.id);if(!b)return;colEd.paste=false;
+  if(!r.length){colEd.note=`Im ${src} wurde keine Liste mit Büchern erkannt. Am besten klappt eine nummerierte Liste mit Titel und Länge.${src==='Screenshot'&&window.lastOcrText?`<details class="bcd"><summary><span class="bcn">Erkannter Text anzeigen</span></summary><pre class="ocrt">${esc(window.lastOcrText.trim().slice(0,2000))}</pre></details>`:''}`;renderSplit(null);return}
+  const T=b.min,known=r.filter(x=>x.m>0),ks=known.reduce((s,x)=>s+x.m,0),miss=r.length-known.length;let info='';
+  if(T&&miss&&T>ks){const per=Math.floor((T-ks)/miss);r.forEach(x=>{if(!x.m)x.m=per});info=` · ${miss} fehlende ${miss===1?'Länge':'Längen'} gleichmäßig ergänzt`}
+  else if(T&&!miss&&Math.abs(ks-T)>1){r.forEach(x=>x.m=Math.round(x.m*T/ks));info=` · an die Gesamtlänge angepasst (${hm(ks)} → ${hm(T)} Std.)`}
+  else if(miss&&T){const per=Math.floor(T/r.length);r.forEach(x=>x.m=per);info=' · Längen gleichmäßig verteilt'}
+  if(T){const d=T-r.reduce((s,x)=>s+x.m,0);if(d&&Math.abs(d)<=r.length){r[r.length-1].m+=d}}
+  colEd.rows=r.map(x=>({t:x.t,m:x.m}));colEd.note=`Aus ${src==='Text'?'dem Text':'dem Screenshot'}: ${r.length} Bücher${info}. Bitte kurz prüfen.`;renderSplit(null);
+}
+/* Nach dem Import: angehakte Bücher nacheinander aufteilen */
+let colQueue=[];
+function colNext(){const id=colQueue.shift();const b=id&&find(id);if(b)setTimeout(()=>openSplit(b),250)}
+$('#sh2').addEventListener('click',e=>{if(colEd&&e.target.closest('[data-close]')){colEd=null;if(colQueue.length)colNext()}},true);
 function doSplit(b){
   const rows=colEd.rows.filter(r=>r.t);
   if(rows.length<2){toast('Bitte mindestens zwei Bücher mit Titel eintragen');return}
@@ -74,7 +100,7 @@ function doSplit(b){
     if(pos>0)colApply(cid,pos,b.done||dy);
     if(b.status==='done'||b.status==='dnf')for(const c of colKids(cid))if(c.status!=='done'){c.status=b.status;c.done=b.done}
   },`In ${n} Bücher aufgeteilt`);
-  colEd=null;closeSheet2();
+  colEd=null;closeSheet2();if(colQueue.length)colNext();
 }
 /* ---------- Zusammenfügen ---------- */
 async function colJoin(b){
