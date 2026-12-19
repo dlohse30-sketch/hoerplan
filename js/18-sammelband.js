@@ -1,0 +1,91 @@
+/* Hörplan – 18-sammelband: ein Hörbuch, das mehrere Bücher enthält.
+   Jedes enthaltene Buch ist ein eigenes Buch im Plan (zählt in Statistik und Erfolgen),
+   verbunden über cid (Sammelband), ct (Titel des Sammelbands), ci (Nummer), cn (Anzahl).
+   Audible kennt nur den ganzen Band – Restzeit und Kauf werden deshalb über alle Teile gerechnet. */
+
+/* Bekannte Aufteilungen (Längen im Sammelband, Minuten) */
+const COL_KNOWN=[
+  {m:/sherlock holmes.*definitive (audio )?collection/i,short:'Sherlock Holmes (Fry)',items:[
+    ['A Study in Scarlet',294],['The Sign of Four',281],['The Adventures of Sherlock Holmes',665],['The Memoirs of Sherlock Holmes',600],
+    ['The Hound of the Baskervilles',389],['The Return of Sherlock Holmes',704],['The Valley of Fear',391],['His Last Bow',451],['The Case-Book of Sherlock Holmes',542]]}
+];
+const colKnown=t=>COL_KNOWN.find(k=>k.m.test(t||''))||null;
+const colKids=cid=>S.books.filter(b=>b.cid===cid).sort((a,b)=>a.ci-b.ci);
+const colTot=cid=>colKids(cid).reduce((s,b)=>s+b.min,0);
+const colStart=b=>colKids(b.cid).filter(x=>x.ci<b.ci).reduce((s,x)=>s+x.min,0);
+const colPos=cid=>{let p=0;for(const b of colKids(cid)){if(b.status==='done')p+=b.min;else{p+=b.heard;break}}return p};
+function colBuyer(cid){const k=colKids(cid);if(k.some(b=>b.owned))return null;return k.filter(isOpen).sort((a,b)=>kOf(a)-kOf(b)||a.ci-b.ci)[0]||null}
+/* für Texterkennung und Import: jeder Sammelband als ein „Buch“ mit seinem Titel */
+function colPseudo(openOnly){const m=new Map();for(const b of S.books)if(b.cid&&!m.has(b.cid)&&(!openOnly||colKids(b.cid).some(isOpen)))m.set(b.cid,{id:'col:'+b.cid,title:b.ct,author:b.author,narrator:b.narrator,series:'',min:colTot(b.cid),heard:0,status:'open'});return[...m.values()]}
+function colByTitle(t){const n=norm(t||'');if(n.length<6)return null;const b=S.books.find(x=>x.cid&&(norm(x.ct)===n||norm(x.ct).startsWith(n)||n.startsWith(norm(x.ct))));return b?b.cid:null}
+const colIdOf=id=>/^col:/.test(id||'')?String(id).slice(4):null;
+/* Gesamtposition im Band → Teile abhaken, laufenden Teil setzen (innerhalb von change() aufrufen) */
+function colApply(cid,pos,dy){
+  let a=0,n=0,cur=null;
+  for(const b of colKids(cid)){const e=a+b.min;
+    if(pos>=e-1){if(b.status!=='done'){b.status='done';b.heard=b.min;b.done=dy;b.upd=dy;n++}}
+    else if(pos>a){b.heard=Math.min(b.min,Math.round(pos-a));b.status='run';b.upd=dy;cur=b}
+    a=e}
+  return{n,cur}}
+/* Wo steht man bei einer Restzeit des ganzen Bands? */
+function colWhere(cid,R){const tot=colTot(cid),pos=Math.max(0,tot-R);let a=0;for(const b of colKids(cid)){if(pos<a+b.min-1)return{b,pos,h:pos-a};a+=b.min}const k=colKids(cid);return{b:k[k.length-1],pos,h:k.length?k[k.length-1].min:0}}
+
+/* ---------- Aufteilen ---------- */
+let colEd=null;
+function openSplit(b){
+  const kn=colKnown(b.title);
+  colEd={id:b.id,rows:kn?kn.items.map(([t,m])=>({t,m})):[{t:'',m:0},{t:'',m:0}],per:true};
+  sheetOnly('col');renderSplit(kn);
+}
+function renderSplit(kn){
+  const b=find(colEd.id);if(!b)return;const tot=colEd.rows.reduce((s,r)=>s+(+r.m||0),0);
+  openSheet2(`<h3>Sammelband aufteilen</h3>
+  <p class="meta">„${esc(b.title)}“ enthält mehrere Bücher. Trage sie in der Reihenfolge ein, in der sie im Hörbuch kommen. Jedes wird ein eigenes Buch im Plan; die Restzeit aus Audible wird automatisch auf die Bücher verteilt.</p>
+  ${kn?`<p class="meta"><b>Bekannte Aufteilung übernommen</b> (${kn.items.length} Bücher). Die Längen sind gut geschätzt (± ca. 15 Min.) – du kannst sie hier oder später beim Buch ändern.</p>`:''}
+  <ol class="colr">${colEd.rows.map((r,i)=>`<li><input type="text" class="sel" data-ct="${i}" value="${esc(r.t)}" placeholder="Titel" aria-label="Titel Buch ${i+1}"><div><span class="hm"><input type="number" min="0" inputmode="numeric" data-ch="${i}" value="${Math.floor((+r.m||0)/60)}" aria-label="Stunden"> Std. <input type="number" min="0" max="59" inputmode="numeric" data-cm="${i}" value="${(+r.m||0)%60}" aria-label="Minuten"> Min.</span>${colEd.rows.length>2?`<button type="button" class="lnk" data-cx="${i}" aria-label="Buch ${i+1} entfernen">✕</button>`:''}</div></li>`).join('')}</ol>
+  <div class="acts"><button type="button" class="btn" id="coladd">+ Buch</button><button type="button" class="btn" id="coleq">Gleichmäßig aufteilen</button></div>
+  <p class="meta" id="colsum" aria-live="polite">${colSumText(tot,b.min)}</p>
+  <span class="lbl">Einplanen</span>
+  <div class="seg" id="colper"><button type="button" class="chip" data-cp="1" aria-pressed="${colEd.per}">Ein Buch pro Monat ab ${MN[b.month-1]}</button><button type="button" class="chip" data-cp="0" aria-pressed="${!colEd.per}">Alle im ${MN[b.month-1]}</button></div>
+  <div class="acts"><button class="btn pri" id="colgo">Aufteilen</button><button class="btn" data-close>Abbrechen</button></div>`);
+}
+function colSumText(tot,min){const d=tot-min;return`Summe ${hm(tot)} Std.${min?` · Hörbuch ${hm(min)} Std.${Math.abs(d)>1?` · <b>${d>0?'+':'−'}${hm(Math.abs(d))}</b> – „Gleichmäßig aufteilen“ oder Längen anpassen`:' ✓'}`:''}`}
+function colRead(){for(const x of document.querySelectorAll('#sh2 [data-ct]')){const i=+x.dataset.ct;colEd.rows[i].t=x.value.trim();colEd.rows[i].m=(Math.floor(+$(`#sh2 [data-ch="${i}"]`).value)||0)*60+(Math.floor(+$(`#sh2 [data-cm="${i}"]`).value)||0)}}
+$('#sh2').addEventListener('input',e=>{if(!colEd||!e.target.closest('.colr'))return;colRead();const b=find(colEd.id);if(b)$('#colsum').innerHTML=colSumText(colEd.rows.reduce((s,r)=>s+r.m,0),b.min)});
+$('#sh2').addEventListener('click',e=>{
+  if(!colEd)return;const b=find(colEd.id);if(!b)return;
+  if(e.target.id==='coladd'){colRead();colEd.rows.push({t:'',m:0});renderSplit(null);const l=document.querySelectorAll('#sh2 [data-ct]');l[l.length-1].focus();return}
+  if(e.target.id==='coleq'){colRead();const n=colEd.rows.length,base=Math.floor(b.min/n);colEd.rows.forEach((r,i)=>r.m=base+(i<b.min-base*n?1:0));renderSplit(null);return}
+  const x=e.target.closest('[data-cx]');if(x){colRead();colEd.rows.splice(+x.dataset.cx,1);renderSplit(null);return}
+  const p=e.target.closest('[data-cp]');if(p){colRead();colEd.per=p.dataset.cp==='1';renderSplit(null);return}
+  if(e.target.id==='colgo'){colRead();doSplit(b)}
+});
+function doSplit(b){
+  const rows=colEd.rows.filter(r=>r.t);
+  if(rows.length<2){toast('Bitte mindestens zwei Bücher mit Titel eintragen');return}
+  if(rows.some(r=>!r.m)){toast('Bitte bei jedem Buch eine Länge eintragen');return}
+  const tot=rows.reduce((s,r)=>s+r.m,0),kn=colKnown(b.title),cid=uid(),n=rows.length,short=(kn&&kn.short)||b.title.split(/[:–]/)[0].trim();
+  const pos=b.status==='done'?tot:Math.round(b.min?b.heard/b.min*tot:0),dy=b.upd||today(),per=colEd.per;
+  change(()=>{
+    S.books=S.books.filter(x=>x.id!==b.id);
+    rows.forEach((r,i)=>{const k=kOf(b)+(per?i:0),y=Math.floor(k/12),m=k%12+1;
+      const c=mk({...b,id:uid(),title:r.t,min:r.m,heard:0,status:'open',done:'',upd:'',start:'',pinned:false,series:`${short} ${i+1}`,cid,ct:b.title,ci:i+1,cn:n,year:y,month:m,order:i===0?b.order:per?endOrder(y,m):b.order+i*0.01});
+      S.books.push(c)});
+    if(pos>0)colApply(cid,pos,b.done||dy);
+    if(b.status==='done'||b.status==='dnf')for(const c of colKids(cid))if(c.status!=='done'){c.status=b.status;c.done=b.done}
+  },`In ${n} Bücher aufgeteilt`);
+  colEd=null;closeSheet2();
+}
+/* ---------- Zusammenfügen ---------- */
+async function colJoin(b){
+  const k=colKids(b.cid);if(!k.length)return;
+  if(!await ask('Zusammenfügen?',`Die ${k.length} Bücher aus „${b.ct}“ werden wieder ein einziges Hörbuch. Der Hörstand bleibt erhalten.`,'Zusammenfügen'))return;
+  const f=k[0],tot=k.reduce((s,x)=>s+x.min,0),pos=colPos(b.cid),done=k.every(x=>x.status==='done');
+  change(()=>{
+    S.books=S.books.filter(x=>x.cid!==b.cid);
+    const o={...f,id:uid(),title:f.ct,min:tot,heard:done?tot:pos,status:done?'done':pos>0?'run':'open',done:done?k.map(x=>x.done).sort().pop():'',upd:k.map(x=>x.upd).sort().pop()||'',series:'',owned:k.some(x=>x.owned)};
+    delete o.cid;delete o.ct;delete o.ci;delete o.cn;S.books.push(mk(o));
+  },`„${f.ct}“ wieder zusammengefügt`);
+}
+/* Kauf gilt für alle Teile */
+function colOwned(b){if(b&&b.cid)for(const x of S.books)if(x.cid===b.cid)x.owned=b.owned}

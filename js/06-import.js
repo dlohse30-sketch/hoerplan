@@ -43,6 +43,14 @@ function buildImport(items){
   for(const it of items){
     if(!it||typeof it!=='object')continue;
     const title=str(it.title).trim();if(!title)continue;
+    {const cid=colIdOf(it.matchId)||(!it.matchId||!find(String(it.matchId))?colByTitle(title):null);
+      if(cid&&colKids(cid).length){if(seen.has('col:'+cid))continue;seen.add('col:'+cid);
+        const k=colKids(cid),f=k[0],R=Number.isFinite(+it.remainingMin)&&it.remainingMin!==null?Math.max(0,Math.round(+it.remainingMin)):null,d=[];
+        let pos=null;
+        if(it.finished===true&&k.some(x=>x.status!=='done')){pos=colTot(cid);d.push('alle Bücher als gehört abhaken')}
+        else if(R!==null){const p0=Math.max(0,colTot(cid)-R);if(Math.abs(p0-colPos(cid))>1){pos=p0;const w=colWhere(cid,R);d.push(`Fortschritt: Buch ${w.b.ci} von ${k.length} („${w.b.title}“)`)}}
+        const own=typeof it.owned==='boolean'&&it.owned&&!k.some(x=>x.owned);if(own)d.push('als vorhanden markieren');
+        rows.push({kind:d.length?'col':'same',cid,pos,own,d,title:f.ct+' (Sammelband)'});continue}}
     let b=it.matchId&&find(String(it.matchId));
     if(!b){const n=norm(title);b=S.books.find(x=>norm(x.title)===n&&isOpen(x))||S.books.find(x=>norm(x.title)===n)}
     if(!b)b=findDup({title,author:str(it.author),series:str(it.series)})
@@ -89,6 +97,7 @@ function applyImport(){
     imp.rows.forEach((r,i)=>{
       if(!on.has(i))return;n++;
       if(r.kind==='upd')Object.assign(r.b,r.p);
+      else if(r.kind==='col'){if(r.pos!==null)colApply(r.cid,r.pos,today());if(r.own){const k=colKids(r.cid);k[0].owned=true;colOwned(k[0])}}
       else if(r.kind==='new'){
         let k=cur;if(r.n.status!=='done'&&where==='end'){const ks=S.books.filter(b=>isOpen(b)).map(b=>kOf(b));k=ks.length?Math.max(...ks,cur):cur}
         const y=Math.floor(k/12),m=k%12+1;S.books.push(mk({...r.n,year:y,month:m,order:endOrder(y,m)}));

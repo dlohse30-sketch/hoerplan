@@ -21,7 +21,7 @@ function openStand(id){
   <div class="acts"><span class="btn filebtn hide" id="hsimg">Aus Screenshot lesen<input type="file" id="hsf" accept="image/*" aria-label="Screenshot auswählen"></span></div>
   <p class="meta hide" id="hsmsg"></p>
   <span class="lbl">Eingeben als</span>
-  <div class="seg" id="hsmode"><button type="button" class="chip" data-hm="rem" aria-pressed="true">Restzeit</button><button type="button" class="chip" data-hm="heard" aria-pressed="false">Gehört</button><button type="button" class="chip" data-hm="pct" aria-pressed="false">Prozent</button></div>
+  <div class="seg" id="hsmode"><button type="button" class="chip" data-hm="rem" aria-pressed="true">Restzeit</button><button type="button" class="chip" data-hm="heard" aria-pressed="false">Gehört</button><button type="button" class="chip" data-hm="pct" aria-pressed="false">Prozent</button><button type="button" class="chip hide" data-hm="crem" aria-pressed="false">Rest im Sammelband</button></div>
   <div id="hsin" style="margin-top:10px"></div>
   <p class="meta" id="hsdl" style="margin:10px 0 0">Gehört: <b id="hsdt">heute</b> · <button type="button" class="lnk" id="hsdch" aria-expanded="false" aria-controls="hsday">ändern</button></p>
   <div class="seg hide" id="hsday" style="margin-top:6px">${[0,1,2].map(i=>`<button type="button" class="chip" data-hd="${i}" aria-pressed="${i===0}">${['Heute','Gestern','Vorgestern'][i]}</button>`).join('')}<input type="date" id="hsdate" class="sel" style="width:auto;margin:0" max="${today()}" min="${dayKeyAgo(60)}" value="${today()}" aria-label="Anderes Datum"></div>
@@ -35,7 +35,8 @@ function standBook(){return stand&&stand.neu?stand.neu:find(stand&&stand.id)}
 function standInputs(fill){
   const b=standBook(),el=$('#hsin');if(!el)return;
   if(!b){el.innerHTML='<p class="meta">Kein offenes Buch vorhanden.</p>';$('#hsp').textContent='';return}
-  const m=stand.mode,v=Math.max(0,Math.round(fill??(m==='rem'?Math.max(0,b.min-b.heard):m==='heard'?b.heard:(b.min?Math.round(b.heard/b.min*100):0))));
+  {const cc=document.querySelector('#hsmode [data-hm="crem"]');if(cc)cc.classList.toggle('hide',!b.cid);if(!b.cid&&stand.mode==='crem')stand.mode='rem'}
+  const m=stand.mode,v=Math.max(0,Math.round(fill??(m==='crem'?Math.max(0,colTot(b.cid)-colStart(b)-b.heard):m==='rem'?Math.max(0,b.min-b.heard):m==='heard'?b.heard:(b.min?Math.round(b.heard/b.min*100):0))));
   el.innerHTML=m==='pct'?`<div class="hm"><input type="number" id="hsp1" min="0" max="100" inputmode="numeric" value="${v}" aria-label="Prozent gehört"> %</div>`
     :`<div class="hm"><input type="number" id="hsh" min="0" inputmode="numeric" value="${Math.floor(v/60)}" aria-label="Stunden"> Std. <input type="number" id="hsm" min="0" max="59" inputmode="numeric" value="${v%60}" aria-label="Minuten"> Min.</div>`;
   for(const x of document.querySelectorAll('#hsmode [data-hm]'))x.setAttribute('aria-pressed',x.dataset.hm===m);
@@ -44,12 +45,15 @@ function standInputs(fill){
 function standHeard(){
   const b=standBook();if(!b)return 0;const m=stand.mode;
   if(m==='pct')return Math.round(b.min*Math.min(100,Math.max(0,+$('#hsp1').value||0))/100);
+  if(m==='crem'){const v=(Math.floor(+$('#hsh').value)||0)*60+(Math.floor(+$('#hsm').value)||0);return Math.min(b.min,Math.max(0,colTot(b.cid)-v-colStart(b)))}
   const v=(Math.floor(+$('#hsh').value)||0)*60+(Math.floor(+$('#hsm').value)||0);
   return Math.min(b.min,Math.max(0,m==='rem'?b.min-v:v));
 }
 function standPrev(){
   const b=standBook(),p=$('#hsp');if(!b||!p)return;
   if(!b.min){p.textContent='Länge fehlt – bitte zuerst beim Buch eintragen.';return}
+  if(stand.mode==='crem'){const v=(Math.floor(+$('#hsh').value)||0)*60+(Math.floor(+$('#hsm').value)||0),w=colWhere(b.cid,v),k=colKids(b.cid),n=k.filter(x=>x.ci<w.b.ci&&x.status!=='done').length;
+    p.textContent=`→ Buch ${w.b.ci} von ${k.length}: „${w.b.title}“, ${w.b.min?Math.round(w.h/w.b.min*100):0} % gehört${n?` · ${n} ${n===1?'Buch wird':'Bücher werden'} abgehakt`:''}`;return}
   const h=standHeard(),r=b.min-h,t=new Date(),cur=curK();
   let x=`→ ${Math.round(h/b.min*100)} % gehört, noch ${hm(r)} Std.`;
   if(!stand.neu&&kOf(b)===cur){const ms=S.books.filter(y=>kOf(y)===cur&&y.id!==b.id);x+=` · Monatsrest danach: ${fmt((sum(ms,rem)+r)/S.speed)}`}
@@ -59,6 +63,12 @@ function standPrev(){
 function standSave(done){
   const b=standBook();if(!b)return;
   const h=done?b.min:standHeard(),neu=stand.neu;
+  if(b.cid&&!neu){
+    const dy=okLogDay(stand.day)?stand.day:today();
+    const pos=stand.mode==='crem'&&!done?Math.max(0,colTot(b.cid)-((Math.floor(+$('#hsh').value)||0)*60+(Math.floor(+$('#hsm').value)||0))):colStart(b)+h;
+    let r;change(()=>{r=colApply(b.cid,pos,dy)},'');
+    toast(r.cur?`Hörstand gespeichert: ${r.cur.title}${r.n?` · ${r.n} abgehakt`:''}`:`${r.n} ${r.n===1?'Buch':'Bücher'} abgehakt`,true);
+    closeSheet2();stand=null;return}
   change(()=>{
     let x=b;
     const dy=okLogDay(stand.day)?stand.day:today();
@@ -84,6 +94,14 @@ ${open.map(b=>`${b.id}|${b.title}|${b.author}`).join('\n')}`;
   catch(e){if(!$('#hsmsg'))return;msg.textContent='Der Screenshot konnte nicht gelesen werden – bitte Restzeit eintippen.';return}
   if(!stand||!$('#hsmsg'))return;
   if(!d||typeof d!=='object'||!d.title){msg.textContent='Kein Player erkannt – bitte Restzeit eintippen.';return}
+  {const cid=colIdOf(d.matchId)||(!d.matchId||!find(String(d.matchId))?colByTitle(d.title):null);
+    if(cid&&colKids(cid).length){const R=Number.isFinite(+d.remainingMin)&&d.remainingMin!==null?Math.max(0,Math.round(+d.remainingMin)):null;
+      const w=R!==null?colWhere(cid,R):{b:colKids(cid).find(isOpen)||colKids(cid)[0]};
+      stand.neu=null;stand.id=w.b.id;
+      if(![...$('#hsb').options].some(o=>o.value===w.b.id)){const o=document.createElement('option');o.value=w.b.id;o.textContent=w.b.title;$('#hsb').appendChild(o)}
+      $('#hsb').value=w.b.id;$('#hsneu').classList.add('hide');
+      msg.textContent=`Erkannt: Sammelband „${w.b.ct}“${R!==null?` – noch ${hm(R)} Std. insgesamt`:''}`;
+      stand.mode='crem';standInputs(R!==null?R:undefined);return}}
   let b=d.matchId&&find(String(d.matchId));
   if(b&&!(isOpen(b)))b=null;
   if(!b){const n=norm(d.title);b=open.find(x=>norm(x.title)===n||norm(x.title).startsWith(n)||n.startsWith(norm(x.title)))||null}
@@ -108,7 +126,7 @@ $('#sh2').addEventListener('change',e=>{
 $('#sh2').addEventListener('input',e=>{if(stand&&/^hs(h|m|p1)$/.test(e.target.id))standPrev()});
 $('#sh2').addEventListener('click',e=>{
   if(!stand)return;
-  const m=e.target.closest('[data-hm]');if(m){const b=standBook();if(!b)return;const h=standHeard();stand.mode=m.dataset.hm;standInputs(stand.mode==='rem'?b.min-h:stand.mode==='heard'?h:(b.min?Math.round(h/b.min*100):0));return}
+  const m=e.target.closest('[data-hm]');if(m){const b=standBook();if(!b)return;const h=standHeard();stand.mode=m.dataset.hm;standInputs(stand.mode==='crem'?colTot(b.cid)-colStart(b)-h:stand.mode==='rem'?b.min-h:stand.mode==='heard'?h:(b.min?Math.round(h/b.min*100):0));return}
   if(e.target.id==='hssave')standSave(false);
   if(e.target.id==='hsdone')standSave(true);
 });

@@ -343,3 +343,11 @@ nav.tabs button.tgear{flex:0 0 52px;font-size:20px}
 .gd .gtip li,.gd .howto li{margin:4px 0}
 .gd .acts{margin:10px 0 12px}
 .gflash{outline:3px solid #ff6a4d;outline-offset:3px;border-radius:12px;transition:outline-color .3s}
+
+.colr{padding-left:22px;margin:8px 0}
+.colr li{margin:0 0 12px}
+.colr li>div{display:flex;align-items:center;gap:8px}
+.colr li input[type=text]{margin:0 0 4px}
+.colr .hm input{width:64px}
+.colr .lnk{margin-left:8px}
+.colinfo{margin-top:12px}

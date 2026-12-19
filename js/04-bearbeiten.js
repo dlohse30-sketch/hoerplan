@@ -46,7 +46,8 @@ function openSheet(id,preset){
   <label class="f" for="f_d">Fertig gehört am</label><input type="date" id="f_d" value="${esc(d.done)}">
   <label class="f" for="f_x">Notiz</label><textarea id="f_x">${esc(d.note)}</textarea>
   <div class="acts"><button class="btn pri" id="f_save">Speichern</button><button class="btn" id="f_cancel">Abbrechen</button></div>
-  ${b?`<div class="acts sep"><button class="btn" data-a="before">+ Neues davor</button><button class="btn" data-a="after">+ Neues danach</button><button class="btn" data-a="up">↑ Nach oben</button><button class="btn" data-a="down">↓ Nach unten</button><button class="btn del" data-a="del">Löschen</button></div>${b.status==='done'?'<div class="acts"><button class="btn pri" data-a="again">↻ Nochmal hören</button></div>':''}`:''}`;
+  ${b?`<div class="acts sep"><button class="btn" data-a="before">+ Neues davor</button><button class="btn" data-a="after">+ Neues danach</button><button class="btn" data-a="up">↑ Nach oben</button><button class="btn" data-a="down">↓ Nach unten</button><button class="btn del" data-a="del">Löschen</button></div>${b.status==='done'?'<div class="acts"><button class="btn pri" data-a="again">↻ Nochmal hören</button></div>':''}
+  ${b.cid?`<div class="box colinfo"><b>Buch ${b.ci} von ${b.cn}</b> aus dem Sammelband „${esc(b.ct)}“<p class="meta">Die Restzeit aus Audible gilt für den ganzen Band – beim Hörstand „Rest im Sammelband“ wählen. Gekauft wird der Band nur einmal.</p><div class="acts"><button class="btn" data-a="join">Wieder zu einem Hörbuch zusammenfügen</button></div></div>`:b.reOf?'':`<div class="acts"><button class="btn" data-a="split">${colKnown(b.title)?'Sammelband: in die enthaltenen Bücher aufteilen':'Enthält mehrere Bücher? Aufteilen'}</button></div>`}`:''}`;
   fillMonths(qn,d.month);syncProg();
   $('#ov').classList.remove('hide');document.body.style.overflow='hidden';
   if(!b)setTimeout(()=>$('#f_t').focus(),60);
@@ -63,7 +64,7 @@ async function saveSheet(){
   const ex=find(d.id),c={...d},ii=ins;
   if(!ex){const dup=findDup(c);if(dup&&!await ask('Doppelt?',`${dupText(dup)}. Trotzdem ein weiteres Mal anlegen?`,'Trotzdem anlegen'))return}
   change(()=>{
-    if(ex){const moved=ex.year!==c.year||ex.month!==c.month;Object.assign(ex,c);if(moved)ex.order=endOrder(c.year,c.month,ex.id)}
+    if(ex){const moved=ex.year!==c.year||ex.month!==c.month,ow=ex.owned!==c.owned;Object.assign(ex,c);if(moved)ex.order=endOrder(c.year,c.month,ex.id);if(ow)colOwned(ex)}
     else{const r=ii&&find(ii.ref);if(r&&r.year===c.year&&r.month===c.month)placeNear(c,r,ii.after);else c.order=endOrder(c.year,c.month);S.books.push(mk(c))}
   },ex?'Gespeichert':`„${c.title}“ hinzugefügt`);
   closeSheet();
@@ -90,6 +91,8 @@ $('#shc').addEventListener('click',e=>{
   else if(act==='down')moveStep(b,1);
   else if(act==='again')openAgain(b);
   else if(act==='del')change(()=>{S.books=S.books.filter(x=>x.id!==b.id)},`„${b.title}“ gelöscht`);
+  else if(act==='split')openSplit(b);
+  else if(act==='join')colJoin(b);
 });
 $('#shc').addEventListener('input',e=>{
   const id=e.target.id;

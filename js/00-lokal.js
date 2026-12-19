@@ -174,8 +174,8 @@ const LOCAL_OCR=typeof window==='undefined'?null:{
     let text='';for(const f of imgs){if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};text+='\n'+await ocrImage(f)}
     if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};
     window.lastOcrText=text;
-    if(/gerade abgespielt/.test(prompt))return parseStandText(text,S.books.filter(isOpen));
-    return{items:parseBooksText(text,S.books)};
+    if(/gerade abgespielt/.test(prompt))return parseStandText(text,S.books.filter(b=>isOpen(b)&&!b.cid).concat(typeof colPseudo==='function'?colPseudo(true):[]));
+    return{items:parseBooksText(text,S.books.filter(b=>!b.cid).concat(typeof colPseudo==='function'?colPseudo():[]))};
   }
 };
 /* ---------- Dateien speichern ---------- */
