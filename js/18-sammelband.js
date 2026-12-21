@@ -95,7 +95,7 @@ function doSplit(b){
   change(()=>{
     S.books=S.books.filter(x=>x.id!==b.id);
     rows.forEach((r,i)=>{const k=kOf(b)+(per?i:0),y=Math.floor(k/12),m=k%12+1;
-      const c=mk({...b,id:uid(),title:r.t,min:r.m,heard:0,status:'open',done:'',upd:'',start:'',pinned:false,series:`${short} ${i+1}`,cid,ct:b.title,ci:i+1,cn:n,year:y,month:m,order:i===0?b.order:per?endOrder(y,m):b.order+i*0.01});
+      const c=mk({...b,id:uid(),title:r.t,min:r.m,heard:0,status:'open',done:'',upd:'',start:'',pinned:false,series:`${short} ${i+1}`,cid,cof:b.id,ct:b.title,ci:i+1,cn:n,year:y,month:m,order:i===0?b.order:per?endOrder(y,m):b.order+i*0.01});
       S.books.push(c)});
     if(pos>0)colApply(cid,pos,b.done||dy);
     if(b.status==='done'||b.status==='dnf')for(const c of colKids(cid))if(c.status!=='done'){c.status=b.status;c.done=b.done}
@@ -109,8 +109,8 @@ async function colJoin(b){
   const f=k[0],tot=k.reduce((s,x)=>s+x.min,0),pos=colPos(b.cid),done=k.every(x=>x.status==='done');
   change(()=>{
     S.books=S.books.filter(x=>x.cid!==b.cid);
-    const o={...f,id:uid(),title:f.ct,min:tot,heard:done?tot:pos,status:done?'done':pos>0?'run':'open',done:done?k.map(x=>x.done).sort().pop():'',upd:k.map(x=>x.upd).sort().pop()||'',series:'',owned:k.some(x=>x.owned)};
-    delete o.cid;delete o.ct;delete o.ci;delete o.cn;S.books.push(mk(o));
+    const o={...f,id:f.cof&&!find(f.cof)?f.cof:uid(),title:f.ct,min:tot,heard:done?tot:pos,status:done?'done':pos>0?'run':'open',done:done?k.map(x=>x.done).sort().pop():'',upd:k.map(x=>x.upd).sort().pop()||'',series:'',owned:k.some(x=>x.owned)};
+    delete o.cid;delete o.ct;delete o.ci;delete o.cn;delete o.cof;S.books.push(mk(o));
   },`„${f.ct}“ wieder zusammengefügt`);
 }
 /* Kauf gilt für alle Teile */

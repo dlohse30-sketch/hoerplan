@@ -55,7 +55,7 @@ function rowHTML(b){
   const meta=[esc(b.author),b.narrator?'gelesen von '+esc(b.narrator):'',len,st==='run'?'noch '+hm(rem(b)):'',stand,is.over?'<span class="w2">überfällig</span>':'',is.seq!==null?`<span class="w2">vor Band ${String(is.seq).replace('.',',')} geplant</span>`:''].filter(Boolean).join(' · ');
   const ss=serKey(b)&&serStats()[serKey(b)];
   const sc=SRC.find(x=>x[0]===b.src);
-  const tags=(sc?`<span class="tag src-${sc[0]}">${sc[2]}</span>`:'')+(b.round>1?`<span class="tag">${b.round}. Mal</span>`:'')+(ss&&ss.total>1?`<span class="tag">Reihe ${ss.done}/${ss.total}</span>`:'')+(b.pinned?'<span class="tag">fest</span>':'')+(b.owned?'<span class="tag">vorhanden</span>':'')+(st==='run'?'<span class="tag">läuft</span>':'')+(st==='pause'?'<span class="tag">pausiert</span>':'')+(st==='dnf'?'<span class="tag">abgebrochen</span>':'')+(b.rating?'<span class="tag">'+'★'.repeat(b.rating)+'</span>':'');
+  const tags=(sc?`<span class="tag src-${sc[0]}">${sc[2]}</span>`:'')+(b.round>1?`<span class="tag">${b.round}. Mal</span>`:'')+(ss&&ss.total>1?`<span class="tag">Reihe ${ss.done}/${ss.total}</span>`:'')+(QPS.has(b.id)?'<span class="tag qtag" title="gehört zur Monatsaufgabe „Monatsplan schaffen“">🎯 Aufgabe</span>':'')+(b.pinned?'<span class="tag">fest</span>':'')+(b.owned?'<span class="tag">vorhanden</span>':'')+(st==='run'?'<span class="tag">läuft</span>':'')+(st==='pause'?'<span class="tag">pausiert</span>':'')+(st==='dnf'?'<span class="tag">abgebrochen</span>':'')+(b.rating?'<span class="tag">'+'★'.repeat(b.rating)+'</span>':'');
   return`<div class="row ${st}${is.lvl?' iss'+is.lvl:''}" data-id="${esc(b.id)}"><button class="grip" data-grip aria-label="Verschieben: ziehen oder Pfeiltaste hoch/runter">⋮⋮</button><button class="ck" data-ck aria-pressed="${st==='done'}" aria-label="${st==='done'?'Wieder als offen markieren':'Als gehört abhaken'}"><span>${st==='done'?'✓':''}</span></button><button class="bd" data-ed><strong>${esc(b.title)}</strong><span class="meta">${meta}${tags}</span>${st==='run'?`<span class="pb"><i style="width:${pct}%"></i></span>`:''}</button>${st==='run'?'<button class="stb" data-stand>Stand</button>':''}</div>`;
 }
 function renderList(){
@@ -203,7 +203,8 @@ function renderSet(){
     sv('sv_stt',typeof driveLine==='function'?driveLine():'nur auf diesem Gerät');sv('sv_gam',S.gam!==false?'an':'aus')}catch(e){}
 }
 
-function render(){migrateSrc();pdCache=null;serStats.c=null;renderHero();try{renderNext()}catch(e){}if(tab==='plan')renderList();else if(tab==='stats')renderStats();else if(tab==='series')renderSeries();else if(tab==='ach')renderAch();else renderSet();try{renderAchTeaser()}catch(e){}$('#undo').disabled=!undoStack.length;try{maybeRecap()}catch(e){}try{maybeOnboard()}catch(e){}}
+let QPS=new Set();
+function render(){migrateSrc();pdCache=null;serStats.c=null;try{QPS=typeof qPlanSet==='function'?qPlanSet():new Set()}catch(e){QPS=new Set()}renderHero();try{renderNext()}catch(e){}if(tab==='plan')renderList();else if(tab==='stats')renderStats();else if(tab==='series')renderSeries();else if(tab==='ach')renderAch();else renderSet();try{renderAchTeaser()}catch(e){}$('#undo').disabled=!undoStack.length;try{maybeRecap()}catch(e){}try{maybeOnboard()}catch(e){}}
 
 /* ---------- Kleine Helfer ---------- */
 let tt=0;

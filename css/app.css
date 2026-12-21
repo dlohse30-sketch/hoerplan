@@ -354,3 +354,12 @@ nav.tabs button.tgear{flex:0 0 52px;font-size:20px}
 
 .colchk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-top:4px;font-weight:500}
 .chg li .colchk input{width:16px;height:16px;margin:0}
+
+.qpl{margin-top:6px}
+.qpl>summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--barc,inherit);padding:4px 0}
+.qpl ul{list-style:none;padding:0;margin:4px 0}
+.qpl li{padding:4px 0;font-size:14px}
+.qpl li.ok{opacity:.7}
+.qpl li.gone{opacity:.6}
+.qpl .lnk{font:inherit;padding:0;text-align:left}
+.qtag{background:#ffe4dc;color:#8a2a12}

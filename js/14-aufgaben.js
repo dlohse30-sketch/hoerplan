@@ -73,7 +73,7 @@ function qTasks(q){
 function qEval(q,k,x){
   const a=q.c,b=kEnd(k),r=()=>logRange(a,b),T=qTarget(q,x.t,x.l);let v=0,txt='',ok=false;
   const doneIn=b2=>b2.status==='done'&&b2.done&&b2.done>=a&&b2.done<=b&&!b2.reOf;
-  if(x.t==='plan'){const bs=q.ids.map(find).filter(Boolean),n=bs.length,d=bs.filter(y=>y.status==='done'||y.status==='dnf').length;ok=n>0&&d===n;v=n?d/n:0;txt=`${d} / ${n} Bücher`}
+  if(x.t==='plan'){const bs=qPlanBooks(q,k).filter(y=>y.b).map(y=>y.b),n=bs.length,d=bs.filter(y=>y.status==='done'||y.status==='dnf').length;ok=n>0&&d===n;v=n?d/n:0;txt=`${d} / ${n} Bücher`}
   else if(x.t==='hrs'){const m=r().sum;ok=m>=T;v=m/T;txt=`${hm(m)} / ${T/60} Std.`}
   else if(x.t==='days'){const d=r().days;ok=d>=T;v=d/T;txt=`${d} / ${T} Tage`}
   else if(x.t==='long'){const m=r().max;ok=m>=T;v=m/T;txt=`bester Tag ${hm(m)} Std.`}
@@ -114,6 +114,7 @@ function questEnsure(){
   if(store.mode==='loading'||!S.books.length)return null;
   if(!S.qst||typeof S.qst!=='object')S.qst={};
   const k=curK();let ch=false;if(!S.qst[k]){S.qst[k]=qCreate(k);if(pausedAt(k))S.qst[k].pz=true;ch=true}
+  if(S.qst[k]&&qNames(S.qst[k]))ch=true;
   /* Vergangene Monate einfrieren: Ergebnis wird gespeichert und nicht mehr neu berechnet */
   for(const kk in S.qst){const q=S.qst[kk];if(+kk>=k||q.fz)continue;const T=qTasks(q);q.fz={n:T.filter(x=>qEval(q,+kk,x).ok).length,d:today()};ch=true}
   if(ch)qSave();
@@ -150,11 +151,11 @@ function qMerge(o){if(!o||typeof o!=='object'||Array.isArray(o))return;const L=S
     const st=q.st&&typeof q.st==='object'?q.st:{},ids=Array.isArray(q.ids)?q.ids.filter(x=>typeof x==='string'):[];
     if(q.v===2){if(!q.a.every(okT))continue;const off=Array.isArray(q.off)?q.off.filter(okT):[];
       R[k]={v:2,c:q.c,per:+q.per||30,R:+q.R||0,avg:+q.avg||60,sh:+q.sh||.6,ids,a:q.a,off,ch:Number.isInteger(q.ch)&&q.ch>=0&&q.ch<off.length?q.ch:null,
-        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(QC.rr,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
+        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(QC.rr,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.nm&&typeof q.nm==='object'?{nm:Object.fromEntries(Object.entries(q.nm).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
     else{const ok=t=>typeof t==='string'&&QT[t];if(!q.a.every(ok))continue;
       R[k]={pz:!!q.pz,c:q.c,ids,R:+q.R||0,tg:{hrs:+(q.tg&&q.tg.hrs)||10,days:+(q.tg&&q.tg.days)||10},a:q.a,off:Array.isArray(q.off)?q.off.filter(ok):[],ch:ok(q.ch)?q.ch:null,st,...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}}
   for(const k in L){if(!R[k]){R[k]=L[k];continue}const l=L[k],r=R[k];if(!!l.v!==!!r.v){R[k]=l;continue}
-    R[k]={...l,ch:l.ch!=null?l.ch:r.ch,st:{...r.st,...l.st},fz:l.fz||r.fz};if(!R[k].fz)delete R[k].fz;
+    R[k]={...l,ch:l.ch!=null?l.ch:r.ch,st:{...r.st,...l.st},fz:l.fz||r.fz,nm:{...(r.nm||{}),...(l.nm||{})}};if(!R[k].fz)delete R[k].fz;
     if(l.v){Object.assign(R[k],{sw:(l.sw||[]).length>=(r.sw||[]).length?l.sw:r.sw,rr:Math.max(l.rr||0,r.rr||0),dz:l.dz||r.dz,dr:l.dr||r.dr,res:l.res||r.res,pop:l.pop||r.pop})}}
   S.qst=R}
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.qst)qMerge(d.qst)}catch(e){}
@@ -173,11 +174,27 @@ function swapHTML(k,p){const q=S.qst[k],T=qTasks(q),O=swapOpts(q,k,p);
   ${O.length?O.map(x=>`<button class="qopt l${x.l}" data-qsw="${p}:${x.t}:${x.l}"><span class="qlv">${LVN[x.l-1]}</span><b>${esc(qLab(q,x))}</b><span class="meta">${esc(QT[x.t].x)}</span></button>`).join(''):'<p class="meta">Keine passende Aufgabe zum Tauschen.</p>'}</div>`}
 /* Karte im Erfolge-Tab */
 function jokerHTML(inv){return`<div class="jks">${['b','s','g'].map(j=>`<div class="jk jk-${j}${inv[j]?'':' off'}"><b>${JN[j]} ${inv[j]} / ${JCAP[j]}</b><span>${JX[j]}</span></div>`).join('')}</div>`}
+/* Bücher der Aufgabe „Monatsplan schaffen“: Stand zu Monatsbeginn.
+   Aufgeteilte Sammelbände → ihre Bücher in diesem Monat; gelöschte bleiben mit Titel sichtbar, zählen aber nicht. */
+function qPlanBooks(q,k){const out=[],seen=new Set();
+  for(const id of q.ids||[]){const b=find(id);
+    if(b){if(!seen.has(b.id)){seen.add(b.id);out.push({id,b})}continue}
+    const kids=S.books.filter(x=>x.cof===id).sort((a,c)=>a.ci-c.ci);
+    if(kids.length){const inK=kids.filter(x=>kOf(x)===k),use=inK.length?inK:[kids.find(isOpen)||kids[0]];for(const c of use)if(!seen.has(c.id)){seen.add(c.id);out.push({id:c.id,b:c})}continue}
+    out.push({id,b:null,t:(q.nm&&q.nm[id])||''})}
+  return out}
+function qNames(q){let ch=false;q.nm=q.nm&&typeof q.nm==='object'?q.nm:{};for(const id of q.ids||[]){const b=find(id);if(b&&q.nm[id]!==b.title){q.nm[id]=b.title;ch=true}}return ch}
+const qPlanSet=()=>{try{const k=curK(),q=S.qst&&S.qst[k];if(!q||q.pz||!(qTasks(q)||[]).some(x=>x.t==='plan'))return new Set();return new Set(qPlanBooks(q,k).filter(y=>y.b&&isOpen(y.b)).map(y=>y.b.id))}catch(e){return new Set()}};
+function qPlanList(q,k){const L=qPlanBooks(q,k);if(!L.length)return'';
+  return`<details class="qpl"><summary>Welche Bücher? (${L.length})</summary><ul>${L.map(({b,t})=>{
+    if(!b)return`<li class="gone"><span aria-hidden="true">–</span> ${esc(t||'Ein Buch')} <span class="meta">gelöscht – zählt nicht mehr</span></li>`;
+    const ok=b.status==='done'||b.status==='dnf',mv=kOf(b)!==k;
+    return`<li${ok?' class="ok"':''}><span aria-hidden="true">${ok?'✓':'○'}</span> <button type="button" class="lnk" data-qbook="${b.id}">${esc(b.title)}</button>${ok?'':mv?` <span class="meta">inzwischen ${MS[(kOf(b))%12]} ${Math.floor(kOf(b)/12)!==Math.floor(k/12)?Math.floor(kOf(b)/12):''} geplant – zählt weiter</span>`:b.status==='run'?` <span class="meta">${b.min?Math.round(b.heard/b.min*100):0} % gehört</span>`:''}</li>`}).join('')}</ul><p class="meta">Zählt, was zu Monatsbeginn für ${MN[k%12]} geplant war. Verschieben macht die Aufgabe nicht leichter; neu hinzugefügte Bücher zählen hier nicht.</p></details>`}
 function questHTML(){
   const q=questEnsure();if(!q)return'';const k=curK(),T=qTasks(q),st=qState(),m=st.L.find(x=>x.k===k)||{};
   if(q.pz)return`<div class="qcard"><div class="lvlh"><span class="lvln">${MN[k%12]}</span><b>Erfolge pausiert</b></div><p class="meta">Dieser Monat zählt nicht: keine Aufgaben, keine Ziehung. Serie (${st.run} ${st.run===1?'Monat':'Monate'}), Gold-Garantie und Joker bleiben erhalten.</p><p class="meta">${esc(pauseText())}</p>${jokerHTML(st.inv)}<button class="btn" data-qresume>Erfolge fortsetzen</button></div>`;
   const rows=T.map((x,p)=>{const e=qEval(q,k,x);const sw=q.v&&q.ch!=null&&!e.ok&&x.t!=='plan'&&st.inv.b>0&&m.st!=='gem';
-    return`<div class="qrow${e.ok?' ok':''}"><b aria-hidden="true">${e.ok?'✓':'○'}</b><div><div class="qt">${esc(qLab(q,x))}${q.v?` <span class="qlv l${x.l}">${LVN[x.l-1]}</span>`:''}</div><div class="meta">${x.t==='hrs'||x.t==='days'?'':esc(QT[x.t].x)+' · '}${esc(e.txt)}</div><i class="bp"><i style="width:${Math.round(e.v*100)}%"></i></i>${sw?`<button class="lnk" data-qswo="${p}">Mit Bronze tauschen</button>`:''}</div></div>`}).join('');
+    return`<div class="qrow${e.ok?' ok':''}"><b aria-hidden="true">${e.ok?'✓':'○'}</b><div><div class="qt">${esc(qLab(q,x))}${q.v?` <span class="qlv l${x.l}">${LVN[x.l-1]}</span>`:''}</div><div class="meta">${x.t==='hrs'||x.t==='days'?'':esc(QT[x.t].x)+' · '}${esc(e.txt)}</div><i class="bp"><i style="width:${Math.round(e.v*100)}%"></i></i>${x.t==='plan'?qPlanList(q,k):''}${sw?`<button class="lnk" data-qswo="${p}">Mit Bronze tauschen</button>`:''}</div></div>`}).join('');
   const choose=q.v&&q.ch==null&&T.length<3?`<div class="qch"><p class="qt">Deine dritte Aufgabe – wähle bis ${dShort(qDeadline(q))}</p><button class="btn" data-qcho="1">Aufgabe wählen</button></div>`:
     !q.v&&!q.ch&&T.length<3&&q.off.length?`<div class="qch"><p class="qt">Deine dritte Aufgabe – wähle bis ${dShort(qDeadline(q))}:</p>${q.off.map(t=>`<button class="chip" data-qch1="${t}">${esc(qLab(q,{t,l:1}))}</button>`).join('')}</div>`:'';
   const done=T.filter(x=>qEval(q,k,x).ok).length,val=q.v&&T.length===3?` · Monat ${qVal(qPts(T))}`:'';
@@ -239,3 +256,5 @@ function pauseText(){const k=curK(),q=S.qst&&S.qst[k],cur=q?!!q.pz:pausedAt(k),n
   if(!cur&&nxt)return`${MN[k%12]} zählt noch normal, die Pause beginnt ab ${mLabel(k+1)}.`;
   return'Erfolge sind aktiv.'}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-qresume]'))return;setPause(false);persist();render();toast(pauseText())});
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-qbook]');if(t){e.preventDefault();openSheet(t.dataset.qbook)}});
