@@ -64,7 +64,7 @@ function renderSplit(kn){
     <ul class="rpl">${R.map(([i,x])=>`<li>${i}. ${esc((colEd.rows[i-1]||{}).t||'?')} ← ${esc(x.title)} <span class="meta">(${x.status==='done'?'gehört':MS[x.month-1]+' '+x.year})</span></li>`).join('')}</ul>
     ${dn?`<label class="chk"><input type="checkbox" id="colrpd" ${colEd.rpd?'checked':''}> ${dn===1?'Das schon gehörte Buch':`Die ${dn} schon gehörten Bücher`} als gehört übernehmen</label>`:''}</div>`})()}
   <span class="lbl"${colEd.rp&&colRepl(b,colEd.rows.length).length?' style="display:none"':''}>Einplanen</span>
-  <div class="seg" id="colper"${colEd.rp&&colRepl(b,colEd.rows.length).length?' style="display:none"':''}><button type="button" class="chip" data-cp="1" aria-pressed="${colEd.per}">Ein Buch pro Monat ab ${MN[b.month-1]}</button><button type="button" class="chip" data-cp="0" aria-pressed="${!colEd.per}">Alle im ${MN[b.month-1]}</button></div>
+  <div class="seg" id="colper"${colEd.rp&&colRepl(b,colEd.rows.length).length?' style="display:none"':''}><button type="button" class="chip" data-cp="1" aria-pressed="${colEd.per}">${(()=>{const q=S.qst&&S.qst[curK()],c=q&&q.rp?(q.ids||[]).filter(x=>q.rp[x]===b.id&&!find(x)).length:0;return c>1?`Die ersten ${c} im ${MN[b.month-1]}, dann eins pro Monat`:`Ein Buch pro Monat ab ${MN[b.month-1]}`})()}</button><button type="button" class="chip" data-cp="0" aria-pressed="${!colEd.per}">Alle im ${MN[b.month-1]}</button></div>
   <div class="acts"><button class="btn pri" id="colgo">Aufteilen</button><button class="btn" data-close>Abbrechen</button></div>`);
 }
 function colSumText(tot,min){const d=tot-min;return`Summe ${hm(tot)} Std.${min?` · Hörbuch ${hm(min)} Std.${Math.abs(d)>1?` · <b>${d>0?'+':'−'}${hm(Math.abs(d))}</b> – „Gleichmäßig aufteilen“ oder Längen anpassen`:' ✓'}`:''}`}
@@ -109,10 +109,12 @@ function doSplit(b){
   const tot=rows.reduce((s,r)=>s+r.m,0),kn=colKnown(b.title),cid=uid(),n=rows.length,short=(kn&&kn.short)||b.title.split(/[:–]/)[0].trim();
   const pos=b.status==='done'?tot:Math.round(b.min?b.heard/b.min*tot:0),dy=b.upd||today(),per=colEd.per;
   const R=colEd.rp?new Map(colRepl(b,n)):new Map(),rpd=colEd.rpd;
+  /* Ersetzt der Band in der laufenden Monatsaufgabe mehrere gelöschte Bücher, kommen entsprechend viele Bücher in seinen Monat */
+  const qq=S.qst&&S.qst[curK()],n0=qq&&qq.rp?Math.max(1,(qq.ids||[]).filter(x=>qq.rp[x]===b.id&&!find(x)).length):1;
   change(()=>{
     S.books=S.books.filter(x=>x.id!==b.id);
-    rows.forEach((r,i)=>{const k=kOf(b)+(per?i:0),y=Math.floor(k/12),m=k%12+1;
-      const c=mk({...b,id:uid(),title:r.t,min:r.m,heard:0,status:'open',done:'',upd:'',start:'',pinned:false,series:`${short} ${i+1}`,cid,cof:b.id,ct:b.title,ci:i+1,cn:n,year:y,month:m,order:i===0?b.order:per?endOrder(y,m):b.order+i*0.01});
+    rows.forEach((r,i)=>{const k=kOf(b)+(per?Math.max(0,i-n0+1):0),y=Math.floor(k/12),m=k%12+1;
+      const c=mk({...b,id:uid(),title:r.t,min:r.m,heard:0,status:'open',done:'',upd:'',start:'',pinned:false,series:`${short} ${i+1}`,cid,cof:b.id,ct:b.title,ci:i+1,cn:n,year:y,month:m,order:i===0?b.order:per&&i>=n0?endOrder(y,m):b.order+i*0.01});
       const o=R.get(i+1);
       if(o){c.year=o.year;c.month=o.month;c.order=o.order;c.pinned=o.pinned;c.rpl=o.id;
         if(o.status==='done'&&rpd){c.status='done';c.heard=c.min;c.done=o.done;c.upd=o.done;c.rating=o.rating||c.rating}

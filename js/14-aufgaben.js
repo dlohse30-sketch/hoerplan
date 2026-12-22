@@ -181,7 +181,11 @@ function qPlanBooks(q,k){const out=[],seen=new Set(),add=b=>{if(!seen.has(b.id))
     const rp=S.books.find(x=>x.rpl===id);if(rp)return[rp];
     const kids=S.books.filter(x=>x.cof===id).sort((a,c)=>a.ci-c.ci);
     if(kids.length){const inK=kids.filter(x=>kOf(x)===k);return inK.length?inK:[kids.find(isOpen)||kids[0]]}
-    if(d<3&&q.rp&&q.rp[id])return res(q.rp[id],d+1);return null};
+    if(d<3&&q.rp&&q.rp[id]){const to=q.rp[id];
+      /* ersetzt durch einen inzwischen aufgeteilten Sammelband: i-tes gelöschtes Buch → i-tes Buch des Bands */
+      if(!find(to)){const kd=S.books.filter(x=>x.cof===to).sort((a,c)=>a.ci-c.ci);if(kd.length){const same=(q.ids||[]).filter(x=>q.rp[x]===to&&!find(x)),i=same.indexOf(id);if(i>=0&&kd[i])return[kd[i]]}}
+      return res(to,d+1)}
+    return null};
   for(const id of q.ids||[]){const r=res(id,0);if(r){r.forEach(add);continue}out.push({id,b:null,t:(q.nm&&q.nm[id])||''})}
   return out}
 function qNames(q){let ch=false;q.nm=q.nm&&typeof q.nm==='object'?q.nm:{};for(const id of q.ids||[]){const b=find(id);if(b&&q.nm[id]!==b.title){q.nm[id]=b.title;ch=true}}return ch}
