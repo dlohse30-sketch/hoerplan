@@ -151,11 +151,11 @@ function qMerge(o){if(!o||typeof o!=='object'||Array.isArray(o))return;const L=S
     const st=q.st&&typeof q.st==='object'?q.st:{},ids=Array.isArray(q.ids)?q.ids.filter(x=>typeof x==='string'):[];
     if(q.v===2){if(!q.a.every(okT))continue;const off=Array.isArray(q.off)?q.off.filter(okT):[];
       R[k]={v:2,c:q.c,per:+q.per||30,R:+q.R||0,avg:+q.avg||60,sh:+q.sh||.6,ids,a:q.a,off,ch:Number.isInteger(q.ch)&&q.ch>=0&&q.ch<off.length?q.ch:null,
-        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(QC.rr,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.nm&&typeof q.nm==='object'?{nm:Object.fromEntries(Object.entries(q.nm).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
+        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(QC.rr,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.nm&&typeof q.nm==='object'?{nm:Object.fromEntries(Object.entries(q.nm).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(q.rp&&typeof q.rp==='object'?{rp:Object.fromEntries(Object.entries(q.rp).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
     else{const ok=t=>typeof t==='string'&&QT[t];if(!q.a.every(ok))continue;
       R[k]={pz:!!q.pz,c:q.c,ids,R:+q.R||0,tg:{hrs:+(q.tg&&q.tg.hrs)||10,days:+(q.tg&&q.tg.days)||10},a:q.a,off:Array.isArray(q.off)?q.off.filter(ok):[],ch:ok(q.ch)?q.ch:null,st,...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}}
   for(const k in L){if(!R[k]){R[k]=L[k];continue}const l=L[k],r=R[k];if(!!l.v!==!!r.v){R[k]=l;continue}
-    R[k]={...l,ch:l.ch!=null?l.ch:r.ch,st:{...r.st,...l.st},fz:l.fz||r.fz,nm:{...(r.nm||{}),...(l.nm||{})}};if(!R[k].fz)delete R[k].fz;
+    R[k]={...l,ch:l.ch!=null?l.ch:r.ch,st:{...r.st,...l.st},fz:l.fz||r.fz,nm:{...(r.nm||{}),...(l.nm||{})},rp:{...(r.rp||{}),...(l.rp||{})}};if(!R[k].fz)delete R[k].fz;
     if(l.v){Object.assign(R[k],{sw:(l.sw||[]).length>=(r.sw||[]).length?l.sw:r.sw,rr:Math.max(l.rr||0,r.rr||0),dz:l.dz||r.dz,dr:l.dr||r.dr,res:l.res||r.res,pop:l.pop||r.pop})}}
   S.qst=R}
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.qst)qMerge(d.qst)}catch(e){}
@@ -176,19 +176,19 @@ function swapHTML(k,p){const q=S.qst[k],T=qTasks(q),O=swapOpts(q,k,p);
 function jokerHTML(inv){return`<div class="jks">${['b','s','g'].map(j=>`<div class="jk jk-${j}${inv[j]?'':' off'}"><b>${JN[j]} ${inv[j]} / ${JCAP[j]}</b><span>${JX[j]}</span></div>`).join('')}</div>`}
 /* Bücher der Aufgabe „Monatsplan schaffen“: Stand zu Monatsbeginn.
    Aufgeteilte Sammelbände → ihre Bücher in diesem Monat; gelöschte bleiben mit Titel sichtbar, zählen aber nicht. */
-function qPlanBooks(q,k){const out=[],seen=new Set();
-  for(const id of q.ids||[]){const b=find(id);
-    if(b){if(!seen.has(b.id)){seen.add(b.id);out.push({id,b})}continue}
-    const rp=S.books.find(x=>x.rpl===id);if(rp){if(!seen.has(rp.id)){seen.add(rp.id);out.push({id:rp.id,b:rp})}continue}
+function qPlanBooks(q,k){const out=[],seen=new Set(),add=b=>{if(!seen.has(b.id)){seen.add(b.id);out.push({id:b.id,b})}};
+  const res=(id,d)=>{const b=find(id);if(b)return[b];
+    const rp=S.books.find(x=>x.rpl===id);if(rp)return[rp];
     const kids=S.books.filter(x=>x.cof===id).sort((a,c)=>a.ci-c.ci);
-    if(kids.length){const inK=kids.filter(x=>kOf(x)===k),use=inK.length?inK:[kids.find(isOpen)||kids[0]];for(const c of use)if(!seen.has(c.id)){seen.add(c.id);out.push({id:c.id,b:c})}continue}
-    out.push({id,b:null,t:(q.nm&&q.nm[id])||''})}
+    if(kids.length){const inK=kids.filter(x=>kOf(x)===k);return inK.length?inK:[kids.find(isOpen)||kids[0]]}
+    if(d<3&&q.rp&&q.rp[id])return res(q.rp[id],d+1);return null};
+  for(const id of q.ids||[]){const r=res(id,0);if(r){r.forEach(add);continue}out.push({id,b:null,t:(q.nm&&q.nm[id])||''})}
   return out}
 function qNames(q){let ch=false;q.nm=q.nm&&typeof q.nm==='object'?q.nm:{};for(const id of q.ids||[]){const b=find(id);if(b&&q.nm[id]!==b.title){q.nm[id]=b.title;ch=true}}return ch}
 const qPlanSet=()=>{try{const k=curK(),q=S.qst&&S.qst[k];if(!q||q.pz||!(qTasks(q)||[]).some(x=>x.t==='plan'))return new Set();return new Set(qPlanBooks(q,k).filter(y=>y.b&&isOpen(y.b)).map(y=>y.b.id))}catch(e){return new Set()}};
 function qPlanList(q,k){const L=qPlanBooks(q,k);if(!L.length)return'';
-  return`<details class="qpl"><summary>Welche Bücher? (${L.length})</summary><ul>${L.map(({b,t})=>{
-    if(!b)return`<li class="gone"><span aria-hidden="true">–</span> ${esc(t||'Ein Buch')} <span class="meta">gelöscht – zählt nicht mehr</span></li>`;
+  return`<details class="qpl"><summary>Welche Bücher? (${L.length})</summary><ul>${L.map(({id,b,t})=>{
+    if(!b)return`<li class="gone"><span aria-hidden="true">–</span> ${esc(t||'Ein Buch')} <span class="meta">gelöscht – zählt nicht mehr</span>${k===curK()&&!q.fz?` <button type="button" class="lnk" data-qrep="${esc(id)}">Ersetzen</button>`:''}</li>`;
     const ok=b.status==='done'||b.status==='dnf',mv=kOf(b)!==k;
     return`<li${ok?' class="ok"':''}><span aria-hidden="true">${ok?'✓':'○'}</span> <button type="button" class="lnk" data-qbook="${b.id}">${esc(b.title)}</button>${ok?'':mv?` <span class="meta">inzwischen ${MS[(kOf(b))%12]} ${Math.floor(kOf(b)/12)!==Math.floor(k/12)?Math.floor(kOf(b)/12):''} geplant – zählt weiter</span>`:b.status==='run'?` <span class="meta">${b.min?Math.round(b.heard/b.min*100):0} % gehört</span>`:''}</li>`}).join('')}</ul><p class="meta">Zählt, was zu Monatsbeginn für ${MN[k%12]} geplant war. Verschieben macht die Aufgabe nicht leichter; neu hinzugefügte Bücher zählen hier nicht.</p></details>`}
 function questHTML(){
@@ -259,3 +259,22 @@ function pauseText(){const k=curK(),q=S.qst&&S.qst[k],cur=q?!!q.pz:pausedAt(k),n
 document.addEventListener('click',e=>{if(!e.target.closest('[data-qresume]'))return;setPause(false);persist();render();toast(pauseText())});
 
 document.addEventListener('click',e=>{const t=e.target.closest('[data-qbook]');if(t){e.preventDefault();openSheet(t.dataset.qbook)}});
+
+/* Gelöschtes Buch der Monatsplan-Aufgabe durch ein anderes ersetzen (z. B. zurückgegebene Ausgabe → neue) */
+let qRepId=null;
+function qRepSheet(id){const k=curK(),q=S.qst[k];if(!q)return;qRepId=id;
+  const L=qPlanBooks(q,k),gone=L.filter(y=>!y.b),inL=new Set(L.filter(y=>y.b).map(y=>y.b.id));
+  const cand=S.books.filter(b=>isOpen(b)&&!inL.has(b.id)).sort((a,b)=>Math.abs(kOf(a)-k)-Math.abs(kOf(b)-k)||kOf(a)-kOf(b));
+  if(!cand.length){toast('Kein offenes Buch zum Ersetzen im Plan');return}
+  const nm=(q.nm&&q.nm[id])||'das gelöschte Buch';
+  openSheet2(`<h3>„${esc(nm)}“ ersetzen</h3><p class="meta">Das gewählte Buch zählt für die Aufgabe „Monatsplan schaffen“ im ${MN[k%12]} anstelle des gelöschten.</p>
+    <label class="f" for="qrepsel">Ersetzen durch</label><select id="qrepsel" class="sel">${cand.map(b=>`<option value="${b.id}">${esc(b.title)} · ${MS[b.month-1]} ${b.year}</option>`).join('')}</select>
+    ${gone.length>1?`<label class="chk"><input type="checkbox" id="qrepall" checked> Gilt für alle ${gone.length} gelöschten Bücher – das neue Buch ersetzt sie gemeinsam</label>`:''}
+    <div class="acts"><button class="btn pri" id="qrepok">Ersetzen</button><button class="btn" data-close>Abbrechen</button></div>`)}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-qrep]');if(t){e.preventDefault();qRepSheet(t.dataset.qrep);return}
+  if(e.target.id==='qrepok'&&qRepId){const k=curK(),q=S.qst[k],to=$('#qrepsel').value;if(!q||!find(to))return;
+    q.rp=q.rp&&typeof q.rp==='object'?q.rp:{};const all=$('#qrepall')&&$('#qrepall').checked;
+    const ids=all?qPlanBooks(q,k).filter(y=>!y.b).map(y=>y.id):[qRepId];for(const id of ids)q.rp[id]=to;
+    qRepId=null;closeSheet2();qSave();render();toast(`„${find(to).title}“ zählt jetzt für den Monatsplan`,true)}
+});
