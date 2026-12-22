@@ -152,7 +152,8 @@ function hpJunk(t){const w=String(t).split(' ');const sh=w.filter(x=>hpLetters(x
 function hpScan(text,books){
   const T=' '+String(text).replace(/(\w)['’`´](\w)/g,'$1$2').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim()+' ';let best=null,bs=0;
   for(const b of books){const w=hpNorm(b.title).split(' ').filter(x=>x.length>=4);if(!w.length)continue;
-    const hit=w.filter(x=>T.includes(' '+x+' ')).length;if(hit<Math.min(2,w.length)||hit/w.length<0.6)continue;
+    /* am linken Bildrand abgeschnittene Wörter zählen auch („lagicians“ für „magicians“) */
+    const hit=w.filter(x=>T.includes(' '+x+' ')||(x.length>=7&&T.includes(x.slice(1)+' '))||(x.length>=8&&T.includes(x.slice(2)+' '))).length;if(hit<Math.min(2,w.length)||hit/w.length<0.6)continue;
     const sc=hit/w.length+(b.status==='run'?0.3:0)+(hpNorm(b.author).split(' ').some(a=>a.length>=4&&T.includes(' '+a+' '))?0.2:0);
     if(sc>bs){bs=sc;best=b}}
   return best;
@@ -163,7 +164,9 @@ function parseStandText(text,books){
   for(let i=L.length-1;i>=0;i--){
     const l=L[i];if(!/verbleibend|übrig|ubrig|left|remaining/i.test(l))continue;
     const R=hpDur(l);if(R===null)continue;
-    let t=null;for(let j=i-1;j>=Math.max(0,i-3);j--){if(!hpIsTitle(L[j].replace(/\.{2,}|…/g,'')))continue;const c=L[j].replace(/\.{2,}|…/g,'').replace(/\s*\d+\s*$/,'').trim();if(hpIsTitle(c)&&!hpJunk(c)){t=c;break}}
+    let t=null;
+    for(let j=i-1;j>=Math.max(0,i-3)&&!t;j--){const m=L[j].match(/^(.{4,}?)\s*[-–:|]\s*(chapter|kapitel|teil|part|track)\b/i);if(m)t=m[1].trim()}
+    if(!t)for(let j=i-1;j>=Math.max(0,i-3);j--){if(/narrated by|and more|gelesen von|und mehr|^[A-ZÄÖÜ ,.!&]+$/.test(L[j]))continue;if(!hpIsTitle(L[j].replace(/\.{2,}|…/g,'')))continue;const c=L[j].replace(/\.{2,}|…/g,'').replace(/\s*\d+\s*$/,'').trim();if(hpIsTitle(c)&&!hpJunk(c)){t=c;break}}
     const b=(t&&hpMatch(t,books))||hpScan(text,books);
     return{title:b?b.title:(t||'').replace(/\s*\(.*$/,'').trim()||null,author:null,lengthMin:null,remainingMin:R,matchId:b?b.id:null};
   }
