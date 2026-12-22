@@ -54,7 +54,7 @@ function hpIsTitle(l){
   if(/\d{1,2}:\d{2}/.test(l))return false;
   return true;
 }
-function hpNorm(x){return String(x||'').replace(/\bIll\b/g,'III').replace(/\bIl\b/g,'II').replace(/\bl\b/g,'I').toLowerCase().replace(/\(.*$/,'').replace(/\.{2,}|…/g,'').replace(/[^a-z0-9äöüß]+/g,' ').trim()}
+function hpNorm(x){return String(x||'').replace(/(\w)['’`´](\w)/g,'$1$2').replace(/\bIll\b/g,'III').replace(/\bIl\b/g,'II').replace(/\bl\b/g,'I').toLowerCase().replace(/\(.*$/,'').replace(/\.{2,}|…/g,'').replace(/[^a-z0-9äöüß]+/g,' ').trim()}
 function hpMatch(title,books){
   const n=hpNorm(title);if(n.length<3)return null;
   let best=null,bs=0;
@@ -150,7 +150,7 @@ function hpFinish(items,text,books,L){
 function hpJunk(t){const w=String(t).split(' ');const sh=w.filter(x=>hpLetters(x)<=2).length;return sh>=2&&sh/w.length>0.3}
 /* Buch im gesamten Text suchen (z. B. Titel auf dem Cover im Vollbild-Player) */
 function hpScan(text,books){
-  const T=' '+String(text).toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim()+' ';let best=null,bs=0;
+  const T=' '+String(text).replace(/(\w)['’`´](\w)/g,'$1$2').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim()+' ';let best=null,bs=0;
   for(const b of books){const w=hpNorm(b.title).split(' ').filter(x=>x.length>=4);if(!w.length)continue;
     const hit=w.filter(x=>T.includes(' '+x+' ')).length;if(hit<Math.min(2,w.length)||hit/w.length<0.6)continue;
     const sc=hit/w.length+(b.status==='run'?0.3:0)+(hpNorm(b.author).split(' ').some(a=>a.length>=4&&T.includes(' '+a+' '))?0.2:0);

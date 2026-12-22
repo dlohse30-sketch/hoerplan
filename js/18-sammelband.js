@@ -26,7 +26,11 @@ const colStart=b=>colKids(b.cid).filter(x=>x.ci<b.ci).reduce((s,x)=>s+x.min,0);
 const colPos=cid=>{let p=0;for(const b of colKids(cid)){if(b.status==='done')p+=b.min;else{p+=b.heard;break}}return p};
 function colBuyer(cid){const k=colKids(cid);if(k.some(b=>b.owned))return null;return k.filter(isOpen).sort((a,b)=>kOf(a)-kOf(b)||a.ci-b.ci)[0]||null}
 /* für Texterkennung und Import: jeder Sammelband als ein „Buch“ mit seinem Titel */
-function colPseudo(openOnly){const m=new Map();for(const b of S.books)if(b.cid&&!m.has(b.cid)&&(!openOnly||colKids(b.cid).some(isOpen)))m.set(b.cid,{id:'col:'+b.cid,title:b.ct,author:b.author,narrator:b.narrator,series:'',min:colTot(b.cid),heard:0,status:'open'});return[...m.values()]}
+function colPseudo(openOnly){const m=new Map(),kids=[];for(const b of S.books)if(b.cid&&(!openOnly||colKids(b.cid).some(isOpen))){
+    if(!m.has(b.cid))m.set(b.cid,{id:'col:'+b.cid,title:b.ct,author:b.author,narrator:b.narrator,series:'',min:colTot(b.cid),heard:0,status:'open'});
+    /* Für den Hörstand: Im Player steht oft nur das Kapitel mit dem Titel des enthaltenen Buchs („The Magicians Nephew - Chapter 2“) */
+    if(openOnly)kids.push({id:'col:'+b.cid,title:b.title,author:b.author,narrator:b.narrator,series:'',min:b.min,heard:b.heard,status:b.status==='run'?'run':'open'})}
+  return[...m.values(),...kids]}
 function colByTitle(t){const n=norm(t||'');if(n.length<6)return null;const b=S.books.find(x=>x.cid&&(norm(x.ct)===n||norm(x.ct).startsWith(n)||n.startsWith(norm(x.ct))));return b?b.cid:null}
 const colIdOf=id=>/^col:/.test(id||'')?String(id).slice(4):null;
 /* Gesamtposition im Band → Teile abhaken, laufenden Teil setzen (innerhalb von change() aufrufen) */
