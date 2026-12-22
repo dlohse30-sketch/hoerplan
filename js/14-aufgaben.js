@@ -179,6 +179,7 @@ function jokerHTML(inv){return`<div class="jks">${['b','s','g'].map(j=>`<div cla
 function qPlanBooks(q,k){const out=[],seen=new Set();
   for(const id of q.ids||[]){const b=find(id);
     if(b){if(!seen.has(b.id)){seen.add(b.id);out.push({id,b})}continue}
+    const rp=S.books.find(x=>x.rpl===id);if(rp){if(!seen.has(rp.id)){seen.add(rp.id);out.push({id:rp.id,b:rp})}continue}
     const kids=S.books.filter(x=>x.cof===id).sort((a,c)=>a.ci-c.ci);
     if(kids.length){const inK=kids.filter(x=>kOf(x)===k),use=inK.length?inK:[kids.find(isOpen)||kids[0]];for(const c of use)if(!seen.has(c.id)){seen.add(c.id);out.push({id:c.id,b:c})}continue}
     out.push({id,b:null,t:(q.nm&&q.nm[id])||''})}
