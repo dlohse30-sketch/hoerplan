@@ -45,7 +45,7 @@ const SRC=[['aud','Audible','AUD'],['spo','Spotify','SPO'],['oth','Andere','AND'
 const srcName=k=>(SRC.find(x=>x[0]===k)||[,''])[1];
 const spoNeed=k=>sum(S.books.filter(b=>kOf(b)===k&&b.src==='spo'&&!b.owned&&b.status!=='dnf'),planOf);
 /* Sammelband: nur einmal kaufen – beim ersten offenen Teil, solange keiner gekauft ist */
-const audBuy=b=>b.src==='aud'&&!b.owned&&isOpen(b)&&(!b.cid||colBuyer(b.cid)===b);
+const audBuy=b=>b.src==='aud'&&!b.owned&&isOpen(b)&&(!b.cid||typeof colBuyer!=='function'||colBuyer(b.cid)===b);
 const persist=()=>{setDirty=true;saveLocal();schedule()};
 const today=()=>{const t=new Date();return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
 const rem=b=>b.status==='done'||b.status==='dnf'?0:Math.max(0,b.min-b.heard);

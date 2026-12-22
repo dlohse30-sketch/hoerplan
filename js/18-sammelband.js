@@ -9,8 +9,8 @@ const COL_KNOWN=[
     ['A Study in Scarlet',294],['The Sign of Four',281],['The Adventures of Sherlock Holmes',665],['The Memoirs of Sherlock Holmes',600],
     ['The Hound of the Baskervilles',389],['The Return of Sherlock Holmes',704],['The Valley of Fear',391],['His Last Bow',451],['The Case-Book of Sherlock Holmes',542]]},
   {m:/chronicles of narnia.*(complete|collection)/i,short:'Narnia',items:[
-    ["The Magician's Nephew",236],['The Lion, the Witch and the Wardrobe',262],['The Horse and His Boy',280],['Prince Caspian',281],
-    ['The Voyage of the Dawn Treader',351],['The Silver Chair',325],['The Last Battle',290]]}
+    ["The Magician's Nephew",236,'Kenneth Branagh'],['The Lion, the Witch and the Wardrobe',262,'Michael York'],['The Horse and His Boy',280,'Alex Jennings'],['Prince Caspian',281,'Lynn Redgrave'],
+    ['The Voyage of the Dawn Treader',351,'Derek Jacobi'],['The Silver Chair',325,'Jeremy Northam'],['The Last Battle',290,'Patrick Stewart']]}
 ];
 /* Ersetzt der Sammelband vorhandene Einzelbücher derselben Reihe (z. B. gekürzte Ausgaben)? Zuordnung über die Bandnummer */
 const COL_STOP=/^(complete|collection|chronicles|audio|edition|books?|bücher|sammelband|gesamtausgabe|definitive|unabridged|ungekürzt|box|set)$/i;
@@ -44,7 +44,7 @@ function colWhere(cid,R){const tot=colTot(cid),pos=Math.max(0,tot-R);let a=0;for
 let colEd=null;
 function openSplit(b){
   const kn=colKnown(b.title);
-  colEd={id:b.id,rows:kn?kn.items.map(([t,m])=>({t,m})):[{t:'',m:0},{t:'',m:0}],per:true,note:'',paste:false,rp:true,rpd:true};
+  colEd={id:b.id,rows:kn?kn.items.map(([t,m,na])=>({t,m,na})):[{t:'',m:0},{t:'',m:0}],per:true,note:'',paste:false,rp:true,rpd:true};
   sheetOnly('col');renderSplit(kn);
 }
 function renderSplit(kn){
@@ -52,7 +52,7 @@ function renderSplit(kn){
   openSheet2(`<h3>Sammelband aufteilen</h3>
   <p class="meta">„${esc(b.title)}“ enthält mehrere Bücher. Trage sie in der Reihenfolge ein, in der sie im Hörbuch kommen. Jedes wird ein eigenes Buch im Plan; die Restzeit aus Audible wird automatisch auf die Bücher verteilt.</p>
   ${kn?`<p class="meta"><b>Bekannte Aufteilung übernommen</b> (${kn.items.length} Bücher). Die Längen sind gut geschätzt (± ca. 15 Min.) – du kannst sie hier oder später beim Buch ändern.</p>`:''}
-  <ol class="colr">${colEd.rows.map((r,i)=>`<li><input type="text" class="sel" data-ct="${i}" value="${esc(r.t)}" placeholder="Titel" aria-label="Titel Buch ${i+1}"><div><span class="hm"><input type="number" min="0" inputmode="numeric" data-ch="${i}" value="${Math.floor((+r.m||0)/60)}" aria-label="Stunden"> Std. <input type="number" min="0" max="59" inputmode="numeric" data-cm="${i}" value="${(+r.m||0)%60}" aria-label="Minuten"> Min.</span>${colEd.rows.length>2?`<button type="button" class="lnk" data-cx="${i}" aria-label="Buch ${i+1} entfernen">✕</button>`:''}</div></li>`).join('')}</ol>
+  <ol class="colr">${colEd.rows.map((r,i)=>`<li><input type="text" class="sel" data-ct="${i}" value="${esc(r.t)}" placeholder="Titel" aria-label="Titel Buch ${i+1}">${r.na?`<span class="meta">gelesen von ${esc(r.na)}</span>`:''}<div><span class="hm"><input type="number" min="0" inputmode="numeric" data-ch="${i}" value="${Math.floor((+r.m||0)/60)}" aria-label="Stunden"> Std. <input type="number" min="0" max="59" inputmode="numeric" data-cm="${i}" value="${(+r.m||0)%60}" aria-label="Minuten"> Min.</span>${colEd.rows.length>2?`<button type="button" class="lnk" data-cx="${i}" aria-label="Buch ${i+1} entfernen">✕</button>`:''}</div></li>`).join('')}</ol>
   ${colEd.note?`<p class="meta" role="status">${colEd.note}</p>`:''}
   <div class="acts"><span class="btn filebtn">Inhalt per Screenshot<input type="file" id="colf" accept="image/*" multiple aria-label="Screenshots mit der Liste der Bücher auswählen"></span><button type="button" class="btn" id="colpaste" aria-expanded="${!!colEd.paste}">Inhalt als Text einfügen</button></div>
   ${colEd.paste?`<label class="f" for="coltx">Liste der Bücher mit Längen einfügen, z. B. aus einer Webseite oder einer KI-Antwort</label><textarea id="coltx" rows="6" placeholder="1  A Study in Scarlet  4 Std. 59 Min.&#10;2  The Sign of Four  4 Std. 46 Min."></textarea><div class="acts"><button type="button" class="btn pri" id="coltxgo">Übernehmen</button></div>`:''}
@@ -96,7 +96,7 @@ function colFill(r,src){
   else if(T&&!miss&&Math.abs(ks-T)>1){r.forEach(x=>x.m=Math.round(x.m*T/ks));info=` · an die Gesamtlänge angepasst (${hm(ks)} → ${hm(T)} Std.)`}
   else if(miss&&T){const per=Math.floor(T/r.length);r.forEach(x=>x.m=per);info=' · Längen gleichmäßig verteilt'}
   if(T){const d=T-r.reduce((s,x)=>s+x.m,0);if(d&&Math.abs(d)<=r.length){r[r.length-1].m+=d}}
-  colEd.rows=r.map(x=>({t:x.t,m:x.m}));colEd.note=`Aus ${src==='Text'?'dem Text':'dem Screenshot'}: ${r.length} Bücher${info}. Bitte kurz prüfen.`;renderSplit(null);
+  const kn=colKnown(b.title);colEd.rows=r.map((x,i)=>({t:x.t,m:x.m,na:kn&&kn.items[i]&&norm(kn.items[i][0])===norm(x.t)?kn.items[i][2]:''}));colEd.note=`Aus ${src==='Text'?'dem Text':'dem Screenshot'}: ${r.length} Bücher${info}. Bitte kurz prüfen.`;renderSplit(null);
 }
 /* Nach dem Import: angehakte Bücher nacheinander aufteilen */
 let colQueue=[];
@@ -114,7 +114,7 @@ function doSplit(b){
   change(()=>{
     S.books=S.books.filter(x=>x.id!==b.id);
     rows.forEach((r,i)=>{const k=kOf(b)+(per?Math.max(0,i-n0+1):0),y=Math.floor(k/12),m=k%12+1;
-      const c=mk({...b,id:uid(),title:r.t,min:r.m,heard:0,status:'open',done:'',upd:'',start:'',pinned:false,series:`${short} ${i+1}`,cid,cof:b.id,ct:b.title,ci:i+1,cn:n,year:y,month:m,order:i===0?b.order:per&&i>=n0?endOrder(y,m):b.order+i*0.01});
+      const c=mk({...b,id:uid(),title:r.t,min:r.m,...(r.na?{narrator:r.na}:{}),heard:0,status:'open',done:'',upd:'',start:'',pinned:false,series:`${short} ${i+1}`,cid,cof:b.id,ct:b.title,ci:i+1,cn:n,year:y,month:m,order:i===0?b.order:per&&i>=n0?endOrder(y,m):b.order+i*0.01});
       const o=R.get(i+1);
       if(o){c.year=o.year;c.month=o.month;c.order=o.order;c.pinned=o.pinned;c.rpl=o.id;
         if(o.status==='done'&&rpd){c.status='done';c.heard=c.min;c.done=o.done;c.upd=o.done;c.rating=o.rating||c.rating}
@@ -139,3 +139,13 @@ async function colJoin(b){
 }
 /* Kauf gilt für alle Teile */
 function colOwned(b){if(b&&b.cid)for(const x of S.books)if(x.cid===b.cid)x.owned=b.owned}
+
+/* Sprecher je Buch nachtragen bei schon aufgeteilten bekannten Sammelbänden (alle Teile hatten den Sprecher des ganzen Bands) */
+function colFixNarrators(){
+  const fix=[];const seen=new Set();
+  for(const b of S.books){if(!b.cid||seen.has(b.cid))continue;seen.add(b.cid);const kn=colKnown(b.ct);if(!kn||!kn.items.some(x=>x[2]))continue;
+    const k=colKids(b.cid);if(new Set(k.map(x=>x.narrator)).size!==1)continue;
+    for(const x of k){const it=kn.items[x.ci-1];if(it&&it[2]&&norm(it[0])===norm(x.title)&&x.narrator!==it[2])fix.push([x,it[2]])}}
+  if(fix.length)change(()=>{for(const [x,n] of fix)x.narrator=n},'');
+}
+setTimeout(()=>{try{colFixNarrators()}catch(e){}},1500);
