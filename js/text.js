@@ -249,21 +249,25 @@ export function parseBooksText(text, books) {
       for (let i = hI + 1; i < L.length; i++) {
         const d = hpDur(L[i]);
         if (d !== null && /verbleibend|übrig|ubrig|left|remaining/i.test(L[i])) {
+          /* Titel der Player-Leiste, z. B. „Die Splitter der Macht | Kapitel 1“. Ohne lesbaren Titel keine
+             Zuordnung: die Restzeit gehört zum gerade laufenden Buch, nicht unbedingt zum Buch der Detailseite. */
           let t = null;
-          for (let j = i - 1; j >= Math.max(hI, i - 2); j--) {
-            if (hpIsTitle(L[j]) && !hpJunk(L[j])) {
-              t = L[j]
-                .replace(/\.{2,}|…/g, '')
-                .replace(/\s*\d+\s*$/, '')
-                .trim();
+          for (let j = i - 1; j >= Math.max(hI + 1, i - 2); j--) {
+            const c = L[j]
+              .split(/\s*[|｜]\s*|\s+[-–]\s+(?=(kapitel|chapter|teil|part|track)\b)/i)[0]
+              .replace(/\.{2,}|…/g, '')
+              .replace(/\s*\d+\s*$/, '')
+              .trim();
+            if (hpIsTitle(c) && !hpJunk(c) && hpLetters(c) >= 4) {
+              t = c;
               break;
             }
           }
-          items.push({title: t || it.title, remainingMin: d});
+          if (t) items.push({title: t, remainingMin: d});
           break;
         }
       }
-      return hpFinish(items, text, books);
+      return hpFinish(items, text, books, null, true);
     }
   }
   const push = () => {
@@ -413,10 +417,10 @@ export function parseBooksText(text, books) {
   push();
   return hpFinish(items, text, books, L);
 }
-export function hpFinish(items, text, books, L) {
+export function hpFinish(items, text, books, L, detail) {
   L = L || hpClean(text);
-  /* Vollbild-Player: Restzeit ohne erkannten Titel */
-  if (!items.some(x => x.remainingMin != null)) {
+  /* Vollbild-Player: Restzeit ohne erkannten Titel (nicht auf Detailseiten – dort gehört sie zur Player-Leiste) */
+  if (!detail && !items.some(x => x.remainingMin != null)) {
     const rl = L.find(l => /verbleibend|übrig|ubrig|remaining|left/i.test(l) && hpDur(l) !== null);
     if (rl) {
       const b = hpScan(text, books);

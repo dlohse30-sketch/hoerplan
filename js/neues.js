@@ -6,6 +6,15 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-19',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Behoben: Auf dem Screenshot einer Detailseite wurde die Restzeit aus der Player-Leiste unten manchmal dem Buch der Detailseite zugeordnet. Jetzt bekommt sie nur das Buch, das in der Leiste steht.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-18',
     d: '2026-12-23',
     p: [

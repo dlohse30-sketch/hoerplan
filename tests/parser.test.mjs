@@ -119,6 +119,36 @@ const cases = [
     ['Der Process:Album:Franz Kafka:spotify', 'Die Verwandlung des Gregor:Hörbuch:Franz Kafka:spotify']
   ]
 ];
+/* Detailseite mit Player-Leiste: die Restzeit gehört zum Buch in der Leiste, nie einfach zum Buch der Detailseite */
+{
+  const B = [
+    {id: 'r', title: 'Der Rhythmus des Krieges', status: 'open', min: 1935, heard: 0},
+    {id: 's', title: 'Die Splitter der Macht', status: 'run', min: 1900, heard: 100}
+  ];
+  const D = m =>
+    `Der Rhythmus des Krieges\nHörbuch · 32h 15m\nVON GESPROCHEN VON\nBrandon Sanderson Detlef Bierstedt\nAbspielen\n${m}\nStart Bibliothek Stöbern Profil`;
+  const f = m => P.parseBooksText(D(m), B).map(x => [x.matchId, x.remainingMin ?? null]);
+  cases.push(
+    [
+      'Detailseite + Player-Leiste anderes Buch',
+      f('Die Splitter der Macht | Kapitel 1\n28 St. 39 M. verbleibend'),
+      [
+        ['r', null],
+        ['s', 1719]
+      ]
+    ],
+    [
+      'Detailseite + Player-Leiste unlesbar: keine Zuordnung',
+      f('iS | Kapitel 1\n28 St. 39 M. verbleibend'),
+      [['r', null]]
+    ],
+    [
+      'Detailseite + Player-Leiste gleiches Buch',
+      f('Der Rhythmus des Krieges | Kapitel 3\n28 St. 39 M. verbleibend'),
+      [['r', 1719]]
+    ]
+  );
+}
 /* Mehrere Screenshots auf einmal: keiner darf die anderen verdrängen (eine Detailseite war dabei) */
 {
   const libs = fs
