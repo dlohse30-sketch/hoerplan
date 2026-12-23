@@ -393,3 +393,4 @@ nav.tabs button.tgear{flex:0 0 52px;font-size:20px}
 .hli q::before{content:'„'}.hli q::after{content:'“'}
 nav.tabs .wrap{gap:2px}nav.tabs button{font-size:14px}nav.tabs button.tgear{flex:0 0 42px;font-size:19px}
 @media (min-width:430px){nav.tabs button{font-size:15px}nav.tabs button.tgear{flex:0 0 52px}}
+.news{margin:6px 0 10px;padding-left:18px}.news li{margin:6px 0}.news .lnk{white-space:nowrap}h4.nv{margin:16px 0 2px;font-size:14px}

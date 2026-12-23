@@ -320,6 +320,7 @@ export function cmpHTML(B, Bp, pa, pb) {
   <div><span>Ø Bewertung</span><b>${c.r ? R(c.r) + ' ★' : '–'}</b><b>${p.r ? R(p.r) + ' ★' : '–'}</b>${c.r && p.r ? dl(c.r, p.r, R) : '<em>–</em>'}</div></div>`;
 }
 export let statSub = 'ov';
+export const setStatSub = k => (statSub = k);
 export function renderStats() {
   const el = $('#vstats');
   if (!S.books.some(b => !isWish(b))) {

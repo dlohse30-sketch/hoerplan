@@ -1,0 +1,154 @@
+/* Hörplan – neues: „Neu in dieser Version“ nach einem Update und „Was ist neu“ zum Nachlesen.
+   Bei jedem Update oben einen Eintrag ergänzen (v = HP_VERSION). Ohne Punkte (p: []) erscheint kein Fenster. */
+import {$, DEMO, S, esc} from './grundlagen.js';
+import {closeSheet2, openSheet2} from './fenster.js';
+import {guideGo} from './anleitung.js';
+
+export const NEWS = [
+  {
+    v: '2026-12-23-12',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Nach jedem Update zeigt dieses Fenster, was neu ist. Nachlesen: ⚙ → Anleitung → „Was ist neu“.',
+        go: {tab: 'set', open: 'Anleitung'}
+      }
+    ]
+  },
+  {
+    v: '2026-12-23-11',
+    d: '2026-12-23',
+    p: [
+      {
+        t: '🔖 Merkliste: Bücher für irgendwann, ohne festen Monat. Sie zählen nicht im Plan, in der Statistik und bei den Erfolgen.',
+        go: {tab: 'wish'}
+      },
+      {
+        t: 'Umplanen kann Lücken aus der Merkliste füllen und einen Abstand zwischen Bänden einer Reihe einhalten.',
+        go: {tab: 'plan', el: '#replanb'}
+      },
+      {t: 'Reihen lassen sich pausieren oder beenden – dann gibt es keine Hinweise mehr.', go: {tab: 'series'}},
+      {
+        t: 'Spotify: im Buch Hörbuch+, Album oder Gekauft wählen; nur Hörbuch+ zählt ins Kontingent. Dazu der Tag, an dem es sich erneuert, und eine Audible-Abo-Pause.',
+        go: {tab: 'set', open: 'Audible und Spotify'}
+      },
+      {
+        t: 'Statistik: Hörtempo über 12 Monate, Wochentage und Highlights mit Bestenliste als Bild. Im Buch gibt es dafür das Feld „Gedanken / Lieblingsstelle“.',
+        go: {tab: 'stats', ssub: 'hl'}
+      }
+    ]
+  },
+  {
+    v: '2026-12-23-10',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Säulen im Verlauf antippen zeigt geplante und gehörte Stunden; „Im Plan zeigen“ springt zum Monat.',
+        go: {tab: 'stats', ssub: 'ver'}
+      },
+      {
+        t: 'Google Drive: Bei Störungen versucht die App es später selbst noch einmal; eine beschädigte Drive-Datei wird erkannt und nicht überschrieben.',
+        go: {tab: 'set', open: 'Speichern'}
+      },
+      {
+        t: 'Warnung, wenn der Gerätespeicher voll ist; Escape schließt Fenster; beim Verschieben sagt die App an, wo das Buch jetzt steht.'
+      }
+    ]
+  }
+];
+/* „2026-12-23-11“ → vergleichbar (Datum, dann laufende Nummer) */
+export const vKey = v => {
+  const m = String(v || '').match(/^(\d{4}-\d\d-\d\d)-(\d+)$/);
+  return m ? m[1] + '-' + m[2].padStart(4, '0') : '';
+};
+export const SEEN = 'hoerplan.seen',
+  BASE = '2026-12-23-9'; /* wer vor dem Hinweisfenster schon Daten hatte, sieht alles danach */
+export const seenGet = () => {
+  try {
+    return localStorage.getItem(SEEN);
+  } catch (e) {
+    return null;
+  }
+};
+export const seenSet = v => {
+  try {
+    localStorage.setItem(SEEN, v);
+  } catch (e) {}
+};
+/* Einträge zum Nachlesen: die letzten 3 Monate, höchstens 10 */
+export function newsRecent() {
+  const t = new Date();
+  t.setMonth(t.getMonth() - 3);
+  const lim = t.toISOString().slice(0, 10);
+  return NEWS.filter(n => n.p.length && n.d >= lim).slice(0, 10);
+}
+export function newsHTML(L) {
+  let gi = 0;
+  return L.map(
+    n => `${L.length > 1 ? `<h4 class="nv">Version ${vName(n.v)}</h4>` : `<p class="meta">Version ${vName(n.v)}</p>`}
+    <ul class="news">${n.p
+      .map(x => {
+        const k = gi++;
+        NEWS_GO[k] = x.go;
+        return `<li><span>${esc(x.t)}</span>${x.go ? ` <button type="button" class="lnk" data-ngo="${k}">Zeigen ›</button>` : ''}</li>`;
+      })
+      .join('')}</ul>`
+  ).join('');
+}
+export const NEWS_GO = [];
+/* wie in den Einstellungen: 23.12.2026-11 */
+export const vName = v => {
+  const m = String(v).match(/^(\d{4})-(\d\d)-(\d\d)-(\d+)$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}-${m[4]}` : v;
+};
+export function openNews(L, title) {
+  NEWS_GO.length = 0;
+  openSheet2(
+    `<h3>${title}</h3>${newsHTML(L)}<div class="acts"><button class="btn pri" data-close>Weiter</button></div>`
+  );
+}
+/* Nach einem Update einmal zeigen (nicht beim ersten Start, nicht im Probemodus) */
+export function newsCheck() {
+  const cur = self.HP_VERSION || '';
+  if (DEMO || !cur) return;
+  let seen = seenGet();
+  if (!seen) {
+    if (!S.books.length) {
+      seenSet(cur);
+      return;
+    }
+    seen = BASE;
+  }
+  if (vKey(seen) >= vKey(cur)) return;
+  const L = NEWS.filter(n => n.p.length && vKey(n.v) > vKey(seen) && vKey(n.v) <= vKey(cur)).slice(0, 10);
+  if (!L.length) {
+    seenSet(cur);
+    return;
+  }
+  const tryOpen = n => {
+    if (['#ov', '#ov2', '#cf'].some(x => !$(x).classList.contains('hide'))) {
+      if (n < 120) setTimeout(() => tryOpen(n + 1), 1000);
+      return;
+    }
+    seenSet(cur);
+    openNews(L, 'Neu in dieser Version');
+  };
+  tryOpen(0);
+}
+
+export function init() {
+  document.addEventListener('click', e => {
+    if (e.target.closest('#newsb')) {
+      const L = newsRecent();
+      openNews(L, 'Was ist neu');
+      return;
+    }
+    const g = e.target.closest('[data-ngo]');
+    if (!g) return;
+    const go = NEWS_GO[+g.dataset.ngo];
+    if (!go) return;
+    closeSheet2();
+    guideGo(go);
+  });
+  window.addEventListener('load', () => setTimeout(newsCheck, 1500));
+}

@@ -17,6 +17,7 @@ import * as m_reihen from './reihen.js';
 import * as m_spiel from './spiel.js';
 import * as m_aufgaben from './aufgaben.js';
 import * as m_anleitung from './anleitung.js';
+import * as m_neues from './neues.js';
 import * as m_drive from './drive.js';
 import * as m_probe from './probe.js';
 import * as m_sammelband from './sammelband.js';
@@ -39,6 +40,7 @@ for (const m of [
   m_spiel,
   m_aufgaben,
   m_anleitung,
+  m_neues,
   m_drive,
   m_probe,
   m_sammelband,
