@@ -22,4 +22,25 @@ import * as m_probe from './probe.js';
 import * as m_sammelband from './sammelband.js';
 import * as m_testzugang from './testzugang.js';
 import * as m_start from './start.js';
-for (const m of [m_geraet,m_speichern,m_ansichten,m_bearbeiten,m_tempo,m_import,m_erfolge,m_auswertung,m_quellen,m_hoerstand,m_reihen,m_spiel,m_aufgaben,m_anleitung,m_drive,m_probe,m_sammelband,m_testzugang,m_start]) m.init();
+for (const m of [
+  m_geraet,
+  m_speichern,
+  m_ansichten,
+  m_bearbeiten,
+  m_tempo,
+  m_import,
+  m_erfolge,
+  m_auswertung,
+  m_quellen,
+  m_hoerstand,
+  m_reihen,
+  m_spiel,
+  m_aufgaben,
+  m_anleitung,
+  m_drive,
+  m_probe,
+  m_sammelband,
+  m_testzugang,
+  m_start
+])
+  m.init();

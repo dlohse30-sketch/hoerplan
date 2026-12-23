@@ -8,3 +8,5 @@
 
 Im Browser ist für Tests und Fehlersuche alles Nötige unter `hp` erreichbar (js/testzugang.js).
 Neue Screenshot-Fehler: Text der Texterkennung als neue Datei in `fixtures/ocr` ablegen und einen Fall in parser.test.mjs ergänzen.
+
+Formatierung: Der Code wird einheitlich mit Prettier formatiert (`.prettierrc.json`). Nach Änderungen: `cd tests && npm run format`.

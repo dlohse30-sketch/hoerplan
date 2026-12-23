@@ -1,1 +1,12 @@
-{"private":true,"type":"module","devDependencies":{"acorn":"^8","eslint-scope":"^9"}}
+{
+ "private": true,
+ "type": "module",
+ "devDependencies": {
+  "acorn": "^8",
+  "eslint-scope": "^9",
+  "prettier": "^3"
+ },
+ "scripts": {
+  "format": "prettier --config ../.prettierrc.json --write ../js/*.js ../sw.js ../version.js ./*.mjs"
+ }
+}
