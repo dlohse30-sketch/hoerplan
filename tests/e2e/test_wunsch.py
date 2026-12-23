@@ -127,3 +127,16 @@ def test_listen_ueber_drive(app, drive):
     B = app(); B.ev('hp.driveOn()'); B.wait_for_timeout(1500)
     assert B.ev("hp.S.gl.lx && hp.S.gl.lx.n") == 'Eltern'
     assert B.ev("hp.giftList('lx').map(b=>b.id)") == ['w2']
+
+
+def test_listen_uebersicht(app):
+    pg = app(); setup(pg)
+    pg.ev("hp.change(()=>{for(const i of ['w1','w2','w3'])hp.find(i).gift=true},'');hp.S.gl.lb={n:'Eltern',o:[],x:['w2'],t:1}")
+    pg.ev("hp.showTab('wish');document.querySelector('[data-wm=gift]').click()"); pg.wait_for_timeout(150)
+    t = pg.ev("document.querySelector('.glov').textContent")
+    assert 'Standard' in t and 'Eltern' in t and '2 von 3' in t
+    pg.click('[data-glopen="lb"]'); pg.wait_for_timeout(200)
+    assert pg.ev("document.querySelector('#glsel').value") == 'lb'
+    pg.ev('hp.closeSheet2()')
+    pg.click('[data-glopen="__new"]'); pg.wait_for_timeout(200)
+    assert pg.ev("!!document.querySelector('#glin')")

@@ -259,7 +259,7 @@ export function giftPage(B, p, np, o, n, foot) {
 
 /* ---------- Teilen-Fenster ---------- */
 export let gimg = [];
-export function giftShare() {
+export function giftShare(lid) {
   const L = S.books.filter(giftOpen);
   if (!L.length) {
     toast('Noch keine Wünsche – im Buch „🎁 Auf meiner Wunschliste“ anhaken');
@@ -267,7 +267,11 @@ export function giftShare() {
   }
   sheetOnly('gsh');
   V.gsh = true;
-  V.glEdit = null;
+  V.glEdit = lid === '__new' ? 'new' : null;
+  if (lid && lid !== '__new' && S.gl[lid] && !S.gl[lid].del) {
+    S.glCur = lid;
+    persist();
+  }
   openSheet2(`<h3>Wunschliste teilen</h3>
   <div id="glbox"></div>
   <div id="gimgs" class="gimgs"><p><span class="spin"></span></p></div>

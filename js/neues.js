@@ -6,6 +6,16 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-18',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Unter 🔖 → „🎁 Wünsche“ zeigt „Deine Listen“, welche Wunschlisten es gibt und wie viele Wünsche jeweils dabei sind – antippen öffnet die Liste zum Ansehen und Teilen.',
+        go: {tab: 'wish', wm: 'gift'}
+      }
+    ]
+  },
+  {
     v: '2026-12-23-17',
     d: '2026-12-23',
     p: [

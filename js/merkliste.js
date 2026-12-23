@@ -1,5 +1,6 @@
 /* Hörplan – merkliste: Bücher ohne Monat („irgendwann hören“).
    Sie liegen im Platzhalter-Monat WK, sind fest (pinned) und zählen nirgends als geplant. */
+import {glLists} from './wunsch.js';
 import {giftOrdered} from './wunsch.js';
 import {covImg} from './cover.js';
 import {giftDetails} from './wunsch.js';
@@ -96,7 +97,20 @@ export function renderWish() {
   if (V.wmode === 'gift') {
     el.innerHTML = `<h2>Wunschliste</h2>${seg}
     <p class="meta">${G.length ? `${G.length} ${G.length === 1 ? 'Buch' : 'Bücher'}, die du dir wünschst – aus der Merkliste und aus dem Plan.` : 'Noch keine Wünsche. Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast.'}</p>
-    ${G.length ? `<div class="acts"><button class="btn pri" id="gopen">Wunschliste teilen</button></div><div class="wl">${G.map((b, i) => `<div class="row wrow" data-wid="${esc(b.id)}"><span class="wn" aria-hidden="true">${i + 1}</span>${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>🎁 ${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, ...giftDetails(b, {len: true}).filter(x => !/^(Audible|Spotify)$/.test(x)), giftWhere(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div>` : ''}`;
+    ${
+      G.length
+        ? `<div class="acts"><button class="btn pri" id="gopen">Wunschliste teilen</button></div>
+    <details class="bcd glov"${glLists().length > 1 ? ' open' : ''}><summary><span class="bcn">Deine Listen</span><span class="meta">${glLists().length}</span></summary>
+    <ul class="dl">${glLists()
+      .map(
+        ([k, l]) =>
+          `<li><span><b>${esc(l.n)}</b><small class="meta"> · ${giftList(k).length} von ${G.length} Wünschen</small></span><button type="button" class="lnk" data-glopen="${k}">Ansehen und teilen ›</button></li>`
+      )
+      .join('')}</ul>
+    <div class="acts"><button type="button" class="btn sm" data-glopen="__new">＋ Neue Liste</button></div></details>
+    <div class="wl">${G.map((b, i) => `<div class="row wrow" data-wid="${esc(b.id)}"><span class="wn" aria-hidden="true">${i + 1}</span>${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>🎁 ${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, ...giftDetails(b, {len: true}).filter(x => !/^(Audible|Spotify)$/.test(x)), giftWhere(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div>`
+        : ''
+    }`;
     return;
   }
   el.innerHTML = `<h2>Merkliste</h2>${seg}
@@ -152,6 +166,11 @@ export function init() {
     }
     if (e.target.id === 'gopen') {
       giftShare();
+      return;
+    }
+    const gl = e.target.closest('[data-glopen]');
+    if (gl) {
+      giftShare(gl.dataset.glopen);
       return;
     }
     if (e.target.id === 'wadd') {
