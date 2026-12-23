@@ -26,5 +26,6 @@ export const V = {
   gid: null,
   wmode: 'list',
   fcov: null,
-  fcovD: null
+  fcovD: null,
+  glEdit: null
 };

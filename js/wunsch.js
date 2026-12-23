@@ -1,5 +1,6 @@
 /* Hörplan – wunsch: Wunschliste (🎁) aus allen noch nicht vorhandenen Büchern, Teilen als Bild und Text,
    „Geschenkt bekommen“. Die Reihenfolge fürs Teilen (giftOrd) gilt nur hier, Plan und Merkliste bleiben unberührt. */
+import {ask} from './fenster.js';
 import {covOf} from './cover.js';
 import {openSheet} from './bearbeiten.js';
 import {V} from './zustand.js';
@@ -15,11 +16,42 @@ export const giftOpen = b => b.gift && !b.owned && b.status !== 'done' && b.stat
 /* Grundordnung: Merkliste in ihrer Reihenfolge, dann eingeplante nach Monat */
 export const giftAuto = (a, b) =>
   isWish(b) - isWish(a) || (isWish(a) ? a.order - b.order : kOf(a) - kOf(b) || a.order - b.order);
-export function giftList() {
-  const L = S.books.filter(giftOpen),
-    own = L.filter(b => b.giftOrd > 0).sort((a, b) => a.giftOrd - b.giftOrd),
-    rest = L.filter(b => !b.giftOrd).sort(giftAuto);
+/* ---------- Benannte Listen ---------- */
+export function glGet(id) {
+  if (!S.gl.std || S.gl.std.del) {
+    /* „Standard“ gibt es immer; frühere eigene Reihenfolge (giftOrd) übernehmen */
+    const o = S.books
+      .filter(b => b.giftOrd > 0)
+      .sort((a, b) => a.giftOrd - b.giftOrd)
+      .map(b => b.id);
+    S.gl.std = {n: 'Standard', o, x: [], t: 0};
+  }
+  const l = S.gl[id];
+  return l && !l.del ? l : S.gl.std;
+}
+export const glLists = () => [
+  ['std', glGet('std')],
+  ...Object.entries(S.gl)
+    .filter(([k, v]) => k !== 'std' && !v.del)
+    .sort((a, b) => a[1].n.localeCompare(b[1].n, 'de'))
+];
+export const glTouch = l => {
+  l.t = Date.now();
+  persist();
+};
+/* Alle Wünsche in der Reihenfolge der Liste: erst die gemerkte, dann neue Wünsche (automatisch geordnet) am Ende */
+export function giftOrdered(id = 'std') {
+  const l = glGet(id),
+    L = S.books.filter(giftOpen),
+    pos = new Map(l.o.map((x, i) => [x, i])),
+    own = L.filter(b => pos.has(b.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id)),
+    rest = L.filter(b => !pos.has(b.id)).sort(giftAuto);
   return [...own, ...rest];
+}
+/* Wünsche, die in dieser Liste dabei sind (neue sind automatisch dabei) */
+export function giftList(id = 'std') {
+  const x = new Set(glGet(id).x);
+  return giftOrdered(id).filter(b => !x.has(b.id));
 }
 export const giftWhere = b => (isWish(b) ? 'Merkliste' : `${MN[b.month - 1]} ${b.year}`);
 
@@ -228,33 +260,60 @@ export function giftPage(B, p, np, o, n, foot) {
 /* ---------- Teilen-Fenster ---------- */
 export let gimg = [];
 export function giftShare() {
-  const L = giftList();
+  const L = S.books.filter(giftOpen);
   if (!L.length) {
     toast('Noch keine Wünsche – im Buch „🎁 Auf meiner Wunschliste“ anhaken');
     return;
   }
   sheetOnly('gsh');
   V.gsh = true;
+  V.glEdit = null;
   openSheet2(`<h3>Wunschliste teilen</h3>
+  <div id="glbox"></div>
   <div id="gimgs" class="gimgs"><p><span class="spin"></span></p></div>
   <label class="chk"><input type="checkbox" id="go_len"${S.gopt.len ? ' checked' : ''}> Längen anzeigen</label>
   <label class="chk"><input type="checkbox" id="go_link"${S.gopt.link ? ' checked' : ''}> Links zu Audible/Spotify mitschicken (im Text)</label>
   <label class="chk"><input type="checkbox" id="go_ed"${S.gopt.ed ? ' checked' : ''}> „Bitte genau diese Ausgabe“</label>
   <p class="meta w1" id="gmiss"></p>
-  <span class="lbl">Reihenfolge</span><ol class="gord" id="gord"></ol>
+  <span class="lbl">Bücher und Reihenfolge</span><ol class="gord" id="gord"></ol>
   <div class="acts"><button class="btn" id="gauto">Automatisch ordnen</button></div>
   <div class="acts"><button class="btn pri" id="gshare">Teilen</button><button class="btn" id="gcopy">Nur Text kopieren</button><button class="btn" id="gsave">Bild speichern</button><button class="btn" data-close>Schließen</button></div>
   <p class="meta">„Teilen“ öffnet das Teilen-Menü deines Handys, z. B. für WhatsApp: Bild und Text gehen zusammen raus.</p>`);
   giftRefresh();
 }
 let gTimer = 0;
+export const glCur = () => (S.gl[S.glCur] && !S.gl[S.glCur].del ? S.glCur : 'std');
+export function glBox() {
+  const cur = glCur(),
+    edit = V.glEdit;
+  $('#glbox').innerHTML = `<label class="f" for="glsel">Liste</label>
+  <div class="glrow"><select id="glsel" class="sel">${glLists()
+    .map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(l.n)} (${giftList(k).length})</option>`)
+    .join(
+      ''
+    )}<option value="__new">＋ Neue Liste …</option></select>${cur !== 'std' ? '<button type="button" class="btn sm" id="glren">Umbenennen</button><button type="button" class="btn sm del" id="gldel">Löschen</button>' : ''}</div>
+  ${edit ? `<div class="glrow"><input type="text" id="glin" maxlength="40" placeholder="z. B. Für Christina" value="${edit === 'ren' ? esc(glGet(cur).n) : ''}" aria-label="Name der Liste"><button type="button" class="btn sm pri" id="glok">${edit === 'ren' ? 'Umbenennen' : 'Anlegen'}</button><button type="button" class="btn sm" id="glno">Abbrechen</button></div>` : ''}
+  <p class="meta">Jede Liste merkt sich, welche Bücher dabei sind und in welcher Reihenfolge. Neue Wünsche sind in allen Listen automatisch dabei.</p>`;
+  if (edit) setTimeout(() => $('#glin') && $('#glin').focus(), 30);
+}
 export function giftRefresh() {
   if (!V.gsh) return;
-  const L = giftList();
-  $('#gord').innerHTML = L.map(
-    (b, i) =>
-      `<li data-gid="${esc(b.id)}"><span><b>${esc(b.title)}</b><small class="meta">${esc(giftWhere(b))}</small></span><button type="button" class="ib2" data-gup aria-label="„${esc(b.title)}“ nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="ib2" data-gdn aria-label="„${esc(b.title)}“ nach unten"${i < L.length - 1 ? '' : ' disabled'}>↓</button></li>`
-  ).join('');
+  const id = glCur(),
+    x = new Set(glGet(id).x),
+    A = giftOrdered(id),
+    L = A.filter(b => !x.has(b.id)),
+    X = A.filter(b => x.has(b.id));
+  glBox();
+  $('#gord').innerHTML =
+    L.map(
+      (b, i) =>
+        `<li data-gid="${esc(b.id)}"><input type="checkbox" checked data-gx aria-label="„${esc(b.title)}“ in dieser Liste"><span><b>${esc(b.title)}</b><small class="meta">${esc(giftWhere(b))}</small></span><button type="button" class="ib2" data-gup aria-label="„${esc(b.title)}“ nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="ib2" data-gdn aria-label="„${esc(b.title)}“ nach unten"${i < L.length - 1 ? '' : ' disabled'}>↓</button></li>`
+    ).join('') +
+    X.map(
+      b =>
+        `<li data-gid="${esc(b.id)}" class="gx"><input type="checkbox" data-gx aria-label="„${esc(b.title)}“ in dieser Liste"><span><b>${esc(b.title)}</b><small class="meta">nicht in dieser Liste</small></span></li>`
+    ).join('');
+  $('#gshare').disabled = !L.length;
   {
     const nn = L.filter(b => !b.narrator.trim()),
       nl = L.filter(b => !b.min);
@@ -284,12 +343,16 @@ export function giftRefresh() {
 }
 /* Reihenfolge fürs Teilen festhalten (alle aktuellen Wünsche nummeriert) */
 export function giftMove(id, d) {
-  const L = giftList(),
+  const lid = glCur(),
+    L = giftList(lid),
     i = L.findIndex(b => b.id === id),
     j = i + d;
   if (i < 0 || j < 0 || j >= L.length) return;
   [L[i], L[j]] = [L[j], L[i]];
-  change(() => L.forEach((b, k) => (b.giftOrd = k + 1)), '');
+  const l = glGet(lid),
+    keep = new Set(L.map(b => b.id));
+  l.o = [...L.map(b => b.id), ...l.o.filter(x => !keep.has(x))];
+  glTouch(l);
   giftRefresh();
   const btn = document.querySelector(`[data-gid="${CSS.escape(id)}"] [data-g${d < 0 ? 'up' : 'dn'}]`);
   if (btn && !btn.disabled) btn.focus();
@@ -339,11 +402,53 @@ export function init() {
       return;
     }
     if (e.target.id === 'gauto') {
-      change(() => S.books.forEach(b => (b.giftOrd = 0)), 'Wünsche automatisch geordnet');
+      const l = glGet(glCur());
+      l.o = [];
+      glTouch(l);
+      giftRefresh();
+      toast('Wünsche automatisch geordnet');
+      return;
+    }
+    if (e.target.id === 'glren') {
+      V.glEdit = 'ren';
+      glBox();
+      return;
+    }
+    if (e.target.id === 'glno') {
+      V.glEdit = null;
+      glBox();
+      return;
+    }
+    if (e.target.id === 'glok') {
+      const n = $('#glin').value.trim().slice(0, 40);
+      if (!n) return;
+      if (V.glEdit === 'ren') {
+        const l = glGet(glCur());
+        l.n = n;
+        glTouch(l);
+      } else {
+        const id = 'l' + Date.now().toString(36);
+        S.gl[id] = {n, o: [], x: [], t: Date.now()};
+        S.glCur = id;
+        persist();
+      }
+      V.glEdit = null;
       giftRefresh();
       return;
     }
-    const L = giftList(),
+    if (e.target.id === 'gldel') {
+      const l = glGet(glCur());
+      if (
+        !(await ask('Liste löschen?', `Die Liste „${l.n}“ wird gelöscht. Deine Wünsche bleiben erhalten.`, 'Löschen'))
+      )
+        return;
+      S.gl[glCur()] = {n: l.n, o: [], x: [], t: Date.now(), del: true};
+      S.glCur = 'std';
+      persist();
+      giftRefresh();
+      return;
+    }
+    const L = giftList(glCur()),
       text = giftText(L, S.gopt);
     if (e.target.id === 'gcopy') {
       try {
@@ -372,6 +477,24 @@ export function init() {
   });
   $('#sh2').addEventListener('change', e => {
     if (!V.gsh) return;
+    if (e.target.id === 'glsel') {
+      if (e.target.value === '__new') V.glEdit = 'new';
+      else {
+        S.glCur = e.target.value;
+        V.glEdit = null;
+        persist();
+      }
+      giftRefresh();
+      return;
+    }
+    if (e.target.dataset.gx != null) {
+      const l = glGet(glCur()),
+        id = e.target.closest('[data-gid]').dataset.gid;
+      l.x = e.target.checked ? l.x.filter(x => x !== id) : [...new Set([...l.x, id])];
+      glTouch(l);
+      giftRefresh();
+      return;
+    }
     const k = {go_len: 'len', go_link: 'link', go_ed: 'ed'}[e.target.id];
     if (!k) return;
     S.gopt[k] = e.target.checked;

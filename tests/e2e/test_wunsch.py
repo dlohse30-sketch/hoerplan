@@ -81,3 +81,49 @@ def test_lange_titel_und_fehlende_angaben(app):
     assert 'ohne Sprecher' in m and 'Elantris' in m and 'Worte' not in m
     pg.click('#gmiss [data-gfix="l2"]'); pg.wait_for_timeout(150)
     assert pg.ev("document.querySelector('#f_t').value") == 'Elantris'
+
+
+def test_benannte_listen(app):
+    pg = app(); setup(pg)
+    pg.ev("hp.change(()=>{for(const i of ['w1','w2','w3'])hp.find(i).gift=true},'')")
+    pg.ev('hp.giftShare()'); pg.wait_for_timeout(300)
+    pg.select_option('#glsel', '__new'); pg.wait_for_timeout(100)
+    pg.fill('#glin', 'Für Christina'); pg.click('#glok'); pg.wait_for_timeout(150)
+    lid = pg.ev('hp.S.glCur')
+    assert lid != 'std' and pg.ev(f"hp.S.gl['{lid}'].n") == 'Für Christina'
+    # ein Buch abwählen: fehlt im Text dieser Liste, Standard bleibt vollständig
+    pg.uncheck('[data-gid="w2"] [data-gx]'); pg.wait_for_timeout(150)
+    assert pg.ev(f"hp.giftList('{lid}').map(b=>b.id)") == ['w3', 'w1']
+    assert pg.ev("hp.giftList('std').map(b=>b.id)") == ['w3', 'w2', 'w1']
+    assert 'Der Process' not in pg.ev(f"hp.giftText(hp.giftList('{lid}'),hp.S.gopt)")
+    assert 'nicht in dieser Liste' in pg.ev("document.querySelector('#gord').textContent")
+    # eigene Reihenfolge je Liste
+    pg.click('[data-gid="w1"] [data-gup]'); pg.wait_for_timeout(100)
+    assert pg.ev(f"hp.giftList('{lid}').map(b=>b.id)") == ['w1', 'w3']
+    assert pg.ev("hp.giftList('std').map(b=>b.id)") == ['w3', 'w2', 'w1']
+    # neue Wünsche sind in allen Listen dabei (am Ende)
+    add_books(pg, [{'id': 'w5', 'title': 'Ganz neu', 'min': 300, 'gift': True, **ym(pg, 5)}])
+    assert pg.ev(f"hp.giftList('{lid}').map(b=>b.id)")[-1] == 'w5' and 'w5' in pg.ev("hp.giftList('std').map(b=>b.id)")
+    # Wünsche-Ansicht zeigt weiter alle
+    pg.ev('hp.closeSheet2()')
+    pg.ev("hp.showTab('wish');document.querySelector('[data-wm=gift]').click()"); pg.wait_for_timeout(150)
+    assert 'Wünsche (4)' in pg.ev("document.querySelector('#wmode').textContent")
+    # bleibt nach Neuladen, Umbenennen und Löschen
+    pg.reload(); pg.wait_for_function('window.hp && hp.S'); pg.ev('hp.closeSheet2();hp.S.gam=false')
+    assert pg.ev(f"hp.giftList('{lid}').map(b=>b.id)") == ['w1', 'w3', 'w5']
+    pg.ev('hp.giftShare()'); pg.wait_for_timeout(200)
+    assert pg.ev("document.querySelector('#glsel').value") == lid
+    pg.click('#glren'); pg.fill('#glin', 'Für Schatz'); pg.click('#glok'); pg.wait_for_timeout(100)
+    assert pg.ev(f"hp.S.gl['{lid}'].n") == 'Für Schatz'
+    pg.click('#gldel'); pg.click('#cfok'); pg.wait_for_timeout(150)
+    assert pg.ev('hp.S.glCur') == 'std' and pg.ev(f"hp.S.gl['{lid}'].del") is True
+    assert pg.errors == []
+
+
+def test_listen_ueber_drive(app, drive):
+    A = app(); setup(A)
+    A.ev("hp.change(()=>{for(const i of ['w1','w2'])hp.find(i).gift=true},'');hp.S.gl.lx={n:'Eltern',o:['w2'],x:['w1'],t:Date.now()};hp.change(()=>{},'')")
+    A.ev('hp.driveOn()'); A.wait_for_timeout(1200)
+    B = app(); B.ev('hp.driveOn()'); B.wait_for_timeout(1500)
+    assert B.ev("hp.S.gl.lx && hp.S.gl.lx.n") == 'Eltern'
+    assert B.ev("hp.giftList('lx').map(b=>b.id)") == ['w2']

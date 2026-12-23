@@ -119,6 +119,21 @@ const cases = [
     ['Der Process:Album:Franz Kafka:spotify', 'Die Verwandlung des Gregor:Hörbuch:Franz Kafka:spotify']
   ]
 ];
+/* Mehrere Screenshots auf einmal: keiner darf die anderen verdrängen (eine Detailseite war dabei) */
+{
+  const libs = fs
+    .readdirSync(dir)
+    .filter(f => f.startsWith('lib-'))
+    .sort()
+    .map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
+  const einzeln = new Set(libs.flatMap(t => P.parseBooksText(t, []).map(x => P.hpNorm(x.title))));
+  const zusammen = P.parseBooksParts(libs, []).map(x => P.hpNorm(x.title));
+  cases.push([
+    `${libs.length} Screenshots zusammen: alle Bücher, keins doppelt`,
+    [zusammen.length, new Set(zusammen).size, [...einzeln].every(t => zusammen.includes(t))],
+    [einzeln.size, einzeln.size, true]
+  ]);
+}
 for (const [name, a, b] of cases) {
   const pass = JSON.stringify(a) === JSON.stringify(b);
   console.log((pass ? 'ok  ' : 'FAIL') + '  ' + name);

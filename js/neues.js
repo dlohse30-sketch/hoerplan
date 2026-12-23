@@ -6,6 +6,20 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-16',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Mehrere Screenshots auf einmal: Jetzt wird jeder einzeln ausgewertet. Eine Detailseite darunter verdrängt die Bücher der anderen nicht mehr.',
+        go: {tab: 'plan', el: '#impb'}
+      },
+      {
+        t: 'Eigene Wunschlisten, z. B. „Für Christina“: Beim Teilen eine Liste wählen oder anlegen, Bücher abwählen und die Reihenfolge ändern – jede Liste merkt sich das. Neue Wünsche sind in allen Listen dabei.',
+        go: {tab: 'wish', wm: 'gift'}
+      }
+    ]
+  },
+  {
     v: '2026-12-23-15',
     d: '2026-12-23',
     p: [

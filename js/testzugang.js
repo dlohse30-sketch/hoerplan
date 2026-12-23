@@ -1,5 +1,6 @@
 /* Hörplan – testzugang: Zugang für die automatischen Tests (tests/) und zur Fehlersuche in der Konsole.
    Die App selbst benutzt dieses Objekt nicht. */
+import {giftOrdered} from './wunsch.js';
 import {COV, covCut, covDetect, covFromFile, covOf, covSet} from './cover.js';
 import {giftList, giftShare, giftText} from './wunsch.js';
 import {computePlan} from './tempo.js';
@@ -105,6 +106,7 @@ export function init() {
     serSet,
     WK,
     giftList,
+    giftOrdered,
     giftText,
     giftShare,
     COV,

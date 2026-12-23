@@ -1,5 +1,6 @@
 /* Hörplan – merkliste: Bücher ohne Monat („irgendwann hören“).
    Sie liegen im Platzhalter-Monat WK, sind fest (pinned) und zählen nirgends als geplant. */
+import {giftOrdered} from './wunsch.js';
 import {covImg} from './cover.js';
 import {giftDetails} from './wunsch.js';
 import {giftList, giftShare, giftWhere} from './wunsch.js';
@@ -90,7 +91,7 @@ export function renderWish() {
     d = paceDay().d || 60,
     mo = tot / (d * 30.44);
   const cur = curK(),
-    G = giftList();
+    G = giftOrdered();
   const seg = `<div class="seg" id="wmode"><button type="button" class="chip" data-wm="list" aria-pressed="${V.wmode !== 'gift'}">Merkliste</button><button type="button" class="chip" data-wm="gift" aria-pressed="${V.wmode === 'gift'}">🎁 Wünsche (${G.length})</button></div>`;
   if (V.wmode === 'gift') {
     el.innerHTML = `<h2>Wunschliste</h2>${seg}

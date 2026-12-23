@@ -629,3 +629,23 @@ export function parseColText(text) {
     .filter(o => o.t.length >= 2 && !/gesamt|insgesamt|summe|verbleibend|hörbuch/i.test(o.t));
   return r.length >= 2 ? r : [];
 }
+
+/* Mehrere Screenshots: jeden für sich auswerten (eine Detailseite darf die Listen der anderen nicht verdrängen)
+   und die Bücher zusammenführen – gleiches Buch nur einmal, fehlende Angaben aus den anderen Bildern ergänzt. */
+export function parseBooksParts(texts, books) {
+  const out = [],
+    by = new Map();
+  for (const t of texts)
+    for (const it of parseBooksText(t, books)) {
+      const k = it.matchId ? 'id:' + it.matchId : 't:' + hpNorm(it.title);
+      const p = by.get(k);
+      if (!p) {
+        by.set(k, it);
+        out.push(it);
+        continue;
+      }
+      for (const f in it) if (p[f] == null && it[f] != null) p[f] = it[f];
+      if (it.finished) p.finished = true;
+    }
+  return out;
+}

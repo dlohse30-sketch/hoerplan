@@ -133,7 +133,9 @@ export const S = {
   fill: false /* Umplanen: Lücken aus der Merkliste füllen */,
   cpz: {a: -1, b: -1} /* Audible-Abo pausiert von Monat a bis b */,
   spdH: [] /* Verlauf der Hörgeschwindigkeit: [[Datum, Wert], …] */,
-  gopt: {len: true, link: true, ed: true} /* Wunschliste teilen: Längen, Links, „genau diese Ausgabe“ */
+  gopt: {len: true, link: true, ed: true} /* Wunschliste teilen: Längen, Links, „genau diese Ausgabe“ */,
+  gl: {} /* benannte Wunschlisten: {id: {n: Name, o: [Reihenfolge], x: [nicht dabei], t, del}} */,
+  glCur: 'std'
 };
 export function loadExtra(d) {
   if (!d) return;
@@ -168,6 +170,20 @@ export function loadExtra(d) {
     S.gpz = {on: !!d.gpz.on, at: d.gpz.at, t: +d.gpz.t || 0};
   if (d.spoDay != null) S.spoDay = int(d.spoDay, 0, 31, 0);
   if (d.gap != null) S.gap = int(d.gap, 0, 2, 0);
+  /* Wunschlisten: je Liste gilt die jüngere Änderung (auch Löschungen) */
+  if (d.gl && typeof d.gl === 'object' && !Array.isArray(d.gl)) {
+    const o = {...S.gl},
+      ids = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.length <= 60).slice(0, 2000) : []);
+    for (const k in d.gl) {
+      const v = d.gl[k];
+      if (!/^[a-z0-9]{1,20}$/.test(k) || !v || typeof v !== 'object') continue;
+      const t = +v.t || 0;
+      if (o[k] && (o[k].t || 0) > t) continue;
+      o[k] = {n: str(v.n).slice(0, 40) || 'Liste', o: ids(v.o), x: ids(v.x), t, ...(v.del ? {del: true} : {})};
+    }
+    S.gl = o;
+  }
+  if (typeof d.glCur === 'string' && /^[a-z0-9]{1,20}$/.test(d.glCur)) S.glCur = d.glCur;
   if (d.gopt && typeof d.gopt === 'object')
     S.gopt = {len: d.gopt.len !== false, link: d.gopt.link !== false, ed: d.gopt.ed !== false};
   if (typeof d.fill === 'boolean') S.fill = d.fill;
@@ -212,7 +228,9 @@ export const extraOut = () => ({
   fill: S.fill,
   cpz: S.cpz,
   spdH: S.spdH,
-  gopt: S.gopt
+  gopt: S.gopt,
+  gl: S.gl,
+  glCur: S.glCur
 });
 export function loadPace(d) {
   if (!d) return;

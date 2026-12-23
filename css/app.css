@@ -413,3 +413,5 @@ nav.tabs .wrap{gap:2px}nav.tabs button{font-size:14px}nav.tabs button.tgear{flex
 .covp{display:flex;gap:10px;align-items:center;margin-top:6px}.covp>span{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .covs{display:block;margin:4px 0}
 .hli.hlc{display:grid;grid-template-columns:64px 1fr;column-gap:12px}.hli.hlc>*{grid-column:2}.hli.hlc .cvh{grid-column:1;grid-row:1/span 5;width:64px;height:64px}
+.glrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.glrow .sel{flex:1;min-width:150px}.glrow input[type=text]{flex:1;min-width:150px}
+.gord li.gx{opacity:.55}.gord li>input[type=checkbox]{flex:none;width:22px;height:22px}

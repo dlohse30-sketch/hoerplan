@@ -99,3 +99,13 @@ def test_drive_und_sicherung(app, drive, shot):
     C = app(); C.ev('hp.S.gam=false')
     C.ev('t=>{hp.importText(t)}', t); C.wait_for_timeout(200); C.click('#cfok'); C.wait_for_timeout(400)
     assert C.ev("hp.covOf('d1')") == 'data:image/jpeg;base64,AAAA'
+
+
+def test_mehrere_screenshots_mit_detailseite(app, shot):
+    """Eine Detailseite unter mehreren Screenshots verdrängt die Bücher der anderen nicht."""
+    pg = app(); pg.ev('hp.S.gam=false')
+    lst = 'Bibliothek\nErster Titel aus Liste\nVon Autor Eins\n10h 5m\nZweiter Titel aus Liste\nVon Autor Zwei\n8h 1m'
+    pg.ev(f"window.__ocrStub=[{lst!r},{DETAIL!r}]")
+    pg.set_input_files('#impf', [shot[0], shot[0]]); pg.wait_for_selector('#impgo', timeout=10000)
+    t = pg.ev("document.querySelector('#sh2 .chg').textContent")
+    assert 'Erster Titel' in t and 'Zweiter Titel' in t and 'Die Brücke' in t

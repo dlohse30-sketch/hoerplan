@@ -1,4 +1,5 @@
 /* Hörplan – ocr: Texterkennung auf dem Gerät (Tesseract) für Import und Hörstand */
+import {parseBooksParts} from './text.js';
 import {covFromFile} from './cover.js';
 import {isOpenW} from './grundlagen.js';
 import {parseBooksText, parseStandText} from './text.js';
@@ -67,7 +68,11 @@ export const ocrPlan = stand =>
     .filter(b => (!stand || isOpenW(b)) && !b.cid)
     .concat(typeof colPseudo === 'function' ? colPseudo(!!stand) : []);
 export async function ocrBooks(files, signal) {
-  const items = parseBooksText(await ocrFiles(files, signal), ocrPlan(false));
+  await ocrFiles(files, signal);
+  const items = parseBooksParts(
+    ocrParts.map(p => p.t),
+    ocrPlan(false)
+  );
   /* Detailseite = ein Bild mit genau einem Buch samt Länge: Cover dazu ausschneiden */
   for (const {f, t} of ocrParts) {
     const one = parseBooksText(t, ocrPlan(false));

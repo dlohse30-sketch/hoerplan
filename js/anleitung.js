@@ -200,7 +200,8 @@ export const GUIDE = [
     ],
     tip: [
       'Im Text stehen Sprecher·in, Länge und ein Suchlink zu Audible bzw. Spotify – so findet man genau deine Ausgabe. Der Hinweis „Bitte genau diese Ausgabe“ lässt sich abschalten.',
-      'Die Reihenfolge fürs Teilen merkt sich die App; „Automatisch ordnen“ stellt die Grundordnung wieder her (erst Merkliste, dann nach Monat).'
+      'Die Reihenfolge fürs Teilen merkt sich die App; „Automatisch ordnen“ stellt die Grundordnung wieder her (erst Merkliste, dann nach Monat).',
+      'Eigene Listen für verschiedene Leute: beim Teilen oben „＋ Neue Liste …“ wählen. Jede Liste merkt sich, welche Bücher dabei sind (Häkchen) und ihre Reihenfolge. Neue Wünsche sind in allen Listen automatisch dabei.'
     ]
   },
   {
