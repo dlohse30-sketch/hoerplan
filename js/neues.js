@@ -6,6 +6,16 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-20',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Ist der Titel in der Player-Leiste nicht lesbar, fragt die Vorschau, zu welchem laufenden Buch die Restzeit gehört – oder zu keinem.',
+        go: {tab: 'plan', el: '#impb'}
+      }
+    ]
+  },
+  {
     v: '2026-12-23-19',
     d: '2026-12-23',
     p: [

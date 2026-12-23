@@ -168,3 +168,20 @@ def test_import_auf_die_merkliste(app):
     pg.click('#impgo'); pg.wait_for_timeout(200)
     assert pg.ev("hp.isWish(hp.S.books.find(b=>b.title==='Neu für später'))")
     assert not pg.ev("hp.isWish(hp.S.books.find(b=>b.title==='Schon begonnen'))")
+
+
+def test_player_leiste_unlesbar_fragt(app):
+    pg = app(); pg.ev('hp.S.gam=false')
+    add_books(pg, [{'id': 'r', 'title': 'Der Rhythmus des Krieges', 'min': 1935, **ym(pg, 1)},
+                   {'id': 's', 'title': 'Die Splitter der Macht', 'min': 1900, 'heard': 100, 'status': 'run', **ym(pg, 0)}])
+    txt = 'Der Rhythmus des Krieges\nHörbuch · 32h 15m\nVON GESPROCHEN VON\nBrandon Sanderson Detlef Bierstedt\nAbspielen\niS | Kapitel 1\n28 St. 39 M. verbleibend'
+    pg.ev('t=>hp.buildImport(hp.parseBooksText(t,hp.S.books))', txt); pg.wait_for_timeout(150)
+    opts = pg.ev("[...document.querySelectorAll('[data-pr] option')].map(o=>o.value)")
+    assert opts == ['', 's']                                   # keinem oder einem laufenden Buch
+    pg.select_option('[data-pr]', 's'); pg.click('#impgo'); pg.wait_for_timeout(200)
+    assert pg.ev("hp.find('s').heard") == 1900 - 1719
+    assert pg.ev("hp.find('r').heard") == 0
+    # „keinem“ ändert nichts
+    pg.ev('t=>hp.buildImport(hp.parseBooksText(t,hp.S.books))', txt.replace('28 St. 39 M.', '20 St. 0 M.')); pg.wait_for_timeout(150)
+    pg.click('#impgo'); pg.wait_for_timeout(200)
+    assert pg.ev("hp.find('s').heard") == 1900 - 1719

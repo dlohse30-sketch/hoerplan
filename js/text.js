@@ -264,6 +264,7 @@ export function parseBooksText(text, books) {
             }
           }
           if (t) items.push({title: t, remainingMin: d});
+          else it.playerRem = d; /* Titel unlesbar: beim Import nachfragen */
           break;
         }
       }
@@ -460,6 +461,7 @@ export function hpFinish(items, text, books, L, detail) {
       app: /spotify/i.test(text) ? 'spotify' : /audible|guthaben/i.test(text) ? 'audible' : null,
       owned: typeof it.owned === 'boolean' ? it.owned : null,
       ...(typeof it.album === 'boolean' ? {album: it.album} : {}),
+      ...(it.playerRem != null ? {playerRem: it.playerRem} : {}),
       matchId: b ? b.id : null
     };
     byT.set(key, o);

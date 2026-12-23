@@ -1,4 +1,5 @@
 /* Hörplan – import */
+import {rem} from './grundlagen.js';
 import {toWish} from './merkliste.js';
 import {covCut, covOf, covPick, covSet} from './cover.js';
 import {isOpenW} from './grundlagen.js';
@@ -59,6 +60,15 @@ export async function runImport(files) {
 export function buildImport(items) {
   const rows = [],
     seen = new Set();
+  /* Restzeit aus einer Player-Leiste ohne lesbaren Titel: fragen, zu welchem laufenden Buch sie gehört */
+  for (const it of items)
+    if (it && Number.isFinite(+it.playerRem) && !rows.some(r => r.kind === 'pr'))
+      rows.push({
+        kind: 'pr',
+        rem: Math.max(0, Math.round(+it.playerRem)),
+        d: [],
+        title: 'Restzeit aus der Player-Leiste'
+      });
   for (const it of items) {
     if (!it || typeof it !== 'object') continue;
     const title = str(it.title).trim();
@@ -206,13 +216,20 @@ export function buildImport(items) {
   }
   const li = rows
     .map((r, i) =>
-      r.kind === 'same'
-        ? ''
-        : `<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind === 'new' ? ' n' : ''}">${r.kind === 'new' ? 'neu' : 'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span>${r.kind === 'new' ? `<label class="colchk"><input type="checkbox" data-col="${i}"> Sammelband – aufteilen</label>` : ''}${r.cov ? covPick(i, r.cov) : ''}</span></li>`
+      r.kind === 'pr'
+        ? `<li class="prq"><input type="checkbox" checked data-i="${i}" class="hide" aria-hidden="true"><span><b><span class="k">fragen</span>Restzeit aus der Player-Leiste</b><span class="meta">${hm(r.rem)} Std. verbleibend – der Titel in der Leiste war nicht lesbar. Zu welchem Buch gehört sie?</span><select class="sel" data-pr="${i}" aria-label="Buch für die Restzeit"><option value="">– keinem Buch zuordnen –</option>${prCands()
+            .map(
+              b =>
+                `<option value="${esc(b.id)}">${esc(b.title)}${b.status === 'pause' ? ' (pausiert)' : ''} · noch ${hm(rem(b))} Std.</option>`
+            )
+            .join('')}</select></span></li>`
+        : r.kind === 'same'
+          ? ''
+          : `<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind === 'new' ? ' n' : ''}">${r.kind === 'new' ? 'neu' : 'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span>${r.kind === 'new' ? `<label class="colchk"><input type="checkbox" data-col="${i}"> Sammelband – aufteilen</label>` : ''}${r.cov ? covPick(i, r.cov) : ''}</span></li>`
     )
     .join('');
   const hasNew = rows.some(r => r.kind === 'new' && r.n.status !== 'done');
-  openSheet2(`<h3>Vorschau</h3><p class="meta">${rows.length} Bücher erkannt${same ? `, ${same} davon schon aktuell` : ''}. Prüfe die Liste und übernimm, was stimmt.</p>
+  openSheet2(`<h3>Vorschau</h3><p class="meta">${rows.filter(r => r.kind !== 'pr').length} Bücher erkannt${same ? `, ${same} davon schon aktuell` : ''}. Prüfe die Liste und übernimm, was stimmt.</p>
   ${act.length ? `<ul class="chg">${li}</ul>` : '<p>Alles ist schon auf dem neuesten Stand.</p>'}
   ${hasNew ? `<label class="f" for="impwhere">Neue Bücher einplanen</label><select id="impwhere" class="sel"><option value="end">am Ende des Plans</option><option value="cur">im aktuellen Monat</option><option value="wish">🔖 auf die Merkliste</option></select><p class="meta hide" id="impwn">Begonnene und gehörte Bücher kommen trotzdem in den Plan.</p>` : ''}
   <div class="acts">${act.length ? '<button class="btn pri" id="impgo">Übernehmen</button>' : ''}<button class="btn" data-close>${act.length ? 'Abbrechen' : 'Schließen'}</button></div>`);
@@ -224,6 +241,11 @@ export function buildImport(items) {
         e.target.value !== 'wish' || !rows.some(r => r.kind === 'new' && (r.n.status !== 'open' || r.n.heard))
       );
 }
+/* laufende Bücher (zuerst die zuletzt gehörten) als Auswahl für eine Restzeit ohne Titel */
+export const prCands = () =>
+  S.books
+    .filter(b => (b.status === 'run' || b.status === 'pause') && !b.cid && b.min)
+    .sort((a, b) => (b.upd || '').localeCompare(a.upd || '') || a.title.localeCompare(b.title, 'de'));
 export function applyImport() {
   if (!V.imp) return;
   const on = new Set([...document.querySelectorAll('#sh2 [data-i]')].filter(x => x.checked).map(x => +x.dataset.i));
@@ -238,6 +260,19 @@ export function applyImport() {
     V.imp.rows.forEach((r, i) => {
       if (!on.has(i)) return;
       n++;
+      if (r.kind === 'pr') {
+        const sel = document.querySelector(`#sh2 [data-pr="${i}"]`),
+          b = sel && sel.value && find(sel.value);
+        if (!b) {
+          n--;
+          return;
+        }
+        b.heard = Math.max(0, b.min - r.rem);
+        b.status = b.heard >= b.min ? 'done' : b.heard > 0 ? 'run' : 'open';
+        if (b.status === 'done') b.done = today();
+        b.upd = today();
+        return;
+      }
       if (r.kind === 'upd') Object.assign(r.b, r.p);
       else if (r.kind === 'col') {
         if (r.pos !== null) colApply(r.cid, r.pos, today());
