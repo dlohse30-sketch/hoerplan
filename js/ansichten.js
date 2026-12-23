@@ -163,7 +163,10 @@ export function match(b) {
         : V.filter === 'aud' || V.filter === 'spo'
           ? b.src === V.filter
           : b.status === V.filter);
-  return f && (!q || [b.title, b.author, b.narrator, b.series, b.genre, b.note].join(' ').toLowerCase().includes(q));
+  return (
+    f &&
+    (!q || [b.title, b.author, b.narrator, b.series, b.genre, b.note, b.giftFrom].join(' ').toLowerCase().includes(q))
+  );
 }
 export function rowHTML(b) {
   const st = b.status,

@@ -1,6 +1,7 @@
 /* Hörplan – merkliste: Bücher ohne Monat („irgendwann hören“).
    Sie liegen im Platzhalter-Monat WK, sind fest (pinned) und zählen nirgends als geplant. */
-import {glLists} from './wunsch.js';
+import {glLists, gotHTML, isGot, thankCard} from './wunsch.js';
+import {showCard} from './auswertung.js';
 import {giftOrdered} from './wunsch.js';
 import {covImg} from './cover.js';
 import {giftDetails} from './wunsch.js';
@@ -93,7 +94,12 @@ export function renderWish() {
     mo = tot / (d * 30.44);
   const cur = curK(),
     G = giftOrdered();
-  const seg = `<div class="seg" id="wmode"><button type="button" class="chip" data-wm="list" aria-pressed="${V.wmode !== 'gift'}">Merkliste</button><button type="button" class="chip" data-wm="gift" aria-pressed="${V.wmode === 'gift'}">🎁 Wünsche (${G.length})</button></div>`;
+  const nGot = S.books.filter(isGot).length;
+  const seg = `<div class="seg" id="wmode"><button type="button" class="chip" data-wm="list" aria-pressed="${V.wmode !== 'gift' && V.wmode !== 'got'}">Merkliste</button><button type="button" class="chip" data-wm="gift" aria-pressed="${V.wmode === 'gift'}">🎁 Wünsche (${G.length})</button><button type="button" class="chip" data-wm="got" aria-pressed="${V.wmode === 'got'}">💝 Bekommen${nGot ? ` (${nGot})` : ''}</button></div>`;
+  if (V.wmode === 'got') {
+    el.innerHTML = `<h2>Bekommen</h2>${seg}${gotHTML()}`;
+    return;
+  }
   if (V.wmode === 'gift') {
     el.innerHTML = `<h2>Wunschliste</h2>${seg}
     <p class="meta">${G.length ? `${G.length} ${G.length === 1 ? 'Buch' : 'Bücher'}, die du dir wünschst – aus der Merkliste und aus dem Plan.` : 'Noch keine Wünsche. Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast.'}</p>
@@ -162,6 +168,17 @@ export function init() {
     if (wm) {
       V.wmode = wm.dataset.wm;
       renderWish();
+      return;
+    }
+    const gy = e.target.closest('[data-gy]');
+    if (gy) {
+      V.gotY = +gy.dataset.gy;
+      renderWish();
+      return;
+    }
+    const gt = e.target.closest('[data-gthank]');
+    if (gt) {
+      showCard(thankCard(gt.dataset.gthank, V.gotY || 0));
       return;
     }
     if (e.target.id === 'gopen') {

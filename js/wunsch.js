@@ -1,5 +1,6 @@
 /* Hörplan – wunsch: Wunschliste (🎁) aus allen noch nicht vorhandenen Büchern, Teilen als Bild und Text,
    „Geschenkt bekommen“. Die Reihenfolge fürs Teilen (giftOrd) gilt nur hier, Plan und Merkliste bleiben unberührt. */
+import {covImg} from './cover.js';
 import {ask} from './fenster.js';
 import {covOf} from './cover.js';
 import {openSheet} from './bearbeiten.js';
@@ -366,31 +367,155 @@ export function giftMove(id, d) {
 }
 
 /* ---------- Geschenkt bekommen ---------- */
+/* ---------- Bekommen: wer hat mir was geschenkt ---------- */
+export const isGot = b => !!(b && (b.giftAt || b.giftFrom));
+export const GOT_NONE = 'Ohne Angabe';
+/* bisher verwendete Namen, häufigste zuerst (für Vorschläge) */
+export function gotNames() {
+  const n = {};
+  for (const b of S.books) {
+    const w = (b.giftFrom || '').trim();
+    if (w) n[w] = (n[w] || 0) + 1;
+  }
+  return Object.entries(n)
+    .sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0], 'de'))
+    .map(x => x[0]);
+}
+export const gotYears = () =>
+  [
+    ...new Set(
+      S.books
+        .filter(isGot)
+        .map(b => +(b.giftAt || '').slice(0, 4))
+        .filter(Boolean)
+    )
+  ].sort((a, b) => b - a);
+/* Gruppen nach Person (Groß-/Kleinschreibung egal), meiste Geschenke zuerst; y = 0: alle Jahre */
+export function gotGroups(y = 0) {
+  const g = new Map();
+  for (const b of S.books) {
+    if (!isGot(b) || (y && +(b.giftAt || '').slice(0, 4) !== y)) continue;
+    const w = (b.giftFrom || '').trim() || GOT_NONE,
+      k = w.toLowerCase();
+    if (!g.has(k)) g.set(k, {n: w, L: []});
+    g.get(k).L.push(b);
+  }
+  for (const v of g.values())
+    v.L.sort((p, q) => (q.giftAt || '').localeCompare(p.giftAt || '') || p.title.localeCompare(q.title, 'de'));
+  return [...g.values()].sort(
+    (p, q) => (p.n === GOT_NONE) - (q.n === GOT_NONE) || q.L.length - p.L.length || p.n.localeCompare(q.n, 'de')
+  );
+}
+const gotState = b =>
+  b.status === 'done'
+    ? '✓ gehört' + (b.rating ? ' · ' + '★'.repeat(b.rating) : '')
+    : b.status === 'dnf'
+      ? 'abgebrochen'
+      : b.heard > 0 || b.status === 'run' || b.status === 'pause'
+        ? 'läuft'
+        : 'noch nicht begonnen';
+export function gotHTML() {
+  const ys = gotYears(),
+    y = ys.includes(V.gotY) ? V.gotY : 0,
+    G = gotGroups(y),
+    n = G.reduce((s, g) => s + g.L.length, 0);
+  if (!S.books.some(isGot))
+    return `<p class="meta">Noch keine Geschenke. Hast du einen Wunsch bekommen, tippe im Buch auf „🎁 Geschenkt bekommen“ und trag ein, von wem.</p>`;
+  return `<p class="meta">${n} ${n === 1 ? 'Buch' : 'Bücher'} geschenkt bekommen${y ? ' ' + y : ''}.</p>
+  ${ys.length ? `<div class="chips">${[0, ...ys].map(v => `<button class="chip" data-gy="${v}" aria-pressed="${v === y}">${v || 'Alle Jahre'}</button>`).join('')}</div>` : ''}
+  ${G.map(
+    g => `<div class="gotg"><div class="gotn"><span><b>${esc(g.n)}</b><small class="meta"> · ${g.L.length} ${g.L.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(g.L.reduce((s, b) => s + (b.min || 0), 0) / 60)} Std.</small></span>${g.n === GOT_NONE ? '' : `<button type="button" class="btn sm" data-gthank="${esc(g.n)}">💝 Danke-Bild</button>`}</div>
+    <div class="wl">${g.L.map(b => `<div class="row wrow" data-wid="${esc(b.id)}">${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, b.giftAt ? fdate(b.giftAt) : '', gotState(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div></div>`
+  ).join('')}
+  <p class="meta">Name oder Datum ändern: im Buch auf „ändern“ neben dem Geschenk tippen.</p>`;
+}
+export function thankCard(name, y = 0) {
+  const g = gotGroups(y).find(x => x.n.toLowerCase() === String(name).toLowerCase());
+  const L = g ? g.L : [],
+    done = L.filter(b => b.status === 'done'),
+    best = Math.max(0, ...done.map(b => b.rating || 0));
+  return {
+    file: `hoerplan-danke-${String(name).replace(/[^a-zA-Z0-9äöüÄÖÜß]+/g, '-')}${y ? '-' + y : ''}.png`,
+    title: `Danke, ${g ? g.n : name}!`,
+    sub: `Diese Hörbücher hast du mir geschenkt${y ? ' · ' + y : ''}`,
+    kpis: [
+      [String(L.length), L.length === 1 ? 'Hörbuch' : 'Hörbücher'],
+      [Math.round(L.reduce((s, b) => s + (b.min || 0), 0) / 60) + ' Std.', 'zum Hören'],
+      [`${done.length} / ${L.length}`, 'schon gehört'],
+      [best ? '★'.repeat(best) : '–', 'beste Bewertung']
+    ],
+    list: L.map(b => `${b.title}${b.author ? ' – ' + b.author : ''}${b.status === 'done' ? '  ✓' : ''}`),
+    listTitle: 'Deine Geschenke',
+    foot: `Erstellt mit Hörplan – Planen. Hören. Abhaken. · ${fdate(today())}`
+  };
+}
+/* Geschenkt bekommen – auch zum Nachtragen oder Ändern von Name und Datum */
 export function giftedSheet(b) {
   sheetOnly('');
   V.gid = b.id;
-  openSheet2(`<h3>🎁 „${esc(b.title)}“ geschenkt bekommen</h3>
-  <label class="f" for="gfrom">Von wem? (optional)</label><input type="text" id="gfrom" autocomplete="off" maxlength="80">
-  <p class="meta">Das Buch gilt dann als vorhanden${b.src === 'spo' ? ' (Spotify: „Gekauft“)' : ''} und verschwindet von der Wunschliste.</p>
-  <div class="acts"><button class="btn pri" id="gok">Übernehmen</button><button class="btn" data-close>Abbrechen</button></div>`);
-  setTimeout(() => $('#gfrom') && $('#gfrom').focus(), 60);
+  const ed = isGot(b) && !b.gift,
+    names = gotNames();
+  openSheet2(`<h3>🎁 „${esc(b.title)}“ ${ed ? '– Geschenk ändern' : 'geschenkt bekommen'}</h3>
+  <label class="f" for="gfrom">Von wem? (optional)</label><input type="text" id="gfrom" autocomplete="off" maxlength="80" list="gfroml" value="${ed ? esc(b.giftFrom || '') : ''}">
+  <datalist id="gfroml">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+  ${
+    names.length
+      ? `<div class="chips gfc">${names
+          .slice(0, 6)
+          .map(n => `<button type="button" class="chip" data-gname="${esc(n)}">${esc(n)}</button>`)
+          .join('')}</div>`
+      : ''
+  }
+  <label class="f" for="gat">Wann?</label><input type="date" id="gat" value="${ed && b.giftAt ? b.giftAt : today()}">
+  ${ed ? '' : `<p class="meta">Das Buch gilt dann als vorhanden${b.src === 'spo' ? ' (Spotify: „Gekauft“)' : ''} und verschwindet von der Wunschliste.</p>`}
+  <div class="acts"><button class="btn pri" id="gok">${ed ? 'Speichern' : 'Übernehmen'}</button>${ed ? '<button class="btn del" id="gdel">Kein Geschenk</button>' : ''}<button class="btn" data-close>Abbrechen</button></div>`);
+  setTimeout(() => $('#gfrom') && !ed && $('#gfrom').focus(), 60);
 }
 
 export function init() {
   $('#sh2').addEventListener('click', async e => {
+    const gn = e.target.closest('[data-gname]');
+    if (gn && $('#gfrom')) {
+      $('#gfrom').value = gn.dataset.gname;
+      return;
+    }
+    if (e.target.id === 'gdel' && V.gid) {
+      const b = find(V.gid);
+      V.gid = null;
+      closeSheet2();
+      if (b)
+        change(() => {
+          b.giftFrom = '';
+          b.giftAt = '';
+        }, `„${b.title}“ ist nicht mehr als Geschenk eingetragen`);
+      return;
+    }
     if (e.target.id === 'gok' && V.gid) {
       const b = find(V.gid),
-        who = $('#gfrom').value.trim();
+        typed = $('#gfrom').value.trim(),
+        /* gleicher Name in anderer Schreibweise: den schon verwendeten nehmen */
+        who = gotNames().find(n => n.toLowerCase() === typed.toLowerCase()) || typed,
+        at = /^\d{4}-\d\d-\d\d$/.test($('#gat').value) ? $('#gat').value : today();
       V.gid = null;
       closeSheet2();
       if (!b) return;
+      if (isGot(b) && !b.gift) {
+        change(
+          () => {
+            b.giftFrom = who;
+            b.giftAt = at;
+          },
+          `🎁 Geschenk geändert${who ? ' – von ' + who : ''}`
+        );
+        return;
+      }
       change(
         () => {
           b.owned = true;
           b.gift = false;
           b.giftOrd = 0;
           b.giftFrom = who;
-          b.giftAt = today();
+          b.giftAt = at;
         },
         `🎁 „${b.title}“ ist jetzt vorhanden${who ? ' – Geschenk von ' + who : ''}`
       );

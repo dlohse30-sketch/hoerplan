@@ -6,6 +6,22 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-29',
+    d: '2026-12-23',
+    p: [
+      {
+        t: '💝 Bekommen: Unter 🔖 siehst du jetzt, wer dir welche Hörbücher geschenkt hat – nach Personen, auf Wunsch nur ein Jahr, mit Stand „gehört“ oder „läuft“.',
+        go: {tab: 'wish', wm: 'got'}
+      },
+      {
+        t: '„💝 Danke-Bild“ schickt ein Dankeschön mit allen Geschenken einer Person, z. B. per WhatsApp.'
+      },
+      {
+        t: 'Beim „Geschenkt bekommen“ schlägt die App bekannte Namen vor und fragt nach dem Datum; im Buch lässt sich beides mit „ändern“ korrigieren. Die Suche im Plan findet auch den Namen, die Tabelle hat die Spalten „Geschenk von“ und „Geschenkt am“.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-28',
     d: '2026-12-23',
     p: [

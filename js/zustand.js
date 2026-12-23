@@ -25,6 +25,7 @@ export const V = {
   gsh: false,
   gid: null,
   wmode: 'list',
+  gotY: 0,
   fcov: null,
   fcovD: null,
   glEdit: null,

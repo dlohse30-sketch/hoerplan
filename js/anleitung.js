@@ -195,16 +195,19 @@ export const GUIDE = [
     ]
   },
   {
-    t: 'Wunschliste',
-    k: 'Hörbuch-Wünsche sammeln und an die Familie schicken.',
+    t: 'Wunschliste und Geschenke',
+    k: 'Hörbuch-Wünsche sammeln, an die Familie schicken und sehen, wer dir was geschenkt hat.',
     go: {tab: 'wish', wm: 'gift'},
     s: [
       'Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast, im Plan oder auf der Merkliste.',
       'Unter 🔖 → „🎁 Wünsche“ siehst du alle Wünsche.',
       '„Wunschliste teilen“ zeigt Bild und Text; die Reihenfolge änderst du dort mit ↑ ↓. „Teilen“ öffnet z. B. WhatsApp.',
-      'Bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen und auf Wunsch eintragen, von wem. Das Buch gilt dann als vorhanden.'
+      'Bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen und auf Wunsch eintragen, von wem und wann. Das Buch gilt dann als vorhanden.',
+      'Unter 🔖 → „💝 Bekommen“ siehst du alle Geschenke nach Personen – auf Wunsch nur ein Jahr – und mit „💝 Danke-Bild“ ein Dankeschön zum Teilen.'
     ],
     tip: [
+      'Beim Eintragen schlägt die App schon verwendete Namen vor; „christina“ wird so automatisch zu „Christina“. Name oder Datum später ändern: im Buch auf „ändern“ neben dem Geschenk tippen.',
+      'Im Plan findet die Suche auch, wer dir ein Buch geschenkt hat. In der Tabelle (⚙ → Ausgeben) stehen die Spalten „Geschenk von“ und „Geschenkt am“.',
       '„Deine Listen“ zeigt alle Wunschlisten mit der Zahl der Wünsche – antippen öffnet die Liste zum Ansehen und Teilen.',
       'Fehlen bei einem Wunsch Sprecher·in oder Länge, zeigt die App das beim Teilen an; antippen öffnet das Buch zum Ergänzen.',
       'Im Text stehen Sprecher·in, Länge und ein Suchlink zu Audible bzw. Spotify – so findet man genau deine Ausgabe. Der Hinweis „Bitte genau diese Ausgabe“ lässt sich abschalten.',

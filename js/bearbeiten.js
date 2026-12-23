@@ -140,7 +140,7 @@ export function openSheet(id, preset) {
   <div id="f_spw"${d.src === 'spo' ? '' : ' class="hide"'}><span class="lbl">Bei Spotify als</span><div class="seg" id="f_spt">${SPT.map(([k, l]) => `<button type="button" class="chip" data-spt="${k}" aria-pressed="${k === sptOf(d)}">${l}</button>`).join('')}</div><p class="meta">Nur Hörbuch+ zählt ins monatliche Spotify-Kontingent.</p></div>
   <label class="chk${d.src === 'spo' ? ' hide' : ''}" id="f_ow"><input type="checkbox" id="f_o"${d.owned ? ' checked' : ''}> Gekauft bzw. in der Bibliothek</label>
   <label class="chk${d.owned ? ' hide' : ''}" id="f_gw"><input type="checkbox" id="f_gift"${d.gift ? ' checked' : ''}> 🎁 Auf meiner Wunschliste</label>
-  ${d.giftFrom || d.giftAt ? `<p class="meta">🎁 Geschenk${d.giftFrom ? ' von ' + esc(d.giftFrom) : ''}${d.giftAt ? ', ' + fdate(d.giftAt) : ''}</p>` : ''}
+  ${d.giftFrom || d.giftAt ? `<p class="meta">🎁 Geschenk${d.giftFrom ? ' von ' + esc(d.giftFrom) : ''}${d.giftAt ? ', ' + fdate(d.giftAt) : ''}${d.id && find(d.id) ? ' · <button type="button" class="lnk" data-a="gifted">ändern</button>' : ''}</p>` : ''}
   <label class="chk"><input type="checkbox" id="f_en"${d.lang === 'en' ? ' checked' : ''}> Englische Ausgabe</label>
   <label class="chk"><input type="checkbox" id="f_pin"${d.pinned ? ' checked' : ''}> Fest in diesem Monat (beim Umplanen nicht verschieben)</label>
   <span class="lbl">Bewertung</span><div class="stars" id="f_r">${[1, 2, 3, 4, 5].map(i => `<button type="button" aria-label="${i} von 5 Sternen">★</button>`).join('')}</div>
@@ -570,7 +570,9 @@ export function outCsv(sel) {
       'Vorhanden',
       'Bewertung',
       'Fertig am',
-      'Notiz'
+      'Notiz',
+      'Geschenk von',
+      'Geschenkt am'
     ]
   ];
   const row = (area, list, b) =>
@@ -589,7 +591,9 @@ export function outCsv(sel) {
       b.owned ? 'ja' : '',
       b.rating || '',
       b.done ? b.done.split('-').reverse().join('.') : '',
-      b.note
+      b.note,
+      b.giftFrom || '',
+      b.giftAt ? b.giftAt.split('-').reverse().join('.') : ''
     ]);
   if (o.w === 'plan' || o.w === 'all') outBooks().forEach(b => row('Plan', '', b));
   if (o.w === 'wish' || o.w === 'all') wishList().forEach(b => row('Merkliste', '', b));
@@ -670,6 +674,8 @@ export async function importCsv(txt) {
     r: col('bewertung'),
     d: col('fertig'),
     no: col('notiz'),
+    gf: col('geschenk von'),
+    ga: col('geschenkt am'),
     ar: col('bereich'),
     li: col('liste')
   };
@@ -738,6 +744,15 @@ export async function importCsv(txt) {
           ? g(c.d)
           : '';
     }
+    if (c.gf >= 0) it.giftFrom = g(c.gf);
+    if (c.ga >= 0) {
+      const gm = g(c.ga).match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+      it.giftAt = gm
+        ? `${gm[3]}-${gm[2].padStart(2, '0')}-${gm[1].padStart(2, '0')}`
+        : /^\d{4}-\d\d-\d\d$/.test(g(c.ga))
+          ? g(c.ga)
+          : '';
+    }
     items.push(it);
   }
   if (!items.length) {
@@ -802,7 +817,20 @@ export async function importCsv(txt) {
         delete it.year;
         delete it.month;
       } else if (isWish(b) && it.year && it.year !== WY) b.pinned = false;
-      for (const k of ['year', 'month', 'author', 'narrator', 'series', 'note', 'status', 'owned', 'rating', 'done'])
+      for (const k of [
+        'year',
+        'month',
+        'author',
+        'narrator',
+        'series',
+        'note',
+        'status',
+        'owned',
+        'rating',
+        'done',
+        'giftFrom',
+        'giftAt'
+      ])
         if (it[k] !== undefined) b[k] = it[k];
       if (it.min !== undefined && Math.abs(it.min - b.min) > (it.minRough ? 6 : 1)) b.min = it.min;
       if (it.heard !== undefined && Math.abs(it.heard - b.heard) > (it.heardRough ? 6 : 1))
