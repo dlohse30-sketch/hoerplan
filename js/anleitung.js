@@ -135,6 +135,7 @@ export const GUIDE = [
     ],
     tip: [
       'Klappt die Erkennung nicht: in ⚙ → Import per Screenshot „Text einfügen“ nutzen, etwa mit Text aus Google Lens.',
+      'Cover: Beim Screenshot einer Detailseite schneidet die App das Cover aus (in der Vorschau „Ausschnitt anpassen“). Im Buch geht es auch nachträglich mit „Cover aus Screenshot“. Cover werden über Google Drive abgeglichen; in die Sicherung nur mit „Mit Covern“.',
       'Bücher bearbeiten: auf ein Buch tippen. Dort gibt es auch Reihe, Genre, Sprecher, Bewertung, Gedanken, Notiz und „Englische Ausgabe“.',
       'Spotify-Bücher: im Buch „Hörbuch+“, „Album“ oder „Gekauft“ wählen. Nur Hörbuch+ zählt ins monatliche Kontingent. Steht auf dem Screenshot „Album“, wählt der Import das schon vor.',
       'Viele Bücher auf einmal ändern: ⚙ → Plan ausgeben → als Tabelle, in Excel bearbeiten und mit „Tabelle laden“ zurückholen.'

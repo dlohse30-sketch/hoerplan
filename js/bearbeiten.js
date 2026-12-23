@@ -1,4 +1,6 @@
 /* Hörplan – bearbeiten */
+import {covDirtySet, covMerge, covOut} from './cover.js';
+import {covCut, covFromFile, covOf, covSet, covSliders} from './cover.js';
 import {fdate} from './grundlagen.js';
 import {giftedSheet} from './wunsch.js';
 import {speedLog} from './verlauf.js';
@@ -108,6 +110,8 @@ export function syncProg(src) {
   paint();
 }
 export function openSheet(id, preset) {
+  V.fcov = null;
+  V.fcovD = null;
   const b = id ? find(id) : null;
   draft = b ? {...b} : mk({year: view.y, month: view.m, src: S.defSrc, ...(preset || {})});
   ins = preset && preset.ref ? {ref: preset.ref, after: preset.after} : null;
@@ -115,6 +119,7 @@ export function openSheet(id, preset) {
     qn = Math.ceil(d.month / 3);
   $('#shc').innerHTML =
     `<div class="shxw"><button type="button" class="shx" id="f_close" aria-label="Fenster schließen">✕</button></div><h3>${b ? 'Buch bearbeiten' : ins ? (ins.after ? 'Neues Buch danach' : 'Neues Buch davor') : 'Neues Buch'}</h3>
+  <div class="fcov">${d.id && covOf(d.id) ? `<img src="${covOf(d.id)}" alt="Cover" class="cv cvl" data-covimg="f">` : '<span class="cv cvl cvn" aria-hidden="true" data-covimg="f">🎧</span>'}<span class="fcb"><span class="btn filebtn sm">Cover aus Screenshot<input type="file" id="f_covf" accept="image/*" aria-label="Screenshot mit Cover wählen"></span>${d.id && covOf(d.id) ? '<button type="button" class="btn sm" id="f_covdel">Cover entfernen</button>' : ''}<button type="button" class="lnk hide" data-covadj="f" id="f_covadj">Ausschnitt anpassen</button></span></div><span class="covs hide" data-covsl="f"></span>
   <label class="f" for="f_t">Titel</label><input type="text" id="f_t" value="${esc(d.title)}" autocomplete="off">
   <div class="g2"><div><label class="f" for="f_a">Autor·in</label><input type="text" id="f_a" value="${esc(d.author)}" autocomplete="off"></div><div><label class="f" for="f_n">Sprecher·in</label><input type="text" id="f_n" value="${esc(d.narrator)}" autocomplete="off"></div></div>
   <label class="f" for="f_s">Reihe</label><input type="text" id="f_s" value="${esc(d.series)}" placeholder="z. B. Sturmlicht-Chroniken 3" autocomplete="off">
@@ -191,6 +196,7 @@ export async function saveSheet() {
   } else d.owned = $('#f_o').checked;
   d.gift = !d.owned && $('#f_gift').checked;
   d.thought = $('#f_th').value.trim();
+  if (V.fcovD != null) covSet(d.id, V.fcovD);
   d.lang = $('#f_en').checked ? 'en' : '';
   d.pinned = $('#f_pin').checked;
   d.note = $('#f_x').value.trim();
@@ -301,7 +307,7 @@ export function setTab() {
 /* ＋: Auswahl, wie ein Buch oder der Hörstand dazukommt */
 
 /* ---------- Sicherung ---------- */
-export const exportText = () =>
+export const exportText = cov =>
   JSON.stringify(
     {
       app: 'hoerplan',
@@ -309,11 +315,13 @@ export const exportText = () =>
       exported: today(),
       speed: S.speed,
       set: {...paceOut(), ...extraOut(), col: S.col},
-      books: S.books
+      books: S.books,
+      ...(cov ? {covers: covOut()} : {})
     },
     null,
     1
   );
+const withCov = () => !!($('#dlcov') && $('#dlcov').checked);
 export function showText() {
   const t = $('#tx');
   t.value = exportText();
@@ -369,6 +377,10 @@ export async function importText(txt) {
       saveLocal();
     } catch (e) {}
     schedule && schedule();
+  }
+  if (d && d.covers && typeof d.covers === 'object') {
+    await covMerge(d.covers);
+    covDirtySet();
   }
   if (d && +d.speed >= 0.5 && +d.speed <= 4) {
     S.speed = +d.speed;
@@ -665,6 +677,12 @@ export function init() {
       $('#f_ow').classList.toggle('hide', draft.src === 'spo');
       return;
     }
+    if (e.target.id === 'f_covdel') {
+      V.fcovD = '';
+      $('[data-covimg="f"]').outerHTML = '<span class="cv cvl cvn" aria-hidden="true" data-covimg="f">🎧</span>';
+      e.target.remove();
+      return;
+    }
     const spt = e.target.closest('[data-spt]');
     if (spt) {
       draft.owned = spt.dataset.spt === 'own';
@@ -726,6 +744,21 @@ export function init() {
   $('#shc').addEventListener('change', e => {
     if (e.target.id === 'f_q') fillMonths(+e.target.value, 0);
     if (e.target.id === 'f_y') wishUI();
+    if (e.target.id === 'f_covf' && e.target.files[0]) {
+      const f = e.target.files[0];
+      e.target.value = '';
+      covFromFile(f).then(c => {
+        V.fcov = c;
+        V.fcovD = covCut(c.img, c.r);
+        $('[data-covimg="f"]').outerHTML = `<img src="${V.fcovD}" alt="Cover" class="cv cvl" data-covimg="f">`;
+        $('[data-covsl="f"]').innerHTML = covSliders(c, 'f');
+        $('#f_covadj').classList.remove('hide');
+        if (!c.auto) {
+          $('[data-covsl="f"]').classList.remove('hide');
+          toast('Cover nicht sicher erkannt – bitte Ausschnitt anpassen');
+        }
+      });
+    }
     if (e.target.id === 'f_o') $('#f_gw').classList.toggle('hide', e.target.checked);
   });
   $('#ov').addEventListener('click', e => {
@@ -902,7 +935,7 @@ export function init() {
   });
   $('#dl').addEventListener('click', async () => {
     try {
-      await LOCAL_DL.save({filename: `hoerplan-${today()}.json`, data: exportText()});
+      await LOCAL_DL.save({filename: `hoerplan-${today()}.json`, data: exportText(withCov())});
       toast('Sicherung gespeichert');
     } catch (e) {
       showText();
@@ -911,7 +944,7 @@ export function init() {
   });
   $('#cp').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(exportText());
+      await navigator.clipboard.writeText(exportText(withCov()));
       toast('Sicherung in die Zwischenablage kopiert');
     } catch (e) {
       showText();

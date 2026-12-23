@@ -1,7 +1,7 @@
 """Gemeinsame Hilfen für die Browser-Tests (pytest + Playwright).
 Startet einen lokalen Webserver für das Projekt, ersetzt Google (Anmeldung, Drive) durch eine Attrappe
 und stellt `app()` bereit: eine frische App-Seite mit leerem Speicher. Im Browser ist alles Nötige unter `hp` erreichbar."""
-import json, os, re, socket, subprocess, sys, time
+import json, os, re, socket, subprocess, sys, time, urllib.parse
 from pathlib import Path
 import pytest
 from playwright.sync_api import sync_playwright
@@ -14,15 +14,37 @@ GIS = ("window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken
 
 
 class DriveMock:
-    """Eine Datei im versteckten App-Ordner, wie Google Drive sie liefern würde."""
+    """Dateien im versteckten App-Ordner, wie Google Drive sie liefern würde (Plan und Cover getrennt)."""
+    NAMES = {'F1': 'hoerplan.json', 'F2': 'hoerplan-cover.json'}
+
     def __init__(self):
-        self.file = None
-        self.ver = 0
+        self.files = {}     # id → Inhalt
+        self.vers = {}      # id → Version
         self.fail = []      # Fehler für die nächsten Drive-Aufrufe, z. B. [500, 429, (403, 'rateLimitExceeded')]
         self.calls = 0
 
-    def data(self):
-        return json.loads(self.file) if self.file else None
+    # Kompatibilität: .file / .ver meinen die Plan-Datei
+    @property
+    def file(self):
+        return self.files.get('F1')
+
+    @file.setter
+    def file(self, v):
+        self.files['F1'] = v
+
+    @property
+    def ver(self):
+        return self.vers.get('F1', 0)
+
+    @ver.setter
+    def ver(self, v):
+        self.vers['F1'] = v
+
+    def data(self, fid='F1'):
+        return json.loads(self.files[fid]) if self.files.get(fid) else None
+
+    def _id(self, name):
+        return next(k for k, v in self.NAMES.items() if v == name)
 
     def handle(self, route, req):
         u, m = req.url, req.method
@@ -34,22 +56,33 @@ class DriveMock:
                 f = self.fail.pop(0)
                 st, body = f if isinstance(f, tuple) else (f, '{}')
                 return route.fulfill(status=st, content_type='application/json', body=body)
+        ok = lambda d: route.fulfill(status=200, content_type='application/json', body=json.dumps(d))
         if 'upload/drive/v3/files' in u:
             body = req.post_data or ''
-            self.file = body.split('\r\n\r\n')[2].rsplit('\r\n--', 1)[0] if m == 'POST' else body
-            self.ver += 1
-            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'id': 'F1', 'version': str(self.ver)}))
+            if m == 'POST':
+                meta = json.loads(body.split('\r\n\r\n')[1].split('\r\n--')[0])
+                fid = self._id(meta['name'])
+                self.files[fid] = body.split('\r\n\r\n')[2].rsplit('\r\n--', 1)[0]
+            else:
+                fid = re.search(r'/files/(F\d)', u).group(1)
+                self.files[fid] = body
+            self.vers[fid] = self.vers.get(fid, 0) + 1
+            return ok({'id': fid, 'version': str(self.vers[fid])})
         if 'drive/v3/files' in u:
-            if self.file is None:
-                if '/files/F1' in u:
+            mm = re.search(r'/files/(F\d)', u)
+            if mm:
+                fid = mm.group(1)
+                if self.files.get(fid) is None:
                     return route.fulfill(status=404, body='{}')
-                return route.fulfill(status=200, content_type='application/json', body='{"files":[]}')
-            if 'alt=media' in u:
-                return route.fulfill(status=200, content_type='application/json', body=self.file)
-            meta = {'id': 'F1', 'version': str(self.ver)}
-            if '/files/F1' in u:
-                return route.fulfill(status=200, content_type='application/json', body=json.dumps(meta))
-            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'files': [meta]}))
+                if 'alt=media' in u:
+                    return route.fulfill(status=200, content_type='application/json', body=self.files[fid])
+                return ok({'id': fid, 'version': str(self.vers.get(fid, 0))})
+            q = urllib.parse.unquote(u)
+            name = re.search(r"name='([^']+)'", q).group(1)
+            fid = self._id(name)
+            if self.files.get(fid) is None:
+                return ok({'files': []})
+            return ok({'files': [{'id': fid, 'version': str(self.vers.get(fid, 0))}]})
         return route.fulfill(status=200, body='')  # alle anderen fremden Adressen (z. B. Schriften): leer
 
 

@@ -12,6 +12,7 @@
   - **test_statistik.py** – Hörtempo-Verlauf, Wochentage, Highlights mit Bestenliste, Geschwindigkeitsverlauf.
   - **test_neues.py** – Fenster „Neu in dieser Version“ (nur nach Update, nur einmal, nur Neues) und „Was ist neu“.
   - **test_wunsch.py** – Wunschliste: markieren, Ansicht, Teilen (Bild, Text, Optionen, Reihenfolge), Geschenkt bekommen.
+  - **test_cover.py** – Cover: Erkennung (künstlicher Screenshot), Import mit Cover, im Buch setzen/entfernen, Drive-Abgleich (eigene Datei), Sicherung mit Häkchen.
   - **test_barrierefrei.py** – axe-core über alle Ansichten (braucht `npm install` in tests/), Fokus in Fenstern, Escape, Ansage beim Verschieben, Reiter per Pfeiltaste, Säulenwerte.
 
 Im Browser ist für Tests und Fehlersuche alles Nötige unter `hp` erreichbar (js/testzugang.js).

@@ -1,4 +1,5 @@
 /* Hörplan – import */
+import {covCut, covOf, covPick, covSet} from './cover.js';
 import {isOpenW} from './grundlagen.js';
 import {V} from './zustand.js';
 import {parseBooksText} from './text.js';
@@ -149,7 +150,15 @@ export function buildImport(items) {
           d.push('Quelle: ' + srcName(a));
         }
       }
-      rows.push({kind: d.length ? 'upd' : 'same', b, p, d, title: b.title});
+      if (it.cov && !covOf(b.id)) d.push('Cover');
+      rows.push({
+        kind: d.length ? 'upd' : 'same',
+        b,
+        p,
+        d,
+        title: b.title,
+        cov: it.cov && !covOf(b.id) ? it.cov : null
+      });
     } else {
       const n = {
         title,
@@ -179,7 +188,8 @@ export function buildImport(items) {
             .filter(Boolean)
             .join(' · ')
         ],
-        title
+        title,
+        cov: it.cov || null
       });
     }
   }
@@ -197,7 +207,7 @@ export function buildImport(items) {
     .map((r, i) =>
       r.kind === 'same'
         ? ''
-        : `<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind === 'new' ? ' n' : ''}">${r.kind === 'new' ? 'neu' : 'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span>${r.kind === 'new' ? `<label class="colchk"><input type="checkbox" data-col="${i}"> Sammelband – aufteilen</label>` : ''}</span></li>`
+        : `<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind === 'new' ? ' n' : ''}">${r.kind === 'new' ? 'neu' : 'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span>${r.kind === 'new' ? `<label class="colchk"><input type="checkbox" data-col="${i}"> Sammelband – aufteilen</label>` : ''}${r.cov ? covPick(i, r.cov) : ''}</span></li>`
     )
     .join('');
   const hasNew = rows.some(r => r.kind === 'new' && r.n.status !== 'done');
@@ -239,10 +249,19 @@ export function applyImport() {
           m = (k % 12) + 1,
           nb = mk({...r.n, year: y, month: m, order: endOrder(y, m)});
         S.books.push(nb);
+        r.bid = nb.id;
         if (col.has(i)) colIds.push(nb.id);
       }
     });
   }, '');
+  /* Cover speichern (ausgewählt und angehakt) */
+  V.imp.rows.forEach((r, i) => {
+    if (!on.has(i) || !r.cov) return;
+    const c = document.querySelector(`#sh2 [data-cov="${i}"]`);
+    if (!c || !c.checked) return;
+    const id = r.kind === 'new' ? r.bid : r.b && r.b.id;
+    if (id) covSet(id, covCut(r.cov.img, r.cov.r));
+  });
   closeSheet2();
   toast(n ? `${n} ${n === 1 ? 'Änderung' : 'Änderungen'} übernommen` : 'Nichts übernommen', !!n);
   if (colIds.length) {

@@ -1,5 +1,6 @@
 /* Hörplan – wunsch: Wunschliste (🎁) aus allen noch nicht vorhandenen Büchern, Teilen als Bild und Text,
    „Geschenkt bekommen“. Die Reihenfolge fürs Teilen (giftOrd) gilt nur hier, Plan und Merkliste bleiben unberührt. */
+import {covOf} from './cover.js';
 import {openSheet} from './bearbeiten.js';
 import {V} from './zustand.js';
 import {$, MN, S, esc, fdate, find, isWish, kOf, persist, today} from './grundlagen.js';
@@ -88,23 +89,33 @@ export function wrap(x, t, w, max) {
 const F = 'Manrope, system-ui, sans-serif',
   W = 1080,
   HMAX = 1920 /* Hochformat wie ein Handy-Bildschirm */,
-  TXW = W - 240;
+  TXW = W - 240,
+  CV = 112; /* Cover im Bild */
 /* Zeilen eines Eintrags: Titel (fett, bis 3 Zeilen), Autor·in, Details (bis 2 Zeilen) */
-export function giftRows(x, b, o) {
+export function giftRows(x, b, o, cv) {
+  const tw = cv ? TXW - CV - 24 : TXW;
   x.font = `800 38px ${F}`;
-  const t = wrap(x, b.title, TXW, 3);
+  const t = wrap(x, b.title, tw, 3);
   x.font = `600 30px ${F}`;
-  const a = b.author ? wrap(x, b.author, TXW, 1) : [];
+  const a = b.author ? wrap(x, b.author, tw, 1) : [];
   x.font = `600 28px ${F}`;
-  const d = wrap(x, giftDetails(b, o).join(' · '), TXW, 2);
-  return {t, a, d, h: 34 + t.length * 46 + a.length * 38 + d.length * 36 + 22};
+  const d = wrap(x, giftDetails(b, o).join(' · '), tw, 2);
+  return {t, a, d, cv, h: Math.max(cv ? CV + 36 : 0, 34 + t.length * 46 + a.length * 38 + d.length * 36 + 22)};
 }
+const loadImg = src =>
+  new Promise(ok => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => ok(null);
+    im.src = src;
+  });
 export async function giftImages(L, o) {
   try {
     await document.fonts.ready;
   } catch (e) {}
   const m = document.createElement('canvas').getContext('2d'),
-    R = L.map(b => giftRows(m, b, o)),
+    I = await Promise.all(L.map(b => (covOf(b.id) ? loadImg(covOf(b.id)) : null))),
+    R = L.map((b, i) => giftRows(m, b, o, I[i])),
     foot = o.ed ? 190 : 120,
     pages = [];
   /* Seiten nach Platz füllen */
@@ -174,22 +185,31 @@ export function giftPage(B, p, np, o, n, foot) {
     x.fillStyle = '#ff6a4d';
     x.font = `800 34px ${F}`;
     x.fillText(String(i + 1), 88, ly);
+    const tx = r.cv ? 150 + CV + 24 : 150;
+    if (r.cv) {
+      x.save();
+      x.beginPath();
+      x.roundRect(150, y + 18, CV, CV, 12);
+      x.clip();
+      x.drawImage(r.cv, 150, y + 18, CV, CV);
+      x.restore();
+    }
     x.fillStyle = '#fff';
     x.font = `800 38px ${F}`;
     for (const l of r.t) {
-      x.fillText(l, 150, ly);
+      x.fillText(l, tx, ly);
       ly += 46;
     }
     x.fillStyle = 'rgba(255,255,255,.9)';
     x.font = `600 30px ${F}`;
     for (const l of r.a) {
-      x.fillText(l, 150, ly - 4);
+      x.fillText(l, tx, ly - 4);
       ly += 38;
     }
     x.fillStyle = 'rgba(255,255,255,.7)';
     x.font = `600 28px ${F}`;
     for (const l of r.d) {
-      x.fillText(l, 150, ly - 4);
+      x.fillText(l, tx, ly - 4);
       ly += 36;
     }
     y += r.h + 14;

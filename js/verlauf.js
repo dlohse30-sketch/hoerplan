@@ -1,4 +1,5 @@
 /* Hörplan – verlauf: Hörtempo über 12 Monate, Wochentage und Highlights (Bücher ab 4 Sternen) */
+import {covImg, covOf} from './cover.js';
 import {$, MN, S, dayNum, esc, fdate, hm, hrs, today} from './grundlagen.js';
 import {renderStats} from './ansichten.js';
 import {openSheet} from './bearbeiten.js';
@@ -142,7 +143,7 @@ export function hlHTML() {
   <p class="meta">${L.length} ${L.length === 1 ? 'Buch' : 'Bücher'} mit 4 oder 5 Sternen${hlYear ? ' in ' + hlYear : ''}.</p>
   <div class="hl">${L.map(
     b =>
-      `<button class="hli" data-bid2="${esc(b.id)}"><span class="hls" aria-label="${b.rating} von 5 Sternen">${'★'.repeat(b.rating)}</span><b>${esc(b.title)}</b><small>${esc([b.author, b.done ? fdate(b.done) : ''].filter(Boolean).join(' · '))}</small>${b.thought ? `<q>${esc(b.thought)}</q>` : ''}</button>`
+      `<button class="hli${covOf(b.id) ? ' hlc' : ''}" data-bid2="${esc(b.id)}">${covImg(b.id, 'cvh')}<span class="hls" aria-label="${b.rating} von 5 Sternen">${'★'.repeat(b.rating)}</span><b>${esc(b.title)}</b><small>${esc([b.author, b.done ? fdate(b.done) : ''].filter(Boolean).join(' · '))}</small>${b.thought ? `<q>${esc(b.thought)}</q>` : ''}</button>`
   ).join('')}</div>
   ${hlYear ? `<div class="acts"><button class="btn" data-hlcard="${hlYear}">Bestenliste ${hlYear} als Bild</button></div>` : ys.length ? `<p class="meta">Für die Bestenliste als Bild ein Jahr wählen.</p>` : ''}
   <p class="meta">Gedanken oder eine Lieblingsstelle trägst du im Buch unter „Gedanken / Lieblingsstelle“ ein.</p>`;

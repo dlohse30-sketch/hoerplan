@@ -1,6 +1,7 @@
 /* Hörplan – drive: Abgleich über Google Drive (versteckter App-Ordner).
    Die Daten liegen als eine Datei „hoerplan.json“ im App-Ordner des eigenen Drive.
    Jedes Gerät liest die Datei, führt sie mit seinen eigenen Änderungen zusammen und schreibt sie zurück. */
+import {covClean, covCount, covDirty, covMerge, covOut} from './cover.js';
 import {V} from './zustand.js';
 import {loadScript} from './ocr.js';
 import {$, DEMO, S, esc, extraOut, loadExtra, loadPace, mk, paceOut, pending, pf, undoStack} from './grundlagen.js';
@@ -10,7 +11,8 @@ import {render, renderSet} from './ansichten.js';
 import {qMerge} from './aufgaben.js';
 export const GCID = '535487701591-t4bm2dkoacmr5o3a8kpo2ur1td3tcq6c.apps.googleusercontent.com';
 export const DSCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-export const DFILE = 'hoerplan.json';
+export const DFILE = 'hoerplan.json',
+  CFILE = 'hoerplan-cover.json'; /* Cover: eigene Datei, damit der Abgleich des Plans klein und schnell bleibt */
 export const dget = k => {
   try {
     return localStorage.getItem(k);
@@ -89,8 +91,8 @@ export async function dfetch(url, opt = {}) {
   }
   return r;
 }
-export async function dFind() {
-  const q = encodeURIComponent(`name='${DFILE}' and trashed=false`);
+export async function dFind(name = DFILE) {
+  const q = encodeURIComponent(`name='${name}' and trashed=false`);
   const r = await dfetch(
     `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,version,modifiedTime)&orderBy=modifiedTime desc`
   );
@@ -114,9 +116,9 @@ export async function dRead(id) {
     throw {code: 'bad'};
   return d;
 }
-export async function dCreate(body) {
+export async function dCreate(body, name = DFILE) {
   const b = 'hp' + Math.random().toString(36).slice(2);
-  const data = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name: DFILE, parents: ['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
+  const data = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name, parents: ['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
   const r = await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,version', {
     method: 'POST',
     headers: {'Content-Type': 'multipart/related; boundary=' + b},
@@ -131,6 +133,44 @@ export async function dWrite(id, body) {
     body
   });
   return r.json();
+}
+
+/* ---------- Cover abgleichen (eigene Datei) ---------- */
+export async function covSync() {
+  let id = dget('hpCovId'),
+    ver = dget('hpCovVer') || '',
+    meta = null,
+    changed = false;
+  if (id)
+    try {
+      meta = await dMeta(id);
+    } catch (e) {
+      if (e.code !== 'missing') throw e;
+      id = null;
+    }
+  if (!meta) {
+    meta = await dFind(CFILE);
+    if (meta) id = meta.id;
+  }
+  if (meta && String(meta.version) !== ver) {
+    const r = await dfetch(`https://www.googleapis.com/drive/v3/files/${meta.id}?alt=media`);
+    let d = null;
+    try {
+      d = JSON.parse(await r.text());
+    } catch (e) {}
+    if (d && d.c && typeof d.c === 'object') changed = await covMerge(d.c);
+    ver = String(meta.version);
+  }
+  if (covDirty || (!meta && covCount())) {
+    const body = JSON.stringify({app: 'hoerplan-cover', v: 1, c: covOut()}),
+      r = id ? await dWrite(id, body) : await dCreate(body, CFILE);
+    id = r.id;
+    ver = String(r.version);
+    covClean();
+  }
+  if (id) dset('hpCovId', id);
+  dset('hpCovVer', ver);
+  if (changed) render();
 }
 
 /* ---------- Zusammenführen ---------- */
@@ -295,6 +335,11 @@ export async function driveSync(interactive) {
     }
     DRV.last = Date.now();
     dset('hpDriveLast', String(DRV.last));
+    try {
+      await covSync();
+    } catch (e) {
+      if (e && e.code === 'auth') throw e;
+    }
     DRV.st = 'ok';
     DRV.msg = '';
     DRV.fails = 0;

@@ -24,5 +24,7 @@ export const V = {
   rpX: null,
   gsh: false,
   gid: null,
-  wmode: 'list'
+  wmode: 'list',
+  fcov: null,
+  fcovD: null
 };

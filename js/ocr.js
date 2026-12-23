@@ -1,4 +1,5 @@
 /* Hörplan – ocr: Texterkennung auf dem Gerät (Tesseract) für Import und Hörstand */
+import {covFromFile} from './cover.js';
 import {isOpenW} from './grundlagen.js';
 import {parseBooksText, parseStandText} from './text.js';
 import {S, isOpen} from './grundlagen.js';
@@ -46,11 +47,15 @@ export async function ocrImage(file, onStep) {
 
 /* ---------- Texterkennung auf dem Gerät: Bücher (Import) und Hörstand (Player) ---------- */
 export const OCR_MAX = 8;
+export let ocrParts = []; /* Text je Bild (für Cover von Detailseiten) */
 export async function ocrFiles(files, signal) {
   let text = '';
+  ocrParts = [];
   for (const f of files) {
     if (signal && signal.aborted) throw {code: 'cancelled'};
-    text += '\n' + (await ocrImage(f));
+    const t = await ocrImage(f);
+    ocrParts.push({f, t});
+    text += '\n' + t;
   }
   if (signal && signal.aborted) throw {code: 'cancelled'};
   window.lastOcrText = text;
@@ -61,5 +66,18 @@ export const ocrPlan = stand =>
   S.books
     .filter(b => (!stand || isOpenW(b)) && !b.cid)
     .concat(typeof colPseudo === 'function' ? colPseudo(!!stand) : []);
-export const ocrBooks = async (files, signal) => parseBooksText(await ocrFiles(files, signal), ocrPlan(false));
+export async function ocrBooks(files, signal) {
+  const items = parseBooksText(await ocrFiles(files, signal), ocrPlan(false));
+  /* Detailseite = ein Bild mit genau einem Buch samt Länge: Cover dazu ausschneiden */
+  for (const {f, t} of ocrParts) {
+    const one = parseBooksText(t, ocrPlan(false));
+    if (one.length !== 1 || !one[0].lengthMin) continue;
+    const it = items.find(x => x.title === one[0].title);
+    if (!it || it.cov) continue;
+    try {
+      it.cov = await covFromFile(f);
+    } catch (e) {}
+  }
+  return items;
+}
 export const ocrStand = async file => parseStandText(await ocrFiles([file]), ocrPlan(true));

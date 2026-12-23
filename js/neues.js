@@ -6,6 +6,24 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-15',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Cover: Beim Import einer Detailseite schneidet die App das Cover aus – du siehst es in der Vorschau und kannst den Ausschnitt anpassen.',
+        go: {tab: 'plan', el: '#impb'}
+      },
+      {
+        t: 'Cover erscheinen in Merkliste, Wunschliste (auch im Bild für WhatsApp) und bei den Highlights. Im Buch: „Cover aus Screenshot“ zum Nachholen.',
+        go: {tab: 'wish', wm: 'gift'}
+      },
+      {
+        t: 'Cover werden über Google Drive auf allen Geräten abgeglichen. In die Sicherung kommen sie nur mit dem Häkchen „Mit Covern“.',
+        go: {tab: 'set', open: 'Sicherung'}
+      }
+    ]
+  },
+  {
     v: '2026-12-23-14',
     d: '2026-12-23',
     p: [

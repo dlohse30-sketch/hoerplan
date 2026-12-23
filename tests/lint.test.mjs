@@ -42,6 +42,7 @@ const BROWSER = new Set([
   'clearInterval',
   'requestAnimationFrame',
   'localStorage',
+  'indexedDB',
   'sessionStorage',
   'navigator',
   'location',

@@ -29,5 +29,5 @@ def test_neu_nach_update(app):
     pg.ev("hp.showTab('set');document.querySelector('#setguide').open=true;document.querySelector('#newsb').click()"); pg.wait_for_timeout(200)
     t = pg.ev("document.querySelector('#sh2').innerText")
     assert 'Was ist neu' in t and 'Merkliste' in t
-    pg.ev("[...document.querySelectorAll('#sh2 [data-ngo]')].find(b=>b.closest('li').textContent.includes('Highlights')).click()"); pg.wait_for_timeout(300)
+    pg.ev("[...document.querySelectorAll('#sh2 [data-ngo]')].find(b=>b.closest('li').textContent.includes('Hörtempo')).click()"); pg.wait_for_timeout(300)
     assert pg.ev('hp.tab') == 'stats' and pg.ev("!!document.querySelector('.hl, [data-ssub=hl].on')")
