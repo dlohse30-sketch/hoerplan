@@ -6,6 +6,16 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-17',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Import: Neue Bücher lassen sich jetzt direkt „auf die Merkliste“ legen (Auswahl unter „Neue Bücher einplanen“). Begonnene oder gehörte Bücher kommen trotzdem in den Plan.',
+        go: {tab: 'plan', el: '#impb'}
+      }
+    ]
+  },
+  {
     v: '2026-12-23-16',
     d: '2026-12-23',
     p: [

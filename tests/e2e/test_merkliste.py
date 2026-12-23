@@ -158,3 +158,13 @@ def test_monatsaufgabe_ignoriert_merkliste(app):
     add_books(pg, [{'id': 'w9', 'title': 'Neu dazu', 'min': 300, **ym(pg, 4)}])
     pg.ev("hp.change(()=>{hp.toWish(hp.find('w9'))},'');hp.change(()=>hp.fromWish(hp.find('w9'),hp.curK()),'')")
     assert 'w9' not in [x['id'] for x in pg.ev(f'hp.qPlanBooks(hp.S.qst[{k}],{k})')]
+
+
+def test_import_auf_die_merkliste(app):
+    pg = app(); pg.ev('hp.S.gam=false')
+    pg.ev("hp.buildImport([{title:'Neu für später',author:'X',lengthMin:300},{title:'Schon begonnen',lengthMin:300,remainingMin:100}])"); pg.wait_for_timeout(150)
+    pg.select_option('#impwhere', 'wish'); pg.wait_for_timeout(50)
+    assert not pg.ev("document.querySelector('#impwn').classList.contains('hide')")
+    pg.click('#impgo'); pg.wait_for_timeout(200)
+    assert pg.ev("hp.isWish(hp.S.books.find(b=>b.title==='Neu für später'))")
+    assert not pg.ev("hp.isWish(hp.S.books.find(b=>b.title==='Schon begonnen'))")

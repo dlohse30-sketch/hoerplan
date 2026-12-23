@@ -184,6 +184,7 @@ export const GUIDE = [
     ],
     tip: [
       'Merkliste-Bücher zählen nicht im Plan, in der Statistik, bei Guthaben und Kontingent und nicht bei den Erfolgen. In den Reihen zählen sie mit.',
+      'Beim Import: unter „Neue Bücher einplanen“ „🔖 auf die Merkliste“ wählen.',
       'Viele Bücher auf einmal: unten in der Merkliste „Bücher aus dem Plan hierher verschieben“ – etwa alles ab einem bestimmten Monat.',
       'Beim Umplanen füllt „Lücken aus der Merkliste füllen“ freie Zeit ab 3 Stunden mit dem obersten passenden Buch.'
     ]

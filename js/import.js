@@ -1,4 +1,5 @@
 /* Hörplan – import */
+import {toWish} from './merkliste.js';
 import {covCut, covOf, covPick, covSet} from './cover.js';
 import {isOpenW} from './grundlagen.js';
 import {V} from './zustand.js';
@@ -213,9 +214,15 @@ export function buildImport(items) {
   const hasNew = rows.some(r => r.kind === 'new' && r.n.status !== 'done');
   openSheet2(`<h3>Vorschau</h3><p class="meta">${rows.length} Bücher erkannt${same ? `, ${same} davon schon aktuell` : ''}. Prüfe die Liste und übernimm, was stimmt.</p>
   ${act.length ? `<ul class="chg">${li}</ul>` : '<p>Alles ist schon auf dem neuesten Stand.</p>'}
-  ${hasNew ? `<label class="f" for="impwhere">Neue Bücher einplanen</label><select id="impwhere" class="sel"><option value="end">am Ende des Plans</option><option value="cur">im aktuellen Monat</option></select>` : ''}
+  ${hasNew ? `<label class="f" for="impwhere">Neue Bücher einplanen</label><select id="impwhere" class="sel"><option value="end">am Ende des Plans</option><option value="cur">im aktuellen Monat</option><option value="wish">🔖 auf die Merkliste</option></select><p class="meta hide" id="impwn">Begonnene und gehörte Bücher kommen trotzdem in den Plan.</p>` : ''}
   <div class="acts">${act.length ? '<button class="btn pri" id="impgo">Übernehmen</button>' : ''}<button class="btn" data-close>${act.length ? 'Abbrechen' : 'Schließen'}</button></div>`);
   if (act.length) $('#impgo').onclick = applyImport;
+  if ($('#impwhere'))
+    $('#impwhere').onchange = e =>
+      $('#impwn').classList.toggle(
+        'hide',
+        e.target.value !== 'wish' || !rows.some(r => r.kind === 'new' && (r.n.status !== 'open' || r.n.heard))
+      );
 }
 export function applyImport() {
   if (!V.imp) return;
@@ -250,6 +257,8 @@ export function applyImport() {
           nb = mk({...r.n, year: y, month: m, order: endOrder(y, m)});
         S.books.push(nb);
         r.bid = nb.id;
+        /* Merkliste nur für noch nicht begonnene Bücher */
+        if (where === 'wish' && nb.status === 'open' && !nb.heard) toWish(nb);
         if (col.has(i)) colIds.push(nb.id);
       }
     });
