@@ -203,6 +203,9 @@ export const GUIDE = [
       '„Einplanen …“ holt ein Buch in einen Monat; im Buch selbst gibt es „Auf die Merkliste“.'
     ],
     tip: [
+      'Suchen: Das Feld über der Liste findet Titel, Autor, Sprecher, Reihe und Genre – unter 🔖 in Merkliste, Wünschen und Bekommen (dort auch, von wem). Der Suchbegriff bleibt beim Wechseln stehen.',
+      'Filter der Merkliste: Alle, 🎁 Wunsch, Gekauft, Noch nicht gekauft. Beim Suchen oder Filtern zeigt die Nummer weiter den echten Platz; Verschieben geht dann nicht.',
+      'Findet die Suche im Plan nur etwas auf der Merkliste, steht oben „… Treffer auf der Merkliste ›“ – antippen springt dorthin.',
       'Merkliste-Bücher zählen nicht im Plan, in der Statistik, bei Guthaben und Kontingent und nicht bei den Erfolgen. In den Reihen zählen sie mit.',
       'Beim Import: unter „Neue Bücher einplanen“ „🔖 auf die Merkliste“ wählen.',
       'Viele Bücher auf einmal: unten in der Merkliste „Bücher aus dem Plan hierher verschieben“ – etwa alles ab einem bestimmten Monat.',

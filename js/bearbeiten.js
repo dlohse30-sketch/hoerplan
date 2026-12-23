@@ -1030,6 +1030,16 @@ export function init() {
       renderList();
       return;
     }
+    if (e.target.closest('#qwish')) {
+      V.wq = V.query;
+      V.wmode = 'list';
+      V.wf = 'all';
+      V.tab = 'wish';
+      setTab();
+      render();
+      window.scrollTo({top: document.querySelector('nav.tabs').offsetTop});
+      return;
+    }
     const q = e.target.closest('[data-q]');
     if (q) {
       S.col[q.dataset.q] = !S.col[q.dataset.q];

@@ -2,7 +2,7 @@
 import {covOf} from './cover.js';
 import {hlHTML, tempoHTML, wdHTML} from './verlauf.js';
 import {renderWish} from './merkliste.js';
-import {expFrac, isWish, simple} from './grundlagen.js';
+import {expFrac, isWish, qHit, simple, wishList} from './grundlagen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -164,10 +164,7 @@ export function match(b) {
         : V.filter === 'aud' || V.filter === 'spo'
           ? b.src === V.filter
           : b.status === V.filter);
-  return (
-    f &&
-    (!q || [b.title, b.author, b.narrator, b.series, b.genre, b.note, b.giftFrom].join(' ').toLowerCase().includes(q))
-  );
+  return f && qHit(b, q);
 }
 export function rowHTML(b) {
   const st = b.status,
@@ -238,6 +235,12 @@ export function renderList() {
   }
   const filt = V.filter !== 'all' || !!V.query.trim();
   let h = '';
+  {
+    const q = V.query.trim().toLowerCase(),
+      nw = q ? wishList().filter(b => qHit(b, q)).length : 0;
+    if (nw)
+      h += `<button class="add qwish" id="qwish">${nw} ${nw === 1 ? 'Treffer' : 'Treffer'} auf der Merkliste ›</button>`;
+  }
   const from = filt || V.showPast || first >= cur ? first : cur;
   if (!filt && first < cur)
     h += `<button class="add" id="past">${V.showPast ? 'Vergangene Monate ausblenden' : `Vergangene Monate anzeigen (${MS[first % 12]} ${Math.floor(first / 12)} – ${MS[(cur - 1) % 12]} ${Math.floor((cur - 1) / 12)})`}</button>`;

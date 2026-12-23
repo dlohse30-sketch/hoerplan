@@ -441,3 +441,7 @@ body.simple:not(.advon) .setd.adv{display:none}
 .gord .ghd{display:block;padding:12px 0 4px;border:0;font-size:14px}
 .gord li.gdup{background:light-dark(#fff3ef,#3a2220)}
 .gord .gw{display:block;color:var(--accink);font-size:13px;margin-top:2px}
+.wtools{margin:12px 0 4px}.wtools input{width:100%}
+#wfi{margin:8px 0}
+.wcnt{margin:6px 0}
+.qwish{border-style:solid;color:var(--accink);font-weight:700}

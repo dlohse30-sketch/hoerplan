@@ -6,6 +6,17 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-33',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Suche unter 🔖: ein Feld für Merkliste, Wünsche und Bekommen. Dazu Filter für die Merkliste: 🎁 Wunsch, Gekauft, Noch nicht gekauft.',
+        go: {tab: 'wish', wm: 'list'}
+      },
+      {t: 'Findet die Suche im Plan etwas auf der Merkliste, zeigt sie „Treffer auf der Merkliste ›“.'}
+    ]
+  },
+  {
     v: '2026-12-23-32',
     d: '2026-12-23',
     p: [

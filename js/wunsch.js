@@ -6,7 +6,7 @@ import {ask} from './fenster.js';
 import {covOf} from './cover.js';
 import {openSheet} from './bearbeiten.js';
 import {V} from './zustand.js';
-import {$, MN, S, esc, fdate, find, isWish, kOf, persist, store, today} from './grundlagen.js';
+import {$, MN, S, esc, fdate, find, isWish, kOf, persist, qHit, store, today} from './grundlagen.js';
 import {change} from './speichern.js';
 import {closeSheet2, openSheet2, sheetOnly, toast} from './fenster.js';
 import {LOCAL_DL} from './geraet.js';
@@ -455,14 +455,16 @@ const gotState = b =>
       : b.heard > 0 || b.status === 'run' || b.status === 'pause'
         ? 'läuft'
         : 'noch nicht begonnen';
-export function gotHTML() {
+export function gotHTML(q = '') {
   const ys = gotYears(),
     y = ys.includes(V.gotY) ? V.gotY : 0,
-    G = gotGroups(y),
+    G = gotGroups(y)
+      .map(g => ({...g, all: g.L, L: g.L.filter(b => qHit(b, q) || g.n.toLowerCase().includes(q))}))
+      .filter(g => g.L.length),
     n = G.reduce((s, g) => s + g.L.length, 0);
   if (!S.books.some(isGot))
     return `<p class="meta">Noch keine Geschenke. Hast du einen Wunsch bekommen, tippe im Buch auf „🎁 Geschenkt bekommen“ und trag ein, von wem.</p>`;
-  return `<p class="meta">${n} ${n === 1 ? 'Buch' : 'Bücher'} geschenkt bekommen${y ? ' ' + y : ''}.</p>
+  return `<p class="meta">${n} ${n === 1 ? 'Buch' : 'Bücher'} geschenkt bekommen${y ? ' ' + y : ''}${q ? ` – passend zur Suche · <button type="button" class="lnk" data-wqclr>Suche leeren</button>` : ''}.</p>
   ${ys.length ? `<div class="chips">${[0, ...ys].map(v => `<button class="chip" data-gy="${v}" aria-pressed="${v === y}">${v || 'Alle Jahre'}</button>`).join('')}</div>` : ''}
   ${G.map(
     g => `<div class="gotg"><div class="gotn"><span><b>${esc(g.n)}</b><small class="meta"> · ${g.L.length} ${g.L.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(g.L.reduce((s, b) => s + (b.min || 0), 0) / 60)} Std.${g.n !== GOT_NONE && g.L.some(b => !b.thankAt) ? ` · ${g.L.filter(b => !b.thankAt).length} noch ohne Danke` : ''}</small></span>${g.n === GOT_NONE ? '' : `<button type="button" class="btn sm" data-gthank="${esc(g.n)}">💝 Danke</button>`}</div>

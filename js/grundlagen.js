@@ -278,6 +278,9 @@ export function expFrac(k, day, dim) {
   }
   return day / dim;
 }
+/* Suche: Titel, Autor, Sprecher, Reihe, Genre, Notiz, Geschenk von */
+export const qHit = (b, q) =>
+  !q || [b.title, b.author, b.narrator, b.series, b.genre, b.note, b.giftFrom].join(' ').toLowerCase().includes(q);
 /* Einfacher Modus: gewählt oder (ohne Wahl) eine ganz neue, leere App */
 export const simple = () => S.ui === 'simple' || (!S.ui && !S.onb && !S.books.length);
 export const serState = k => (S.serSt[k] && S.serSt[k].st) || '';

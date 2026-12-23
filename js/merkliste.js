@@ -2,7 +2,7 @@
    Sie liegen im Platzhalter-Monat WK, sind fest (pinned) und zählen nirgends als geplant. */
 import {glLists, gotHTML, isGot, thankShare} from './wunsch.js';
 import {giftOrdered, glDup, glNone} from './wunsch.js';
-import {fdate} from './grundlagen.js';
+import {fdate, qHit} from './grundlagen.js';
 import {covImg} from './cover.js';
 import {giftDetails} from './wunsch.js';
 import {giftList, giftShare, giftWhere} from './wunsch.js';
@@ -80,10 +80,38 @@ export function wishSuggest(b) {
 }
 
 /* ---------- Ansicht ---------- */
-export function wishRow(b, i) {
+export function wishRow(b, i, nogrip) {
   const sc = SRC.find(x => x[0] === b.src),
     sub = [b.author, b.series].filter(Boolean).join(' · ');
-  return `<div class="row wrow" data-wid="${esc(b.id)}"><button class="grip" data-wgrip aria-label="Verschieben: ziehen oder Pfeiltaste hoch/runter">⋮⋮</button><span class="wn" aria-hidden="true">${i + 1}</span>${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>${esc(b.title || 'Ohne Titel')}</b><small>${esc(sub)}${sub ? ' · ' : ''}${b.min ? hm(b.min) + ' Std.' : 'Länge fehlt'}${sc ? ` · ${sc[1]}` : ''}${b.src === 'spo' && b.spoT === 'album' ? ' (Album)' : ''}</small></button><button class="btn sm" data-wplan>Einplanen …</button></div>`;
+  return `<div class="row wrow" data-wid="${esc(b.id)}">${nogrip ? '<span class="grip" aria-hidden="true"></span>' : '<button class="grip" data-wgrip aria-label="Verschieben: ziehen oder Pfeiltaste hoch/runter">⋮⋮</button>'}<span class="wn" aria-hidden="true">${i + 1}</span>${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>${esc(b.title || 'Ohne Titel')}</b><small>${esc(sub)}${sub ? ' · ' : ''}${b.min ? hm(b.min) + ' Std.' : 'Länge fehlt'}${sc ? ` · ${sc[1]}` : ''}${b.src === 'spo' && b.spoT === 'album' ? ' (Album)' : ''}</small></button><button class="btn sm" data-wplan>Einplanen …</button></div>`;
+}
+/* ---------- Suche (ein Feld für Merkliste, Wünsche und Bekommen) ---------- */
+export const WFI = [
+  ['all', 'Alle'],
+  ['gift', '🎁 Wunsch'],
+  ['own', 'Gekauft'],
+  ['nown', 'Noch nicht gekauft']
+];
+const wfOk = b => {
+  const f = V.wf || 'all';
+  return f === 'all' || (f === 'gift' ? b.gift && !b.owned : f === 'own' ? b.owned : !b.owned);
+};
+const wqBox = () =>
+  `<div class="tools wtools"><input type="search" id="wq" placeholder="Titel, Autor, Sprecher, Reihe suchen" aria-label="Suchen" autocomplete="off" value="${esc(V.wq || '')}"></div>`;
+const wCount = (n, all) =>
+  `<p class="meta wcnt">${n} von ${all} ${all === 1 ? 'Buch' : 'Büchern'}${V.wq && V.wq.trim() ? ' · <button type="button" class="lnk" data-wqclr>Suche leeren</button>' : ''}</p>`;
+export function wishRes() {
+  const q = (V.wq || '').trim().toLowerCase();
+  if (V.wmode === 'got') return gotHTML(q);
+  if (V.wmode === 'gift') {
+    const G = giftOrdered(),
+      F = G.filter(b => qHit(b, q));
+    return `${q ? wCount(F.length, G.length) : ''}${F.length ? `<div class="wl">${F.map(b => `<div class="row wrow" data-wid="${esc(b.id)}"><span class="wn" aria-hidden="true">${G.indexOf(b) + 1}</span>${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>🎁 ${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, ...giftDetails(b, {len: true}).filter(x => !/^(Audible|Spotify)$/.test(x)), giftWhere(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div>` : '<p class="meta">Keine Treffer.</p>'}`;
+  }
+  const L = wishList(),
+    filt = !!q || (V.wf || 'all') !== 'all',
+    F = L.filter(b => wfOk(b) && qHit(b, q));
+  return `${filt ? wCount(F.length, L.length) : ''}${F.length ? `<div class="wl" id="wlist">${F.map(b => wishRow(b, L.indexOf(b), filt)).join('')}</div>` : '<p class="meta">Keine Treffer.</p>'}`;
 }
 export function renderWish() {
   const el = $('#vwish');
@@ -97,7 +125,7 @@ export function renderWish() {
   const nGot = S.books.filter(isGot).length;
   const seg = `<div class="seg" id="wmode"><button type="button" class="chip" data-wm="list" aria-pressed="${V.wmode !== 'gift' && V.wmode !== 'got'}">Merkliste</button><button type="button" class="chip" data-wm="gift" aria-pressed="${V.wmode === 'gift'}">🎁 Wünsche (${G.length})</button><button type="button" class="chip" data-wm="got" aria-pressed="${V.wmode === 'got'}">💝 Bekommen${nGot ? ` (${nGot})` : ''}</button></div>`;
   if (V.wmode === 'got') {
-    el.innerHTML = `<h2>Bekommen</h2>${seg}${gotHTML()}`;
+    el.innerHTML = `<h2>Bekommen</h2>${seg}${S.books.some(isGot) ? wqBox() : ''}<div id="wres">${wishRes()}</div>`;
     return;
   }
   if (V.wmode === 'gift') {
@@ -117,7 +145,7 @@ export function renderWish() {
         ''
       )}</ul>${glLists().length && glNone().length ? `<p class="meta">${glNone().length} ${glNone().length === 1 ? 'Wunsch steht' : 'Wünsche stehen'} noch auf keiner Liste.</p>` : ''}
     <div class="acts"><button type="button" class="btn sm" data-glopen="__new">＋ Neue Liste</button></div></details>
-    <div class="wl">${G.map((b, i) => `<div class="row wrow" data-wid="${esc(b.id)}"><span class="wn" aria-hidden="true">${i + 1}</span>${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>🎁 ${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, ...giftDetails(b, {len: true}).filter(x => !/^(Audible|Spotify)$/.test(x)), giftWhere(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div>`
+    ${wqBox()}<div id="wres">${wishRes()}</div>`
         : ''
     }`;
     return;
@@ -125,7 +153,7 @@ export function renderWish() {
   el.innerHTML = `<h2>Merkliste</h2>${seg}
   <p class="meta">${L.length ? `${L.length} ${L.length === 1 ? 'Buch' : 'Bücher'} · ${hrs(tot)} · bei deinem Tempo etwa ${mo < 1 ? 'ein Monat oder weniger' : mo.toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' Monate'}` : 'Bücher, die du irgendwann hören möchtest – ohne festen Monat. Sie zählen nicht im Plan, in der Statistik und bei den Erfolgen.'}</p>
   <div class="acts"><button class="btn pri" id="wadd">＋ Buch auf die Merkliste</button></div>
-  ${L.length ? `<div class="wl" id="wlist">${L.map(wishRow).join('')}</div><p class="meta">Oben steht, was du am liebsten als Nächstes hören möchtest. „Lücken füllen“ beim Umplanen nimmt Bücher von oben.</p>` : ''}
+  ${L.length ? `${wqBox()}<div class="chips" id="wfi">${WFI.map(([k, t]) => `<button class="chip" data-wf="${k}" aria-pressed="${k === (V.wf || 'all')}">${t}</button>`).join('')}</div><div id="wres">${wishRes()}</div><p class="meta">Oben steht, was du am liebsten als Nächstes hören möchtest. „Lücken füllen“ beim Umplanen nimmt Bücher von oben.</p>` : ''}
   <details class="bcd"><summary><span class="bcn">Bücher aus dem Plan hierher verschieben</span></summary>
   <p class="meta">Alle noch nicht begonnenen Bücher ab dem gewählten Monat kommen auf die Merkliste – in ihrer bisherigen Reihenfolge. Laufende, pausierte und gehörte Bücher bleiben im Plan.</p>
   <div class="g2"><div><label class="f" for="wfrom">Ab</label><select id="wfrom" class="sel">${Array.from(
@@ -166,7 +194,25 @@ export function wishMove(id, to) {
 
 export function init() {
   const el = $('#vwish');
+  el.addEventListener('input', e => {
+    if (e.target.id !== 'wq') return;
+    V.wq = e.target.value;
+    $('#wres').innerHTML = wishRes();
+  });
   el.addEventListener('click', async e => {
+    const wf = e.target.closest('[data-wf]');
+    if (wf) {
+      V.wf = wf.dataset.wf;
+      for (const x of el.querySelectorAll('#wfi [data-wf]')) x.setAttribute('aria-pressed', x === wf);
+      $('#wres').innerHTML = wishRes();
+      return;
+    }
+    if (e.target.closest('[data-wqclr]')) {
+      V.wq = '';
+      $('#wq').value = '';
+      $('#wres').innerHTML = wishRes();
+      return;
+    }
     const wm = e.target.closest('[data-wm]');
     if (wm) {
       V.wmode = wm.dataset.wm;
