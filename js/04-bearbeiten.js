@@ -154,7 +154,18 @@ $('#hdet').addEventListener('toggle',()=>{try{localStorage.setItem('hoerplan.det
 $('#pace').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){goMonth(+g.dataset.go);showMonth()}});
 $('#undo').addEventListener('click',undo);
 $('#tundo').addEventListener('click',()=>{$('#toast').classList.add('hide');undo()});
-$('#fab').addEventListener('click',()=>openSheet(null,{year:view.y,month:view.m}));
+/* ＋: Auswahl, wie ein Buch oder der Hörstand dazukommt */
+$('#fab').addEventListener('click',()=>{sheetOnly('fab');openSheet2(`<h3>Hinzufügen</h3>
+  <div class="fabm">
+    <label class="btn pri filebtn">📷 Bücher per Screenshot<input type="file" id="fabimp" accept="image/*" multiple aria-label="Screenshots mit Büchern auswählen"></label>
+    <label class="btn filebtn">⏱ Hörstand per Screenshot<input type="file" id="fabst" accept="image/*" aria-label="Screenshot vom Player auswählen"></label>
+    <button type="button" class="btn" id="fabnew">✎ Buch eintippen</button>
+  </div><p class="meta">Screenshots aus Audible oder Spotify: Bibliothek, Merkzettel, Detailseite oder Player.</p>`)});
+document.addEventListener('change',e=>{
+  if(e.target.id==='fabimp'){const f=[...e.target.files];e.target.value='';if(!f.length)return;closeSheet2();runImport(f)}
+  else if(e.target.id==='fabst'){const f=e.target.files[0];e.target.value='';if(!f)return;closeSheet2();openStand();setTimeout(()=>standShot(f),50)}
+});
+document.addEventListener('click',e=>{if(e.target.id==='fabnew'){closeSheet2();openSheet(null,{year:view.y,month:view.m})}});
 $('#spd').addEventListener('input',e=>{S.speed=Math.round(+e.target.value*100)/100;$('#spdv').textContent=spT();persist();renderHero()});
 
 /* ---------- Sicherung ---------- */

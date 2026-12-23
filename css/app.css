@@ -364,3 +364,4 @@ nav.tabs button.tgear{flex:0 0 52px;font-size:20px}
 .qpl .lnk{font:inherit;padding:0;text-align:left}
 .qtag{background:#ffe4dc;color:#8a2a12}
 .rpl{margin:6px 0;padding-left:18px;font-size:14px}.rpl li{margin:3px 0}.colrp{margin:10px 0}
+.fabm{display:flex;flex-direction:column;gap:10px;margin:8px 0}.fabm .btn{width:100%;text-align:left;justify-content:flex-start}
