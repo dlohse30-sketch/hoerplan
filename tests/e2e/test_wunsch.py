@@ -140,3 +140,14 @@ def test_listen_uebersicht(app):
     pg.ev('hp.closeSheet2()')
     pg.click('[data-glopen="__new"]'); pg.wait_for_timeout(200)
     assert pg.ev("!!document.querySelector('#glin')")
+
+
+def test_deine_listen_aktualisiert_sich_sofort(app):
+    pg = app(); setup(pg)
+    pg.ev("hp.change(()=>{['w1','w2','w3'].forEach(i=>hp.find(i).gift=true)},'')")
+    pg.ev("hp.showTab('wish')"); pg.wait_for_timeout(100)
+    pg.click('[data-wm=gift]'); pg.wait_for_timeout(100)
+    pg.click('#gopen'); pg.wait_for_timeout(800)
+    pg.select_option('#glsel', '__new'); pg.wait_for_timeout(200)
+    pg.fill('#glin', 'Josua'); pg.click('#glok'); pg.wait_for_timeout(600)
+    assert 'Josua' in pg.ev("document.querySelector('.glov').textContent")   # ohne Schließen schon sichtbar

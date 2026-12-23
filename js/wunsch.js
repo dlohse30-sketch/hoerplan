@@ -9,7 +9,7 @@ import {change} from './speichern.js';
 import {closeSheet2, openSheet2, sheetOnly, toast} from './fenster.js';
 import {LOCAL_DL} from './geraet.js';
 import {splitNar} from './reihen.js';
-import {wishPlanSheet} from './merkliste.js';
+import {renderWish, wishPlanSheet} from './merkliste.js';
 
 /* ---------- Liste ---------- */
 export const giftOpen = b => b.gift && !b.owned && b.status !== 'done' && b.status !== 'dnf';
@@ -302,6 +302,8 @@ export function glBox() {
 }
 export function giftRefresh() {
   if (!V.gsh) return;
+  /* „Deine Listen“ im Hintergrund gleich mitziehen: neue, umbenannte, gelöschte Listen und Zahl der Wünsche */
+  if (V.tab === 'wish') renderWish();
   const id = glCur(),
     x = new Set(glGet(id).x),
     A = giftOrdered(id),

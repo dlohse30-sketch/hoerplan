@@ -6,6 +6,15 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-28',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Behoben: Eine beim Teilen neu angelegte, umbenannte oder gelöschte Wunschliste erschien unter „Deine Listen“ erst später. Jetzt stimmen die Listen und ihre Zahlen sofort.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-27',
     d: '2026-12-23',
     p: [
