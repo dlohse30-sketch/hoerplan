@@ -56,7 +56,13 @@ def test_import_mit_cover_und_anzeige(app, shot):
     assert pg.ev("document.querySelectorAll('#gimgs img').length") == 1
     pg.ev('hp.closeSheet2()')
     # bleibt nach Neuladen (eigener Bildspeicher)
-    pg.reload(); pg.wait_for_function('window.hp && hp.S'); pg.wait_for_timeout(600)
+    # Service Worker erst fertig werden lassen, sonst bricht sein erstes Neuladen das Neuladen hier ab
+    pg.ev("Promise.race([navigator.serviceWorker ? navigator.serviceWorker.ready.then(()=>1) : 1, new Promise(r=>setTimeout(r,1500))])"); pg.wait_for_timeout(300)
+    try:
+        pg.reload()
+    except Exception:
+        pg.wait_for_load_state('load')
+    pg.wait_for_function('window.hp && hp.S'); pg.wait_for_timeout(600)
     assert pg.ev(f"!!hp.covOf('{b['id']}')")
     # vorhandenes Buch ohne Cover: Detail-Screenshot ergänzt nur das Cover
     pg.ev(f"hp.covSet('{b['id']}','')"); pg.wait_for_timeout(100)

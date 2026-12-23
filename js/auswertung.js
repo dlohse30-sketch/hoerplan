@@ -250,7 +250,10 @@ export async function drawCard(o) {
   x.font = `800 34px ${F}`;
   x.fillText('HÖRPLAN', 72, 110);
   x.fillStyle = '#fff';
-  x.font = `800 92px ${F}`;
+  /* Überschrift: erst kleiner setzen, erst dann kürzen */
+  let ts = 92;
+  x.font = `800 ${ts}px ${F}`;
+  while (ts > 64 && x.measureText(String(o.title)).width > W - 144) x.font = `800 ${(ts -= 4)}px ${F}`;
   x.fillText(fit(o.title, W - 144), 72, 215);
   x.fillStyle = 'rgba(255,255,255,.75)';
   x.font = `600 38px ${F}`;

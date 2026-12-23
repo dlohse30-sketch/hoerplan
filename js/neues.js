@@ -6,6 +6,22 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-25',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Neues Video „Was kann der Hörplan?“ (1:45): jetzt mit Covern, Merkliste, Wunschliste, Highlights und Ausgeben.',
+        go: {tab: 'set', open: 'Was kann der Hörplan?'}
+      },
+      {
+        t: 'Anleitung ergänzt: mehrere Screenshots, Player-Leiste, „Deine Listen“, fehlende Angaben beim Teilen und Cover über Google Drive.'
+      },
+      {
+        t: 'Behoben: Bei „Meine Highlights“ wurde die Jahreszahl im Bild abgeschnitten.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-24',
     d: '2026-12-23',
     p: [

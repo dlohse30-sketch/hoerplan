@@ -120,6 +120,7 @@ export const GUIDE = [
     ],
     tip: [
       'Zum Umsehen ohne eigene Daten: ⚙ → Ausprobieren. Dein Plan bleibt dabei unberührt.',
+      'Nach jedem Update zeigt die App, was neu ist. Nachlesen: ⚙ → Anleitung → „Was ist neu?“.',
       'Als App auf dem Startbildschirm startet der Hörplan schneller und läuft auch offline: ⚙ → Als App auf den Startbildschirm.'
     ]
   },
@@ -134,6 +135,7 @@ export const GUIDE = [
       'Mit ＋ unten rechts geht alles an einer Stelle: Bücher per Screenshot, Hörstand per Screenshot oder ein Buch eintippen.'
     ],
     tip: [
+      'Mehrere Screenshots auf einmal sind kein Problem: Jeder wird einzeln ausgewertet, auch wenn Listen und Detailseiten gemischt sind.',
       'Klappt die Erkennung nicht: in ⚙ → Import per Screenshot „Text einfügen“ nutzen, etwa mit Text aus Google Lens.',
       'Cover: Beim Screenshot einer Detailseite schneidet die App das Cover aus (in der Vorschau „Ausschnitt anpassen“). Im Buch geht es auch nachträglich mit „Cover aus Screenshot“. Cover werden über Google Drive abgeglichen; in die Sicherung nur mit „Mit Covern“. Eine reine Cover-Datei lädst du über „Sicherung laden“ – sie ergänzt nur fehlende Cover.',
       'Bücher bearbeiten: auf ein Buch tippen. Dort gibt es auch Reihe, Genre, Sprecher, Bewertung, Gedanken, Notiz und „Englische Ausgabe“.',
@@ -152,7 +154,8 @@ export const GUIDE = [
     ],
     tip: [
       'Aus dem Hörstand entsteht dein Hörkalender. Einen Tag vergessen? Im Hörstand-Fenster bei „Gehört am“ den Tag wählen, bis zu 60 Tage zurück.',
-      'Ein fertiges Buch wird automatisch abgehakt. Über „Nochmal hören“ im Buch hörst du es ein zweites Mal.'
+      'Auf einer Detailseite gehört die Restzeit in der Player-Leiste unten nur zu dem Buch, das in der Leiste steht. Ist der Titel dort nicht lesbar, fragt die Vorschau, zu welchem laufenden Buch sie gehört – oder zu keinem.',
+      'Ein fertiges Buch wird automatisch abgehakt. Steht auf einem Screenshot nur „Fertig“, ändert das den Hörkalender nicht. Über „Nochmal hören“ im Buch hörst du es ein zweites Mal.'
     ]
   },
   {
@@ -199,9 +202,11 @@ export const GUIDE = [
       'Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast, im Plan oder auf der Merkliste.',
       'Unter 🔖 → „🎁 Wünsche“ siehst du alle Wünsche.',
       '„Wunschliste teilen“ zeigt Bild und Text; die Reihenfolge änderst du dort mit ↑ ↓. „Teilen“ öffnet z. B. WhatsApp.',
-      'Bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen und auf Wunsch eintragen, von wem.'
+      'Bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen und auf Wunsch eintragen, von wem. Das Buch gilt dann als vorhanden.'
     ],
     tip: [
+      '„Deine Listen“ zeigt alle Wunschlisten mit der Zahl der Wünsche – antippen öffnet die Liste zum Ansehen und Teilen.',
+      'Fehlen bei einem Wunsch Sprecher·in oder Länge, zeigt die App das beim Teilen an; antippen öffnet das Buch zum Ergänzen.',
       'Im Text stehen Sprecher·in, Länge und ein Suchlink zu Audible bzw. Spotify – so findet man genau deine Ausgabe. Der Hinweis „Bitte genau diese Ausgabe“ lässt sich abschalten.',
       'Die Reihenfolge fürs Teilen merkt sich die App; „Automatisch ordnen“ stellt die Grundordnung wieder her (erst Merkliste, dann nach Monat).',
       'Eigene Listen für verschiedene Leute: beim Teilen oben „＋ Neue Liste …“ wählen. Jede Liste merkt sich, welche Bücher dabei sind (Häkchen) und ihre Reihenfolge. Neue Wünsche sind in allen Listen automatisch dabei.',
@@ -281,7 +286,8 @@ export const GUIDE = [
       'Ab und zu ⚙ → Sicherung → „Sicherung speichern“.'
     ],
     tip: [
-      'Die App sieht in deinem Drive nur ihren eigenen, versteckten Ordner.',
+      'Die App sieht in deinem Drive nur ihren eigenen, versteckten Ordner. Ist Drive kurz gestört, versucht sie es später selbst noch einmal.',
+      'Cover werden über Google Drive mit abgeglichen. In die Sicherung kommen sie nur mit dem Häkchen „Mit Covern“; eine reine Cover-Datei lädst du über „Sicherung laden“.',
       'Neu anfangen: ⚙ → Sicherung → Zurücksetzen (Erfolge, Plan oder alles).',
       'Plan, Merkliste oder Wünsche zum Ausdrucken oder für Excel: ⚙ → Ausgeben.'
     ]
