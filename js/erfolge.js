@@ -43,7 +43,7 @@ export function weekInfo(){
   const wtarget=m=>d*7*facK(ymi(m.getFullYear(),m.getMonth()+1));
   let streak=0,best=0;
   if(ks.length){const [y,mo,da]=ks[0].split('-').map(Number);let m=monday(new Date(y,mo-1,da));
-    for(let g=0;m<now&&g<200;g++){const ok=wsum(m)>=0.8*wtarget(m);streak=ok?streak+1:Math.max(0,streak-1);best=Math.max(best,streak);m.setDate(m.getDate()+7)}}
+    for(let g=0;m<now&&g<5000;g++){const ok=wsum(m)>=0.8*wtarget(m);streak=ok?streak+1:Math.max(0,streak-1);best=Math.max(best,streak);m.setDate(m.getDate()+7)}}
   return{streak,best,cur:wsum(now),target:wtarget(now),has:ks.length>0};
 }
 export function afterDone(beforeArr,newIds){

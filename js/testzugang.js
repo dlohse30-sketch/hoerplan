@@ -1,5 +1,8 @@
 /* Hörplan – testzugang: Zugang für die automatischen Tests (tests/) und zur Fehlersuche in der Konsole.
    Die App selbst benutzt dieses Objekt nicht. */
+import {importCsv,outCsv} from './bearbeiten.js';
+import {weekInfo} from './erfolge.js';
+import {previewReplan} from './tempo.js';
 import {V} from './zustand.js';
 import {parseBooksText,parseColText,parseStandText} from './text.js';
 import {LS,S,audBuy,curK,find,isOpen,kOf,mk,pending,today} from './grundlagen.js';
@@ -25,6 +28,6 @@ window.hp={
   closeSheet2,openSheet,openStand,openOnboard,openReset,buildImport,credPlan,audBuy,
   questEnsure,questEvents,qTasks,qEval,qPlanBooks,qSave,qKey,
   colKids,colTot,colPseudo,openSplit,demoStart,demoEnd,driveOn,driveOff,driveSync,
-  parseBooksText,parseStandText,parseColText
+  parseBooksText,parseStandText,parseColText,outCsv,importCsv,weekInfo,previewReplan
 };
 }

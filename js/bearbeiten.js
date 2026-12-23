@@ -174,7 +174,7 @@ button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#4b3f
 export function outCsv(){
   const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[['Jahr','Monat','Titel','Autor','Sprecher','Reihe','Länge (Std.)','Gehört (Std.)','Status','Vorhanden','Bewertung','Fertig am','Notiz']];
-  for(const b of outBooks())rows.push([b.year,MN[b.month-1],b.title,b.author,b.narrator,b.series,(b.min/60).toFixed(1).replace('.',','),(b.heard/60).toFixed(1).replace('.',','),STN[b.status],b.owned?'ja':'',b.rating||'',b.done?b.done.split('-').reverse().join('.'):'',b.note]);
+  for(const b of outBooks())rows.push([b.year,MN[b.month-1],b.title,b.author,b.narrator,b.series,(b.min/60).toFixed(2).replace('.',','),(b.heard/60).toFixed(2).replace('.',','),STN[b.status],b.owned?'ja':'',b.rating||'',b.done?b.done.split('-').reverse().join('.'):'',b.note]);
   return '\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')}
 export async function outSave(name,data){try{await LOCAL_DL.save({filename:name,data});toast('Datei gespeichert')}catch(e){try{await navigator.clipboard.writeText(data);toast('Speichern ging nicht – Inhalt in die Zwischenablage kopiert')}catch(e2){toast('Speichern ist hier nicht möglich')}}}
 
@@ -201,7 +201,8 @@ export async function importCsv(txt){
     const y=parseInt(g(c.y),10);if(y>=2000&&y<=2200)it.year=y;
     const mv=g(c.m);if(mv){const mi=MN.findIndex(x=>x.toLowerCase()===mv.toLowerCase()),mn=parseInt(mv,10);if(mi>=0)it.month=mi+1;else if(mn>=1&&mn<=12)it.month=mn}
     if(c.a>=0)it.author=g(c.a);if(c.n>=0)it.narrator=g(c.n);if(c.s>=0)it.series=g(c.s);if(c.no>=0)it.note=g(c.no);
-    const l=num(g(c.l));if(l>=0)it.min=Math.round(l*60);const hh=num(g(c.h));if(hh>=0)it.heard=Math.round(hh*60);
+    /* Tabellen bis Dez. 2026 hatten eine Nachkommastelle (6 Min.) – dort Rundung tolerieren */const rough=v=>!/[.,]\d{2}/.test(v);
+    const l=num(g(c.l));if(l>=0){it.min=Math.round(l*60);it.minRough=rough(g(c.l))}const hh=num(g(c.h));if(hh>=0){it.heard=Math.round(hh*60);it.heardRough=rough(g(c.h))}
     const st=RS[g(c.st).toLowerCase()];if(st)it.status=st;
     if(c.o>=0)it.owned=/^(ja|x|1|true|yes)$/i.test(g(c.o));
     if(c.r>=0){const rv=parseInt(g(c.r),10);it.rating=rv>=1&&rv<=5?rv:0}
@@ -216,8 +217,8 @@ export async function importCsv(txt){
   change(()=>{plan.forEach(({it,b},i)=>{const o=(i+1)*10;
     if(!b){const t=new Date();S.books.push(mk({...it,year:it.year||t.getFullYear(),month:it.month||t.getMonth()+1,order:o,src:S.defSrc}));return}
     for(const k of ['year','month','author','narrator','series','note','status','owned','rating','done'])if(it[k]!==undefined)b[k]=it[k];
-    if(it.min!==undefined&&Math.abs(it.min-b.min)>6)b.min=it.min;
-    if(it.heard!==undefined&&Math.abs(it.heard-b.heard)>6)b.heard=Math.min(it.heard,b.min||it.heard);
+    if(it.min!==undefined&&Math.abs(it.min-b.min)>(it.minRough?6:1))b.min=it.min;
+    if(it.heard!==undefined&&Math.abs(it.heard-b.heard)>(it.heardRough?6:1))b.heard=Math.min(it.heard,b.min||it.heard);
     if(b.status==='done'&&b.min)b.heard=b.min;b.order=o})},'Tabelle übernommen');
   if(JSON.stringify(S.log)!==L0){S.log=JSON.parse(L0);V.setDirty=true;try{saveLocal()}catch(e){}}
 }

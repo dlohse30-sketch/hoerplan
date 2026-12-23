@@ -106,7 +106,7 @@ export async function standShot(file){
       V.stand.mode='crem';standInputs(R!==null?R:undefined);return}}
   let b=d.matchId&&find(String(d.matchId));
   if(b&&!(isOpen(b)))b=null;
-  if(!b){const n=norm(d.title);b=open.find(x=>norm(x.title)===n||norm(x.title).startsWith(n)||n.startsWith(norm(x.title)))||null}
+  if(!b){const n=norm(d.title),open=S.books.filter(isOpen);b=open.find(x=>norm(x.title)===n||norm(x.title).startsWith(n)||n.startsWith(norm(x.title)))||null}
   const R=Number.isFinite(+d.remainingMin)&&d.remainingMin!==null?Math.max(0,Math.round(+d.remainingMin)):null;
   const L=Number.isFinite(+d.lengthMin)&&+d.lengthMin>0?Math.round(+d.lengthMin):null;
   if(b){
