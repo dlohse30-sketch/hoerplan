@@ -32,7 +32,11 @@ export function init() {
             }, 5000);
           }
         };
-  if (typeof window !== 'undefined' && 'serviceWorker' in navigator && location.protocol === 'https:') {
+  if (
+    typeof window !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    (location.protocol === 'https:' || window.__hpSW)
+  ) {
     window.addEventListener('load', () => {
       navigator.serviceWorker
         .register('sw.js?v=' + encodeURIComponent(self.HP_VERSION || ''), {updateViaCache: 'none'})
@@ -62,8 +66,9 @@ export function init() {
         })
         .catch(() => {});
       let rl = false;
+      const had = !!navigator.serviceWorker.controller; /* erster Besuch: Übernahme ohne Neuladen */
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (rl) return;
+        if (rl || !had) return;
         rl = true;
         location.reload();
       });

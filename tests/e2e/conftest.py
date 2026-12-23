@@ -18,6 +18,8 @@ class DriveMock:
     def __init__(self):
         self.file = None
         self.ver = 0
+        self.fail = []      # Fehler für die nächsten Drive-Aufrufe, z. B. [500, 429, (403, 'rateLimitExceeded')]
+        self.calls = 0
 
     def data(self):
         return json.loads(self.file) if self.file else None
@@ -26,6 +28,12 @@ class DriveMock:
         u, m = req.url, req.method
         if 'gsi/client' in u:
             return route.fulfill(status=200, content_type='application/javascript', body=GIS)
+        if 'googleapis.com' in u:
+            self.calls += 1
+            if self.fail:
+                f = self.fail.pop(0)
+                st, body = f if isinstance(f, tuple) else (f, '{}')
+                return route.fulfill(status=st, content_type='application/json', body=body)
         if 'upload/drive/v3/files' in u:
             body = req.post_data or ''
             self.file = body.split('\r\n\r\n')[2].rsplit('\r\n--', 1)[0] if m == 'POST' else body
@@ -81,10 +89,12 @@ def app(browser, base_url, drive):
     """app() öffnet eine neue App-Seite (eigener Speicher je Aufruf, gemeinsames Drive)."""
     opened = []
 
-    def make(width=390, height=844):
-        ctx = browser.new_context(viewport={'width': width, 'height': height})
+    def make(width=390, height=844, time=None):
+        ctx = browser.new_context(viewport={'width': width, 'height': height}, timezone_id='Europe/Moscow', locale='de-DE')
         ctx.route(re.compile(r'https://.*'), drive.handle)
         pg = ctx.new_page()
+        if time:                       # vorgestellte Uhr: Datum der App steuern (pg.clock.set_system_time …)
+            pg.clock.install(time=time)
         pg.errors = []
         pg.on('pageerror', lambda e: pg.errors.append(str(e)))
         pg.goto(base_url)

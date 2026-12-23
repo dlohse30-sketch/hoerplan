@@ -188,6 +188,11 @@ export async function saveSheet() {
   );
   closeSheet();
 }
+/* Ansage nach dem Verschieben: welches Buch, welcher Platz in welchem Monat (Bildschirmleser lesen die Meldung vor) */
+export function moveMsg(b) {
+  const mb = inMonth(b.year, b.month);
+  return `„${b.title || 'Buch'}“ jetzt Platz ${mb.indexOf(b) + 1} von ${mb.length} im ${MN[b.month - 1]} ${b.year}`;
+}
 export function moveStep(b, dir) {
   const mb = inMonth(b.year, b.month),
     i = mb.indexOf(b),
@@ -206,7 +211,7 @@ export function moveStep(b, dir) {
         b.order = dir < 0 ? (o.length ? Math.max(...o) : 0) + 1000 : (o.length ? Math.min(...o) : 0) - 1000;
       }
     },
-    nb ? 'Verschoben' : `Verschoben in den ${MN[(kOf(b) + dir + 1200) % 12]}`
+    () => moveMsg(b)
   );
 }
 
@@ -233,12 +238,15 @@ export function endDrag(e) {
         b.year = y;
         b.month = m;
       },
-      `Verschoben in den ${MN[m - 1]}`
+      () => moveMsg(b)
     );
   } else {
     const t = find(tgt.dataset.id);
     if (!t || t.id === id) return;
-    change(() => placeNear(b, t, after), 'Verschoben');
+    change(
+      () => placeNear(b, t, after),
+      () => moveMsg(b)
+    );
   }
 }
 
@@ -669,12 +677,7 @@ export function init() {
   $('#ov').addEventListener('click', e => {
     if (e.target.id === 'ov') closeSheet();
   });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (!$('#cf').classList.contains('hide')) $('#cfno').click();
-      else if (draft) closeSheet();
-    }
-  });
+
   list = $('#list');
   list.addEventListener('click', e => {
     if (e.target.closest('#past')) {
@@ -757,6 +760,18 @@ export function init() {
     V.tab = b.dataset.tab;
     setTab();
     render();
+  });
+  /* Reiter mit Pfeiltasten wechseln (Tastatur, Bildschirmleser) */
+  document.querySelector('nav.tabs').addEventListener('keydown', e => {
+    const T = [...document.querySelectorAll('nav.tabs [data-tab]')],
+      i = T.indexOf(e.target);
+    if (i < 0) return;
+    const j = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: T.length - 1}[e.key];
+    if (j == null) return;
+    e.preventDefault();
+    const n = T[(j + T.length) % T.length];
+    n.focus();
+    n.click();
   });
   $('#chips').addEventListener('click', e => {
     const c = e.target.closest('[data-f]');
@@ -886,8 +901,8 @@ export function init() {
   });
   (() => {
     const ovs = [...document.querySelectorAll('.ov')],
-      bg = () =>
-        [$('#hero'), document.querySelector('nav.tabs'), document.querySelector('main'), $('#fab')].filter(Boolean);
+      /* alles außer den Fenstern und der Meldungszeile (Probemodus-Leiste, Hinweisbanner …) */
+      bg = () => [...document.body.children].filter(el => !el.classList.contains('ov') && el.id !== 'toast');
     const back = new Map();
     let lastOpen = new Set();
     const sync = () => {
@@ -916,10 +931,42 @@ export function init() {
           } catch (x) {}
         }
       }
+      /* Fenster nach seiner Überschrift benennen (statt „Vorschau“/„Buch“) */
+      for (const o of open) {
+        const sh = o.querySelector('.sh'),
+          h = sh && sh.querySelector('h2, h3');
+        if (!h || !h.textContent.trim()) continue;
+        if (!h.id) h.id = (sh.id || o.id) + '_t';
+        sh.setAttribute('aria-labelledby', h.id);
+        sh.removeAttribute('aria-label');
+      }
       lastOpen = new Set(open);
     };
+    /* Tab am Ende des Fensters springt wieder an den Anfang (und umgekehrt) */
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return;
+      const open = ovs.filter(o => !o.classList.contains('hide'));
+      const top = open.includes($('#cf')) ? $('#cf') : open[open.length - 1];
+      if (!top) return;
+      const F = [
+        ...top.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')
+      ].filter(x => !x.disabled && x.getClientRects().length && !x.closest('[inert]'));
+      if (!F.length) return;
+      const i = F.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) {
+        e.preventDefault();
+        F[F.length - 1].focus();
+      } else if (!e.shiftKey && (i === F.length - 1 || i < 0)) {
+        e.preventDefault();
+        F[0].focus();
+      }
+    });
     const mo = new MutationObserver(sync);
-    ovs.forEach(o => mo.observe(o, {attributes: true, attributeFilter: ['class']}));
+    ovs.forEach(o => {
+      mo.observe(o, {attributes: true, attributeFilter: ['class']});
+      const sh = o.querySelector('.sh');
+      if (sh) mo.observe(sh, {childList: true});
+    });
   })();
   (() => {
     let pushed = false,
@@ -963,6 +1010,13 @@ export function init() {
       pushed = false;
       closeTop();
       setTimeout(sync, 350);
+    });
+    /* Escape schließt das oberste Fenster */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && ovs().length) {
+        e.preventDefault();
+        closeTop();
+      }
     });
     const mo = new MutationObserver(() => setTimeout(sync, 0));
     document.querySelectorAll('.ov').forEach(o => mo.observe(o, {attributes: true, attributeFilter: ['class']}));

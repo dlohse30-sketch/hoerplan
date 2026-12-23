@@ -1,5 +1,6 @@
 /* Hörplan – testzugang: Zugang für die automatischen Tests (tests/) und zur Fehlersuche in der Konsole.
    Die App selbst benutzt dieses Objekt nicht. */
+import {pauseText, qState, setPause} from './aufgaben.js';
 import {importCsv, outCsv} from './bearbeiten.js';
 import {weekInfo} from './erfolge.js';
 import {previewReplan} from './tempo.js';
@@ -81,6 +82,9 @@ export function init() {
     parseStandText,
     parseColText,
     outCsv,
+    setPause,
+    pauseText,
+    qState,
     importCsv,
     weekInfo,
     previewReplan

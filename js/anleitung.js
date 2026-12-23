@@ -176,7 +176,8 @@ export const GUIDE = [
     s: [
       'Im Tab Statistik zwischen Überblick, Verlauf und Verteilung wechseln.',
       'Den Zeitraum wählen: Monat, Quartal, Jahr, Gesamt oder eigener Zeitraum.',
-      'Im Hörkalender auf einen Tag tippen, um zu sehen, wie viel du gehört hast.'
+      'Im Hörkalender auf einen Tag tippen, um zu sehen, wie viel du gehört hast.',
+      'Unter Verlauf auf eine Säule tippen: Dann stehen geplante und gehörte Stunden darunter, mit „Im Plan zeigen“ springst du zum Monat.'
     ],
     tip: [
       'Zum Monatsanfang gibt es einen Rückblick auf den Vormonat – auch als Bild zum Teilen.',

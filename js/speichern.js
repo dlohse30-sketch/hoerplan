@@ -20,7 +20,7 @@ import {
   today,
   undoStack
 } from './grundlagen.js';
-import {toast} from './fenster.js';
+import {ask, toast} from './fenster.js';
 import {render} from './ansichten.js';
 import {afterDone, logDelta, okLogDay} from './erfolge.js';
 import {achEvents} from './spiel.js';
@@ -69,7 +69,23 @@ export function saveLocal() {
         dirty: V.setDirty
       })
     );
-  } catch (e) {}
+    if (V.full) {
+      V.full = false;
+      toast('Speichern klappt wieder');
+    }
+    return true;
+  } catch (e) {
+    /* Speicher voll (QuotaExceededError): sichtbar warnen statt still Daten zu verlieren */
+    if (!V.full) {
+      V.full = true;
+      ask(
+        'Speicher auf dem Gerät ist voll',
+        'Deine letzten Änderungen konnten nicht auf diesem Gerät gespeichert werden. Exportiere jetzt eine Sicherung (Einstellungen → Sicherung) und gib im Browser Speicher frei. Lösche dabei keine Websitedaten des Hörplans.',
+        'Verstanden'
+      );
+    }
+    return false;
+  }
 }
 export function change(fn, msg) {
   undoStack.push(JSON.stringify({b: S.books, p: paceOut(), l: S.log}));
@@ -129,6 +145,7 @@ export function change(fn, msg) {
         }, 500);
     } catch (e) {}
   }
+  if (typeof msg === 'function') msg = msg(); /* Meldung, die erst nach der Änderung feststeht */
   if (msg) toast(msg + (extra ? ' · ' + extra : ''), true);
 }
 export function diffWrite(before) {

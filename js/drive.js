@@ -4,7 +4,7 @@
 import {V} from './zustand.js';
 import {loadScript} from './ocr.js';
 import {$, DEMO, S, esc, extraOut, loadExtra, loadPace, mk, paceOut, pending, pf, undoStack} from './grundlagen.js';
-import {toast} from './fenster.js';
+import {ask, toast} from './fenster.js';
 import {logMax, saveLocal} from './speichern.js';
 import {render, renderSet} from './ansichten.js';
 import {qMerge} from './aufgaben.js';
@@ -81,7 +81,12 @@ export async function dfetch(url, opt = {}) {
     throw {code: 'auth'};
   }
   if (r.status === 404) throw {code: 'missing'};
-  if (!r.ok) throw {code: 'http', status: r.status};
+  if (!r.ok) {
+    /* Google drosselt: 429 oder 403 mit „rateLimitExceeded“ – später erneut versuchen */
+    const t = r.status === 403 ? await r.text().catch(() => '') : '';
+    if (r.status === 429 || /rate ?limit/i.test(t)) throw {code: 'busy', status: r.status};
+    throw {code: 'http', status: r.status};
+  }
   return r;
 }
 export async function dFind() {
@@ -98,7 +103,16 @@ export async function dMeta(id) {
 }
 export async function dRead(id) {
   const r = await dfetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);
-  return r.json();
+  const t = await r.text();
+  let d;
+  try {
+    d = JSON.parse(t);
+  } catch (e) {
+    throw {code: 'bad'};
+  }
+  if (!d || typeof d !== 'object' || Array.isArray(d) || (d.books != null && !Array.isArray(d.books)))
+    throw {code: 'bad'};
+  return d;
 }
 export async function dCreate(body) {
   const b = 'hp' + Math.random().toString(36).slice(2);
@@ -283,6 +297,8 @@ export async function driveSync(interactive) {
     dset('hpDriveLast', String(DRV.last));
     DRV.st = 'ok';
     DRV.msg = '';
+    DRV.fails = 0;
+    DRV.slow = false;
     saveLocal();
     if (changed) render();
   } catch (e) {
@@ -294,10 +310,21 @@ export async function driveSync(interactive) {
     } else if (c === 'http' && e.status === 403) {
       DRV.st = 'err';
       DRV.msg = 'Google hat den Zugriff abgelehnt.';
+    } else if (c === 'bad') {
+      /* nichts überschreiben – die Person entscheidet */
+      DRV.st = 'bad';
+      DRV.msg =
+        'Die Datei in Google Drive ist beschädigt und lässt sich nicht lesen. Deine Daten auf diesem Gerät sind sicher. Du kannst sie mit „Diesen Stand hochladen“ ersetzen.';
     } else {
+      /* keine Verbindung, Serverfehler oder Drosselung: mit wachsendem Abstand erneut versuchen (bis 15 Minuten) */
+      DRV.fails = (DRV.fails || 0) + 1;
+      DRV.slow = c === 'busy';
       DRV.st = 'off';
-      DRV.msg = 'Keine Verbindung zu Google Drive – Änderungen bleiben auf dem Gerät und werden später abgeglichen.';
-      driveSchedule(60000);
+      DRV.msg =
+        c === 'busy'
+          ? 'Google Drive ist gerade ausgelastet – neuer Versuch in Kürze. Deine Änderungen bleiben auf dem Gerät.'
+          : 'Keine Verbindung zu Google Drive – Änderungen bleiben auf dem Gerät und werden später abgeglichen.';
+      driveSchedule(Math.min(15 * 60000, (c === 'busy' ? 30000 : 60000) * 2 ** (DRV.fails - 1)));
     }
   } finally {
     DRV.busy = false;
@@ -367,7 +394,7 @@ export function renderDrive() {
     else if (!DRV.on)
       box.innerHTML = `<div class="box"><b>Google Drive</b><p class="meta">Deine Daten als Datei im versteckten App-Ordner deines Google Drive – so sind Handy, Tablet und PC auf demselben Stand. Die App sieht nur diesen Ordner, nichts sonst in deinem Drive.</p><div class="acts"><button class="btn pri" id="drvon">Mit Google Drive verbinden</button></div></div>`;
     else
-      box.innerHTML = `<div class="box"><b>Google Drive verbunden</b><p class="meta">${esc(DRV.msg || (DRV.st === 'sync' ? 'Gleiche gerade ab …' : DRV.last ? 'Zuletzt abgeglichen um ' + hhmm(DRV.last) + ' Uhr.' : ''))}</p><div class="acts"><button class="btn${DRV.st === 'auth' ? ' pri' : ''}" id="drvsync">${DRV.st === 'auth' ? 'Bei Google anmelden' : 'Jetzt abgleichen'}</button><button class="btn" id="drvoff">Trennen</button></div></div>`;
+      box.innerHTML = `<div class="box"><b>Google Drive verbunden</b><p class="meta">${esc(DRV.msg || (DRV.st === 'sync' ? 'Gleiche gerade ab …' : DRV.last ? 'Zuletzt abgeglichen um ' + hhmm(DRV.last) + ' Uhr.' : ''))}</p><div class="acts"><button class="btn${DRV.st === 'auth' ? ' pri' : ''}" id="drvsync">${DRV.st === 'auth' ? 'Bei Google anmelden' : 'Jetzt abgleichen'}</button>${DRV.st === 'bad' ? '<button class="btn" id="drvup">Diesen Stand hochladen</button>' : ''}<button class="btn" id="drvoff">Trennen</button></div></div>`;
   }
   let bar = $('#drvbar');
   if (DRV.on && DRV.st === 'auth') {
@@ -409,20 +436,32 @@ export function init() {
     const id = e.target && e.target.id;
     if (id === 'drvon') driveOn();
     else if (id === 'drvsync' || id === 'drvbarb') driveSync(true);
+    else if (id === 'drvup')
+      ask(
+        'Drive-Datei ersetzen?',
+        'Die beschädigte Datei in Google Drive wird durch den Stand dieses Geräts ersetzt.',
+        'Ersetzen'
+      ).then(ok => {
+        if (!ok) return;
+        DRV.force = true;
+        driveSync(true);
+      });
     else if (id === 'drvoff') {
       if (confirm('Google Drive trennen? Deine Daten bleiben auf diesem Gerät und in deinem Drive erhalten.'))
         driveOff();
     }
   });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && DRV.on && !DRV.authing && DRV.st !== 'auth') driveSchedule(200);
+    if (!document.hidden && DRV.on && !DRV.authing && DRV.st !== 'auth' && DRV.st !== 'bad' && !DRV.slow)
+      driveSchedule(200);
   });
   window.addEventListener('online', () => {
     if (DRV.on) driveSchedule(500);
   });
   setInterval(
     () => {
-      if (DRV.on && !document.hidden && !DRV.authing && DRV.st !== 'auth') driveSync(false);
+      if (DRV.on && !document.hidden && !DRV.authing && DRV.st !== 'auth' && DRV.st !== 'bad' && !DRV.fails)
+        driveSync(false);
     },
     3 * 60 * 1000
   );

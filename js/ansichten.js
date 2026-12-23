@@ -41,6 +41,19 @@ import {renderAch, renderAchTeaser} from './spiel.js';
 import {pauseText, qPlanSet} from './aufgaben.js';
 import {DRV, driveLine} from './drive.js';
 /* ---------- Kopfbereich ---------- */
+/* Ausgewählte Säule im Diagramm „geplant / gehört“: Werte als Text statt nur als Höhe */
+export let colSel = null;
+export function setColSel(k) {
+  colSel = colSel === k ? null : k;
+}
+export function colInfo(c, step) {
+  const h = c.h / 60,
+    p = c.p / 60,
+    pc = p ? ` (${Math.round((c.h / c.p) * 100)} %)` : '';
+  const name = step === 1 ? MN[c.k % 12] + ' ' + Math.floor(c.k / 12) : c.lab.replace(/ (\d\d)$/, ' 20$1');
+  return `<b>${name}:</b> ${hm(c.h)} von ${hm(c.p)} Std. gehört${pc}${h > p + 0.05 ? ' – mehr als geplant' : ''} <button class="lnk" data-ym="${c.k}">Im Plan zeigen ›</button>`;
+}
+
 export function renderHero() {
   const t = new Date(),
     cur = curK(),
@@ -401,7 +414,8 @@ export function renderStats() {
       });
     }
     const mx = Math.max(1, ...cols.map(c => Math.max(c.p, c.h)));
-    rows = `<div class="cols" style="--n:${cols.length}">${cols.map(c => `<button class="col" data-ym="${c.k}" aria-label="${c.lab}: ${Math.round(c.h / 60)} von ${Math.round(c.p / 60)} Std."><em>${Math.round(c.h / 60)}</em><span class="cb"><i class="cp" style="height:${(c.p / mx) * 100}%"></i><i class="ch" style="height:${(c.h / mx) * 100}%"></i></span><small>${c.lab}</small></button>`).join('')}</div><p class="meta">Säule hell: geplant · dunkel: gehört (Std.). Antippen zeigt den Monat im Plan.</p>`;
+    const sel = cols.find(c => c.k === colSel);
+    rows = `<div class="cols" style="--n:${cols.length}">${cols.map(c => `<button class="col${c.k === colSel ? ' on' : ''}" data-colk="${c.k}" aria-pressed="${c.k === colSel}" aria-label="${c.lab}: ${Math.round(c.h / 60)} von ${Math.round(c.p / 60)} Std."><em>${Math.round(c.h / 60)}</em><span class="cb"><i class="cp" style="height:${(c.p / mx) * 100}%"></i><i class="ch" style="height:${(c.h / mx) * 100}%"></i></span><small>${c.lab}</small></button>`).join('')}</div><p class="colsel" aria-live="polite">${sel ? colInfo(sel, step) : 'Säule antippen zeigt die genauen Werte.'}</p><p class="meta">Säule hell: geplant · dunkel: gehört (Std.)</p>`;
   }
   const au = {};
   for (const x of B) {

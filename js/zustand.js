@@ -18,5 +18,6 @@ export const V = {
   card: null,
   ob: null,
   stand: null,
-  colQueue: []
+  colQueue: [],
+  full: false
 };

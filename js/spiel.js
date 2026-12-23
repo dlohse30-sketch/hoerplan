@@ -402,8 +402,7 @@ export function renderAchTeaser() {
   const h = totalDone(S.books) / 60,
     lv = levelOf(h);
   el.classList.remove('hide');
-  el.innerHTML = `<span>Stufe ${lv.n} · <b>${lv.name}</b>${questTeaser()}</span><span class="achbt"><i style="width:${lv.p * 100}%"></i></span>`;
-  el.setAttribute('aria-label', `Hörer-Stufe ${lv.n}: ${lv.name}. Antippen öffnet die Erfolge.`);
+  el.innerHTML = `<span>Stufe ${lv.n} · <b>${lv.name}</b>${questTeaser()}<span class="sr"> – Erfolge öffnen</span></span><span class="achbt" aria-hidden="true"><i style="width:${lv.p * 100}%"></i></span>`;
 }
 
 export function init() {

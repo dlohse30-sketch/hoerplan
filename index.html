@@ -27,15 +27,15 @@
 </div></header>
 
 <nav class="tabs"><div class="wrap" role="tablist">
-  <button role="tab" data-tab="plan" aria-selected="true">Plan</button>
-  <button role="tab" data-tab="stats" aria-selected="false">Statistik</button>
-  <button role="tab" data-tab="series" aria-selected="false">Reihen</button>
-  <button role="tab" data-tab="ach" aria-selected="false">Erfolge</button>
-  <button role="tab" data-tab="set" aria-selected="false" aria-label="Einstellungen" title="Einstellungen" class="tgear">⚙</button>
+  <button role="tab" id="tab-plan" aria-controls="vplan" data-tab="plan" aria-selected="true">Plan</button>
+  <button role="tab" id="tab-stats" aria-controls="vstats" data-tab="stats" aria-selected="false">Statistik</button>
+  <button role="tab" id="tab-series" aria-controls="vser" data-tab="series" aria-selected="false">Reihen</button>
+  <button role="tab" id="tab-ach" aria-controls="vach" data-tab="ach" aria-selected="false">Erfolge</button>
+  <button role="tab" id="tab-set" aria-controls="vset" data-tab="set" aria-selected="false" aria-label="Einstellungen" title="Einstellungen" class="tgear">⚙</button>
 </div></nav>
 
 <main class="wrap">
-  <section id="vplan">
+  <section id="vplan" role="tabpanel" aria-labelledby="tab-plan">
     <div class="tools">
       <input type="search" id="q" placeholder="Titel, Autor, Sprecher suchen" aria-label="Suchen">
       <div class="chips" id="chips"></div>
@@ -44,11 +44,11 @@
     <div id="list"></div>
   </section>
 
-  <section id="vstats" class="vs hide"></section>
-  <section id="vser" class="vs hide"></section>
-  <section id="vach" class="vs hide"></section>
+  <section id="vstats" class="vs hide" role="tabpanel" aria-labelledby="tab-stats"></section>
+  <section id="vser" class="vs hide" role="tabpanel" aria-labelledby="tab-series"></section>
+  <section id="vach" class="vs hide" role="tabpanel" aria-labelledby="tab-ach"></section>
 
-  <section id="vset" class="vs set hide">
+  <section id="vset" class="vs set hide" role="tabpanel" aria-labelledby="tab-set">
     <h2>Einstellungen</h2>
     <details class="setd"><summary><span class="st">Hörgeschwindigkeit</span><span class="sv" id="sv_spd"></span></summary><div class="sdb">
     <div class="spd"><input type="range" id="spd" min="0.8" max="2.5" step="0.05" aria-label="Hörgeschwindigkeit"><b id="spdv">1,0×</b></div>

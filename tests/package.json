@@ -3,6 +3,7 @@
  "type": "module",
  "devDependencies": {
   "acorn": "^8",
+  "axe-core": "^4.14.1",
   "eslint-scope": "^9",
   "prettier": "^3"
  },

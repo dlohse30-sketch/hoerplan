@@ -1,4 +1,5 @@
 /* Hörplan – reihen */
+import {renderStats, setColSel} from './ansichten.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -201,11 +202,7 @@ export function renderNext() {
   }
   el.classList.remove('hide');
   el.dataset.id = b.id;
-  el.innerHTML = `Als Nächstes: <b>${esc(b.title)}</b> · ${MS[b.month - 1]} ${b.year}`;
-  el.setAttribute(
-    'aria-label',
-    `Als Nächstes: ${b.title}, geplant ${MN[b.month - 1]} ${b.year}. Antippen zeigt das Buch im Plan.`
-  );
+  el.innerHTML = `Als Nächstes: <b>${esc(b.title)}</b> · ${MS[b.month - 1]} ${b.year}<span class="sr"> – im Plan zeigen</span>`;
 }
 
 export function init() {
@@ -221,6 +218,14 @@ export function init() {
       setTab();
       render();
       window.scrollTo({top: document.querySelector('nav.tabs').offsetTop, behavior: 'smooth'});
+      return;
+    }
+    const ck = e.target.closest('[data-colk]');
+    if (ck) {
+      setColSel(+ck.dataset.colk);
+      renderStats();
+      const n = document.querySelector(`[data-colk="${ck.dataset.colk}"]`);
+      if (n) n.focus({preventScroll: true});
       return;
     }
     const m = e.target.closest('[data-ym]');

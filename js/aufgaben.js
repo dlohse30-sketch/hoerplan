@@ -759,16 +759,29 @@ export function questTeaser() {
   }
 }
 /* Wahl erscheint zu Monatsbeginn einmal von selbst */
+let popWait = false;
 export function questPopup() {
   try {
     const q = questEnsure();
     if (!q || q.pz || !q.v || q.ch != null || q.pop || !S.gam || today() > qDeadline(q)) return;
-    setTimeout(() => {
-      if (!S.qst || S.qst[curK()] !== q || !$('#ov2').classList.contains('hide') || q.pop || q.ch != null) return;
+    /* Ist gerade ein anderes Fenster offen (z. B. der Monatsrückblick), warten, bis es geschlossen ist */
+    const tryOpen = n => {
+      if (!S.qst || S.qst[curK()] !== q || q.pop || q.ch != null) return;
+      if (!$('#ov2').classList.contains('hide')) {
+        if (n < 120) setTimeout(() => tryOpen(n + 1), 1000);
+        return;
+      }
       q.pop = true;
       qSave();
       openSheet2(chooseHTML(curK()));
-    }, 900);
+    };
+    if (!popWait) {
+      popWait = true;
+      setTimeout(() => {
+        popWait = false;
+        tryOpen(0);
+      }, 900);
+    }
   } catch (e) {}
 }
 export function afterQ() {
