@@ -217,7 +217,8 @@ export const GUIDE = [
     s: [
       'Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast, im Plan oder auf der Merkliste.',
       'Unter 🔖 → „🎁 Wünsche“ siehst du alle Wünsche.',
-      '„Wunschliste teilen“ zeigt Bild und Text; die Reihenfolge änderst du dort mit ↑ ↓. „Teilen“ öffnet z. B. WhatsApp.',
+      '„Wunschliste teilen“: Beim ersten Mal fragt die App „Für wen ist die Liste?“. Jede Liste ist für eine Person oder Runde – auf ihr steht nur, was du einhakst. Die Reihenfolge änderst du mit ↑ ↓, „Teilen“ öffnet z. B. WhatsApp.',
+      'Nach dem Teilen fragt die App „Liste verschickt?“. Mit „Ja“ merkt sie sich das Datum. Steht ein Buch schon auf einer verschickten Liste, zeigt sie ⚠ und fragt vor dem Teilen „Herausnehmen“ oder „Trotzdem teilen“ – so wird nichts doppelt geschenkt.',
       'Bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen und auf Wunsch eintragen, von wem und wann. Das Buch gilt dann als vorhanden.',
       'Unter 🔖 → „💝 Bekommen“ siehst du alle Geschenke nach Personen – auf Wunsch nur ein Jahr – und mit „💝 Danke“ ein Dankeschön als Bild und Text zum Teilen.'
     ],
@@ -226,12 +227,12 @@ export const GUIDE = [
       'Nach dem Teilen fragt die App „Danke gesagt?“ – mit „Ja“ merkt sie sich die Bücher, und beim nächsten Danke sind sie nicht mehr vorgewählt. Im Buch lässt sich „bedankt“ auch von Hand setzen oder zurücknehmen.',
       'Beim Eintragen schlägt die App schon verwendete Namen vor; „christina“ wird so automatisch zu „Christina“. Name oder Datum später ändern: im Buch auf „ändern“ neben dem Geschenk tippen.',
       'Im Plan findet die Suche auch, wer dir ein Buch geschenkt hat. In der Tabelle (⚙ → Ausgeben) stehen die Spalten „Geschenk von“ und „Geschenkt am“.',
-      '„Deine Listen“ zeigt alle Wunschlisten mit der Zahl der Wünsche – antippen öffnet die Liste zum Ansehen und Teilen.',
+      '„Deine Listen“ zeigt alle Wunschlisten mit der Zahl der Wünsche, wann sie verschickt wurden und ob Bücher doppelt sind – antippen öffnet die Liste zum Ansehen und Teilen.',
       'Fehlen bei einem Wunsch Sprecher·in oder Länge, zeigt die App das beim Teilen an; antippen öffnet das Buch zum Ergänzen.',
       'Im Text stehen Sprecher·in, Länge und ein Suchlink zu Audible bzw. Spotify – so findet man genau deine Ausgabe. Der Hinweis „Bitte genau diese Ausgabe“ lässt sich abschalten.',
       'Die Reihenfolge fürs Teilen merkt sich die App; „Automatisch ordnen“ stellt die Grundordnung wieder her (erst Merkliste, dann nach Monat).',
-      'Eigene Listen für verschiedene Leute: beim Teilen oben „＋ Neue Liste …“ wählen. Jede Liste merkt sich, welche Bücher dabei sind (Häkchen) und ihre Reihenfolge. Neue Wünsche sind in allen Listen automatisch dabei.',
-      'Zum Ausdrucken oder als Tabelle: ⚙ → Ausgeben → „🎁 Wünsche“ und die Liste wählen – in ihrer Reihenfolge, auf Wunsch mit Covern.'
+      'Weitere Listen: beim Teilen oben „＋ Neue Liste …“ wählen. Neue Wünsche kommen auf keine Liste – im Teilen-Fenster stehen sie unter „Neu – noch auf keiner Liste“, „alle einhaken“ übernimmt sie auf einen Schlag.',
+      'Zum Ausdrucken oder als Tabelle: ⚙ → Ausgeben → „🎁 Wünsche“ und „Alle Wünsche“ oder eine Liste wählen – in ihrer Reihenfolge, auf Wunsch mit Covern.'
     ]
   },
   {

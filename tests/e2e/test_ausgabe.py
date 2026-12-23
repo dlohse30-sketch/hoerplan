@@ -25,7 +25,7 @@ def test_ausgabe_liste_und_tabelle(app):
     assert lines[0].lstrip('\ufeff').startswith('Bereich;Liste;Jahr')
     assert sum(l.startswith('Plan;') for l in lines) == 1
     assert sum(l.startswith('Merkliste;') for l in lines) == 3
-    assert sum(l.startswith('Wunsch;Standard;') for l in lines) == 2
+    assert sum(l.startswith('Wunsch;;') for l in lines) == 2                     # noch auf keiner Liste
     # Auswahl im Einstellungsbereich
     pg.ev("hp.showTab('set')"); pg.ev("document.querySelector('#outd').open=true"); pg.wait_for_timeout(100)
     pg.click('#outw [data-ow=gift]')
@@ -40,10 +40,11 @@ def test_tabelle_laden_bereich_und_wunschliste(app):
            'Wunsch;Oma;;;Ganz Neu;B\r\n')
     pg.ev("t=>{hp.importCsv(t)}", csv); pg.wait_for_timeout(150)
     msg = pg.ev("document.querySelector('#cfm').textContent")
-    assert 'Wunschlisten' in msg and 'Oma' in msg
+    assert 'Wunschliste (Oma)' in msg
     pg.click('#cfok'); pg.wait_for_timeout(300)
     assert pg.ev("hp.isWish(hp.find('p1'))")
-    assert pg.ev("hp.giftList('std').map(b=>b.id)") == ['m2']          # m1 hat keine Zeile mehr → in Standard nicht dabei
+    assert [l[1]['n'] for l in pg.ev('hp.glLists()')] == ['Oma']        # „Standard“ aus alten Tabellen wird keine Liste
+    assert pg.ev("hp.find('m2').gift")
     oma = pg.ev("Object.keys(hp.S.gl).find(k=>hp.S.gl[k].n==='Oma')")
     assert oma
     assert pg.ev(f"hp.giftList('{oma}').map(b=>b.title)") == ['Ganz Neu']

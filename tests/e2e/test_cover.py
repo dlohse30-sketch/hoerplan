@@ -52,7 +52,7 @@ def test_import_mit_cover_und_anzeige(app, shot):
     pg.ev(f"hp.change(()=>{{const x=hp.find('{b['id']}');hp.toWish(x);x.owned=false;x.gift=true}},'')")
     pg.ev("hp.showTab('wish')"); pg.wait_for_timeout(150)
     assert pg.ev("!!document.querySelector('#vwish img.cv')")
-    pg.ev('hp.giftShare()'); pg.wait_for_timeout(1000)
+    pg.ev(f"hp.S.gl.a={{n:'A',o:[],i:['{b['id']}'],x:[],sh:'',t:1}};hp.giftShare('a')"); pg.wait_for_timeout(1000)
     assert pg.ev("document.querySelectorAll('#gimgs img').length") == 1
     pg.ev('hp.closeSheet2()')
     # bleibt nach Neuladen (eigener Bildspeicher)

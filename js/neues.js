@@ -6,6 +6,19 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-32',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Wunschlisten ohne „Standard“: Jede Liste ist für eine Person, auf ihr steht nur, was du einhakst. Neue Wünsche kommen auf keine Liste.',
+        go: {tab: 'wish', wm: 'gift'}
+      },
+      {
+        t: 'Nichts doppelt schenken: Nach dem Teilen fragt die App „Liste verschickt?“. Steht ein Buch schon auf einer verschickten Liste, zeigt sie ⚠ und fragt vor dem Teilen nach.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-31',
     d: '2026-12-23',
     p: [

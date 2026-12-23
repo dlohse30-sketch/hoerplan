@@ -2,7 +2,7 @@
 import {covDirtySet, covMerge, covOut} from './cover.js';
 import {covCut, covFromFile, covOf, covSet, covSliders} from './cover.js';
 import {fdate} from './grundlagen.js';
-import {giftDetails, giftList, giftOpen, glGet, glLists, glTouch, giftedSheet} from './wunsch.js';
+import {giftDetails, giftList, giftOrdered, glGet, glLists, glNone, glTouch, giftedSheet} from './wunsch.js';
 import {speedLog} from './verlauf.js';
 import {toWish, wishEnd, wishPlanSheet} from './merkliste.js';
 import {WM, WY, isWish, simple, wishList} from './grundlagen.js';
@@ -445,7 +445,7 @@ export function outSel() {
   const w = (document.querySelector('#outw [aria-pressed="true"]') || {}).dataset;
   return {
     w: (w && w.ow) || 'plan',
-    gl: ($('#outgl') && $('#outgl').value) || 'std',
+    gl: ($('#outgl') && $('#outgl').value) || '__all',
     cov: !!($('#outcov') && $('#outcov').checked)
   };
 }
@@ -454,10 +454,12 @@ export function outUI() {
     L = glLists();
   const sel = $('#outgl');
   if (sel) {
-    const cur = sel.value || 'std';
-    sel.innerHTML = L.map(([id, l]) => `<option value="${id}">${esc(l.n)}</option>`).join('');
-    sel.value = L.some(([id]) => id === cur) ? cur : 'std';
-    $('#outglw').classList.toggle('hide', !(o.w === 'gift' || o.w === 'all') || L.length < 2);
+    const cur = sel.value || '__all';
+    sel.innerHTML =
+      '<option value="__all">Alle Wünsche</option>' +
+      L.map(([id, l]) => `<option value="${id}">${esc(l.n)}</option>`).join('');
+    sel.value = L.some(([id]) => id === cur) ? cur : '__all';
+    $('#outglw').classList.toggle('hide', o.w !== 'gift' || !L.length);
   }
 }
 const covTag = (b, o) => {
@@ -516,9 +518,9 @@ function outWishHTML(o, top = 'h2') {
   return h;
 }
 function outGiftHTML(o, top = 'h2') {
-  const L = giftList(o.gl),
-    n = glGet(o.gl).n;
-  let h = `<${top}>🎁 Wunschliste${n && n !== 'Standard' ? ' „' + esc(n) + '“' : ''} <small>${sumH(L)}</small></${top}>`;
+  const L = o.none ? glNone() : giftList(o.gl),
+    n = o.none ? 'noch auf keiner Liste' : (glGet(o.gl) || {}).n;
+  let h = `<${top}>🎁 Wunschliste${n ? (o.none ? ' – ' + n : ' „' + esc(n) + '“') : ''} <small>${sumH(L)}</small></${top}>`;
   if (!L.length) return h + '<p class="meta">Keine Wünsche.</p>';
   h += '<ul>';
   L.forEach((b, i) => {
@@ -529,15 +531,19 @@ function outGiftHTML(o, top = 'h2') {
   return h + '</ul>';
 }
 export function outList(sel) {
-  const o = {w: 'plan', gl: 'std', cov: false, ...(sel || {})};
+  const o = {w: 'plan', gl: '__all', cov: false, ...(sel || {})};
   const T = {plan: 'Hörplan', wish: 'Merkliste', gift: 'Wunschliste', all: 'Hörplan – alles'}[o.w] || 'Hörplan';
   let h = '';
   if (o.w === 'plan') h = outPlanHTML(o);
   else if (o.w === 'wish') h = outWishHTML(o);
   else if (o.w === 'gift') h = outGiftHTML(o);
   else
-    h = `<h1 class="sec">Plan</h1>${outPlanHTML(o)}<h1 class="sec">Merkliste</h1>${outWishHTML(o, 'h2')}<h1 class="sec">Wünsche</h1>${glLists()
-      .map(([id]) => outGiftHTML({...o, gl: id}, 'h2'))
+    h = `<h1 class="sec">Plan</h1>${outPlanHTML(o)}<h1 class="sec">Merkliste</h1>${outWishHTML(o, 'h2')}<h1 class="sec">Wünsche</h1>${(glLists()
+      .length
+      ? [...glLists().map(([id]) => ({...o, gl: id})), ...(glNone().length ? [{...o, none: true}] : [])]
+      : [{...o, gl: '__all'}]
+    )
+      .map(x => outGiftHTML(x, 'h2'))
       .join('')}`;
   const open = S.books.filter(b => !isWish(b) && (b.status === 'open' || b.status === 'run' || b.status === 'pause'));
   const meta =
@@ -560,7 +566,7 @@ button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#4b3f
 </style></head><body><h1>${T}</h1><p class="meta">Stand ${today().split('-').reverse().join('.')} · ${meta}</p><button onclick="print()">Drucken / als PDF</button>${h}</body></html>`;
 }
 export function outCsv(sel) {
-  const o = {w: 'plan', gl: 'std', ...(sel || {})};
+  const o = {w: 'plan', gl: '__all', ...(sel || {})};
   const q = v => {
     v = String(v ?? '');
     return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
@@ -610,9 +616,13 @@ export function outCsv(sel) {
     ]);
   if (o.w === 'plan' || o.w === 'all') outBooks().forEach(b => row('Plan', '', b));
   if (o.w === 'wish' || o.w === 'all') wishList().forEach(b => row('Merkliste', '', b));
-  if (o.w === 'gift' || o.w === 'all')
-    for (const [id, l] of o.w === 'all' ? glLists() : [[o.gl, glGet(o.gl)]])
-      giftList(id).forEach(b => row('Wunsch', l.n, b));
+  if (o.w === 'gift' || o.w === 'all') {
+    if (o.w === 'gift' && glGet(o.gl)) giftList(o.gl).forEach(b => row('Wunsch', glGet(o.gl).n, b));
+    else {
+      for (const [id, l] of glLists()) giftList(id).forEach(b => row('Wunsch', l.n, b));
+      glNone().forEach(b => row('Wunsch', '', b));
+    }
+  }
   return '\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n');
 }
 export async function outSave(name, data) {
@@ -717,7 +727,7 @@ export async function importCsv(txt) {
     const it = {title};
     const ar = g(c.ar).toLowerCase();
     it.area = ar.startsWith('wunsch') ? 'gift' : ar.startsWith('merk') ? 'wish' : ar.startsWith('plan') ? 'plan' : '';
-    if (it.area === 'gift') it.list = g(c.li) || 'Standard';
+    if (it.area === 'gift') it.list = /^standard$/i.test(g(c.li)) ? '' : g(c.li);
     const y = parseInt(g(c.y), 10);
     if (y >= 2000 && y <= 2200) it.year = y;
     const mv = g(c.m);
@@ -805,11 +815,11 @@ export async function importCsv(txt) {
   }
   const nUpd = plan.filter(p => p.b).length,
     nNew = plan.length - nUpd,
-    gNames = [...new Set(gifts.map(g => g.it.list))];
+    gNames = [...new Set(gifts.map(g => g.it.list))].filter(Boolean);
   if (
     !(await ask(
       'Tabelle laden?',
-      `${plan.length ? `${nUpd} Bücher werden aktualisiert${nNew ? `, ${nNew} neu angelegt` : ''}. ` : ''}${gifts.length ? `${gNames.length === 1 ? 'Wunschliste' : gNames.length + ' Wunschlisten'} (${gNames.join(', ')}): ${gifts.length} Wünsche${gifts.some(g => !g.b) ? `, davon ${gifts.filter(g => !g.b).length} neu auf der Merkliste` : ''}. ` : ''}Die Reihenfolge der Zeilen wird übernommen. Bücher, die nicht in der Tabelle stehen, bleiben unverändert. Mit ↶ kannst du das rückgängig machen.`,
+      `${plan.length ? `${nUpd} Bücher werden aktualisiert${nNew ? `, ${nNew} neu angelegt` : ''}. ` : ''}${gifts.length ? `${gNames.length ? `${gNames.length === 1 ? 'Wunschliste' : gNames.length + ' Wunschlisten'} (${gNames.join(', ')})` : 'Wünsche'}: ${gifts.length} Wünsche${gifts.some(g => !g.b) ? `, davon ${gifts.filter(g => !g.b).length} neu auf der Merkliste` : ''}. ` : ''}Die Reihenfolge der Zeilen wird übernommen. Bücher, die nicht in der Tabelle stehen, bleiben unverändert. Mit ↶ kannst du das rückgängig machen.`,
       'Übernehmen'
     ))
   )
@@ -864,11 +874,11 @@ export async function importCsv(txt) {
     /* Wunschlisten: Reihenfolge und Auswahl aus der Tabelle; fehlende Wünsche sind in dieser Liste nicht dabei */
     const inPlan = new Set(plan.filter(p => p.b).map(p => p.b.id)),
       LS2 = [];
-    for (const name of gNames) {
-      let id = (glLists().find(([, l]) => l.n.toLowerCase() === name.toLowerCase()) || [])[0];
-      if (!id) {
+    for (const name of ['', ...gNames]) {
+      let id = name ? (glLists().find(([, l]) => l.n.toLowerCase() === name.toLowerCase()) || [])[0] : null;
+      if (!id && name) {
         id = 'gl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-        S.gl[id] = {n: name, o: [], x: [], t: Date.now()};
+        S.gl[id] = {n: name, o: [], i: [], x: [], sh: '', t: Date.now()};
       }
       const ids = [];
       for (const g of gifts.filter(g => g.it.list === name)) {
@@ -883,13 +893,14 @@ export async function importCsv(txt) {
         b.owned = false;
         if (!ids.includes(b.id)) ids.push(b.id);
       }
-      LS2.push([id, ids]);
+      if (id) LS2.push([id, ids]);
     }
     /* erst nach allen neuen Wünschen: nicht genannte Wünsche sind in den genannten Listen nicht dabei */
     for (const [id, ids] of LS2) {
       const l = glGet(id);
       l.o = ids;
-      l.x = S.books.filter(b => giftOpen(b) && !ids.includes(b.id)).map(b => b.id);
+      l.i = [...ids];
+      l.x = [];
       glTouch(l);
     }
   }, 'Tabelle übernommen');

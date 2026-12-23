@@ -1,12 +1,12 @@
 /* Hörplan – wunsch: Wunschliste (🎁) aus allen noch nicht vorhandenen Büchern, Teilen als Bild und Text,
-   „Geschenkt bekommen“. Die Reihenfolge fürs Teilen (giftOrd) gilt nur hier, Plan und Merkliste bleiben unberührt. */
+   „Geschenkt bekommen“. Die Reihenfolge einer Liste gilt nur hier, Plan und Merkliste bleiben unberührt. */
 import {drawCard} from './auswertung.js';
 import {covImg} from './cover.js';
 import {ask} from './fenster.js';
 import {covOf} from './cover.js';
 import {openSheet} from './bearbeiten.js';
 import {V} from './zustand.js';
-import {$, MN, S, esc, fdate, find, isWish, kOf, persist, today} from './grundlagen.js';
+import {$, MN, S, esc, fdate, find, isWish, kOf, persist, store, today} from './grundlagen.js';
 import {change} from './speichern.js';
 import {closeSheet2, openSheet2, sheetOnly, toast} from './fenster.js';
 import {LOCAL_DL} from './geraet.js';
@@ -18,43 +18,64 @@ export const giftOpen = b => b.gift && !b.owned && b.status !== 'done' && b.stat
 /* Grundordnung: Merkliste in ihrer Reihenfolge, dann eingeplante nach Monat */
 export const giftAuto = (a, b) =>
   isWish(b) - isWish(a) || (isWish(a) ? a.order - b.order : kOf(a) - kOf(b) || a.order - b.order);
-/* ---------- Benannte Listen ---------- */
-export function glGet(id) {
-  if (!S.gl.std || S.gl.std.del) {
-    /* „Standard“ gibt es immer; frühere eigene Reihenfolge (giftOrd) übernehmen */
-    const o = S.books
-      .filter(b => b.giftOrd > 0)
-      .sort((a, b) => a.giftOrd - b.giftOrd)
-      .map(b => b.id);
-    S.gl.std = {n: 'Standard', o, x: [], t: 0};
+/* ---------- Benannte Listen ----------
+   Jede Liste enthält nur, was eingehakt ist (i), in eigener Reihenfolge (o). Neue Wünsche stehen auf keiner Liste.
+   sh: Tag, an dem die Liste zuletzt verschickt wurde – nur dann warnt die App vor Doppelten. */
+export function glMig() {
+  if (store.mode === 'loading') return;
+  const now = Date.now();
+  if (S.gl.std && !S.gl.std.del) S.gl.std = {n: 'Standard', o: [], i: [], x: [], t: now, del: true};
+  let ch = false;
+  for (const k in S.gl) {
+    const l = S.gl[k];
+    if (l.del || Array.isArray(l.i)) continue;
+    const x = new Set(l.x || []);
+    l.i = S.books.filter(b => giftOpen(b) && !x.has(b.id)).map(b => b.id);
+    l.x = [];
+    l.sh = l.sh || '';
+    l.t = now;
+    ch = true;
   }
-  const l = S.gl[id];
-  return l && !l.del ? l : S.gl.std;
+  if (ch) persist();
 }
-export const glLists = () => [
-  ['std', glGet('std')],
-  ...Object.entries(S.gl)
+export function glGet(id) {
+  glMig();
+  const l = S.gl[id];
+  return l && !l.del && id !== 'std' ? l : null;
+}
+export const glLists = () => {
+  glMig();
+  return Object.entries(S.gl)
     .filter(([k, v]) => k !== 'std' && !v.del)
-    .sort((a, b) => a[1].n.localeCompare(b[1].n, 'de'))
-];
+    .sort((a, b) => a[1].n.localeCompare(b[1].n, 'de'));
+};
 export const glTouch = l => {
   l.t = Date.now();
   persist();
 };
-/* Alle Wünsche in der Reihenfolge der Liste: erst die gemerkte, dann neue Wünsche (automatisch geordnet) am Ende */
-export function giftOrdered(id = 'std') {
-  const l = glGet(id),
+/* Wünsche in der Reihenfolge der Liste (ohne Liste: alle Wünsche, automatisch geordnet) */
+export function giftOrdered(id) {
+  const l = id && glGet(id),
     L = S.books.filter(giftOpen),
-    pos = new Map(l.o.map((x, i) => [x, i])),
+    pos = new Map((l ? l.o : []).map((x, i) => [x, i])),
     own = L.filter(b => pos.has(b.id)).sort((a, b) => pos.get(a.id) - pos.get(b.id)),
     rest = L.filter(b => !pos.has(b.id)).sort(giftAuto);
   return [...own, ...rest];
 }
-/* Wünsche, die in dieser Liste dabei sind (neue sind automatisch dabei) */
-export function giftList(id = 'std') {
-  const x = new Set(glGet(id).x);
-  return giftOrdered(id).filter(b => !x.has(b.id));
+/* Wünsche, die auf dieser Liste stehen; ohne Liste: alle Wünsche */
+export function giftList(id) {
+  const l = id && id !== '__all' && glGet(id);
+  if (!l) return id && id !== '__all' ? [] : giftOrdered();
+  const inc = new Set(l.i);
+  return giftOrdered(id).filter(b => inc.has(b.id));
 }
+/* andere Listen, auf denen ein Wunsch steht ([id, Liste]); shared: nur verschickte */
+export const glOthers = (b, id, shared) =>
+  glLists().filter(([k, l]) => k !== id && l.i.includes(b.id) && (!shared || l.sh));
+/* Bücher dieser Liste, die schon auf einer anderen verschickten Liste stehen */
+export const glDup = id => giftList(id).filter(b => glOthers(b, id, true).length);
+/* Wünsche, die auf keiner Liste stehen */
+export const glNone = () => giftOrdered().filter(b => !glOthers(b, '', false).length);
 export const giftWhere = b => (isWish(b) ? 'Merkliste' : `${MN[b.month - 1]} ${b.year}`);
 
 /* ---------- Text ---------- */
@@ -269,13 +290,14 @@ export function giftShare(lid) {
   }
   sheetOnly('gsh');
   V.gsh = true;
-  V.glEdit = lid === '__new' ? 'new' : null;
-  if (lid && lid !== '__new' && S.gl[lid] && !S.gl[lid].del) {
+  V.glEdit = lid === '__new' || !glLists().length ? 'new' : null;
+  if (lid && glGet(lid)) {
     S.glCur = lid;
     persist();
   }
   openSheet2(`<h3>Wunschliste teilen</h3>
   <div id="glbox"></div>
+  <div id="gmain">
   <div id="gimgs" class="gimgs"><p><span class="spin"></span></p></div>
   <label class="chk"><input type="checkbox" id="go_len"${S.gopt.len ? ' checked' : ''}> Längen anzeigen</label>
   <label class="chk"><input type="checkbox" id="go_link"${S.gopt.link ? ' checked' : ''}> Links zu Audible/Spotify mitschicken (im Text)</label>
@@ -284,43 +306,61 @@ export function giftShare(lid) {
   <span class="lbl">Bücher und Reihenfolge</span><ol class="gord" id="gord"></ol>
   <div class="acts"><button class="btn" id="gauto">Automatisch ordnen</button></div>
   <div class="acts"><button class="btn pri" id="gshare">Teilen</button><button class="btn" id="gcopy">Nur Text kopieren</button><button class="btn" id="gsave">Bild speichern</button><button class="btn" data-close>Schließen</button></div>
-  <p class="meta">„Teilen“ öffnet das Teilen-Menü deines Handys, z. B. für WhatsApp: Bild und Text gehen zusammen raus.</p>`);
+  <p class="meta">„Teilen“ öffnet das Teilen-Menü deines Handys, z. B. für WhatsApp: Bild und Text gehen zusammen raus.</p></div>`);
   giftRefresh();
 }
 let gTimer = 0;
-export const glCur = () => (S.gl[S.glCur] && !S.gl[S.glCur].del ? S.glCur : 'std');
+export const glCur = () => (glGet(S.glCur) ? S.glCur : (glLists()[0] || [''])[0]);
+const shTxt = l => (l.sh ? `verschickt am ${fdate(l.sh)}` : 'noch nicht verschickt');
 export function glBox() {
   const cur = glCur(),
-    edit = V.glEdit;
+    edit = V.glEdit,
+    L = glLists();
+  if (!cur) {
+    $('#glbox').innerHTML = `<label class="f" for="glin">Für wen ist die Liste?</label>
+  <div class="glrow"><input type="text" id="glin" maxlength="40" placeholder="z. B. Für Christina" aria-label="Name der Liste"><button type="button" class="btn sm pri" id="glok">Anlegen</button></div>
+  <p class="meta">Jede Liste ist für eine Person oder eine Runde. Steht ein Buch schon auf einer verschickten Liste, warnt die App – so wird nichts doppelt geschenkt.</p>`;
+    setTimeout(() => $('#glin') && $('#glin').focus(), 30);
+    return;
+  }
+  const l = glGet(cur);
   $('#glbox').innerHTML = `<label class="f" for="glsel">Liste</label>
-  <div class="glrow"><select id="glsel" class="sel">${glLists()
-    .map(([k, l]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(l.n)} (${giftList(k).length})</option>`)
-    .join(
-      ''
-    )}<option value="__new">＋ Neue Liste …</option></select>${cur !== 'std' ? '<button type="button" class="btn sm" id="glren">Umbenennen</button><button type="button" class="btn sm del" id="gldel">Löschen</button>' : ''}</div>
-  ${edit ? `<div class="glrow"><input type="text" id="glin" maxlength="40" placeholder="z. B. Für Christina" value="${edit === 'ren' ? esc(glGet(cur).n) : ''}" aria-label="Name der Liste"><button type="button" class="btn sm pri" id="glok">${edit === 'ren' ? 'Umbenennen' : 'Anlegen'}</button><button type="button" class="btn sm" id="glno">Abbrechen</button></div>` : ''}
-  <p class="meta">Jede Liste merkt sich, welche Bücher dabei sind und in welcher Reihenfolge. Neue Wünsche sind in allen Listen automatisch dabei.</p>`;
+  <div class="glrow"><select id="glsel" class="sel">${L.map(([k, x]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(x.n)} (${giftList(k).length})</option>`).join('')}<option value="__new">＋ Neue Liste …</option></select><button type="button" class="btn sm" id="glren">Umbenennen</button><button type="button" class="btn sm del" id="gldel">Löschen</button></div>
+  ${edit ? `<div class="glrow"><input type="text" id="glin" maxlength="40" placeholder="z. B. Für Christina" value="${edit === 'ren' ? esc(l.n) : ''}" aria-label="Name der Liste"><button type="button" class="btn sm pri" id="glok">${edit === 'ren' ? 'Umbenennen' : 'Anlegen'}</button><button type="button" class="btn sm" id="glno">Abbrechen</button></div>` : ''}
+  <p class="meta">„${esc(l.n)}“: ${shTxt(l)}. Auf einer Liste steht nur, was du einhakst – neue Wünsche kommen auf keine Liste.</p>`;
   if (edit) setTimeout(() => $('#glin') && $('#glin').focus(), 30);
 }
+const othTxt = (b, id) =>
+  glOthers(b, id, false)
+    .map(([, x]) => `„${esc(x.n)}“${x.sh ? ` (verschickt am ${fdate(x.sh)})` : ''}`)
+    .join(', ');
 export function giftRefresh() {
   if (!V.gsh) return;
   /* „Deine Listen“ im Hintergrund gleich mitziehen: neue, umbenannte, gelöschte Listen und Zahl der Wünsche */
   if (V.tab === 'wish') renderWish();
-  const id = glCur(),
-    x = new Set(glGet(id).x),
-    A = giftOrdered(id),
-    L = A.filter(b => !x.has(b.id)),
-    X = A.filter(b => x.has(b.id));
+  const id = glCur();
   glBox();
+  $('#gmain').classList.toggle('hide', !id);
+  if (!id) return;
+  const inc = new Set(glGet(id).i),
+    A = giftOrdered(id),
+    L = A.filter(b => inc.has(b.id)),
+    R = A.filter(b => !inc.has(b.id)),
+    N = R.filter(b => !glOthers(b, id, false).length),
+    O = R.filter(b => glOthers(b, id, false).length);
+  const off = b =>
+    `<li data-gid="${esc(b.id)}" class="gx"><input type="checkbox" data-gx aria-label="„${esc(b.title)}“ auf diese Liste"><span><b>${esc(b.title)}</b><small class="meta">${esc(giftWhere(b))}${glOthers(b, id, false).length ? ' · auf ' + othTxt(b, id) : ''}</small></span></li>`;
   $('#gord').innerHTML =
-    L.map(
-      (b, i) =>
-        `<li data-gid="${esc(b.id)}"><input type="checkbox" checked data-gx aria-label="„${esc(b.title)}“ in dieser Liste"><span><b>${esc(b.title)}</b><small class="meta">${esc(giftWhere(b))}</small></span><button type="button" class="ib2" data-gup aria-label="„${esc(b.title)}“ nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="ib2" data-gdn aria-label="„${esc(b.title)}“ nach unten"${i < L.length - 1 ? '' : ' disabled'}>↓</button></li>`
-    ).join('') +
-    X.map(
-      b =>
-        `<li data-gid="${esc(b.id)}" class="gx"><input type="checkbox" data-gx aria-label="„${esc(b.title)}“ in dieser Liste"><span><b>${esc(b.title)}</b><small class="meta">nicht in dieser Liste</small></span></li>`
-    ).join('');
+    (L.length ? '' : '<li class="ghd meta">Noch nichts auf dieser Liste – unten einhaken.</li>') +
+    L.map((b, i) => {
+      const w = glOthers(b, id, true);
+      return `<li data-gid="${esc(b.id)}"${w.length ? ' class="gdup"' : ''}><input type="checkbox" checked data-gx aria-label="„${esc(b.title)}“ auf dieser Liste"><span><b>${esc(b.title)}</b><small class="meta">${esc(giftWhere(b))}</small>${w.length ? `<small class="gw">⚠ auch auf ${w.map(([, x]) => `„${esc(x.n)}“ (verschickt am ${fdate(x.sh)})`).join(', ')}</small>` : ''}</span><button type="button" class="ib2" data-gup aria-label="„${esc(b.title)}“ nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="ib2" data-gdn aria-label="„${esc(b.title)}“ nach unten"${i < L.length - 1 ? '' : ' disabled'}>↓</button></li>`;
+    }).join('') +
+    (N.length
+      ? `<li class="ghd"><b>Neu – noch auf keiner Liste (${N.length})</b> <button type="button" class="lnk" id="gall">alle einhaken</button></li>` +
+        N.map(off).join('')
+      : '') +
+    (O.length ? `<li class="ghd"><b>Auf anderen Listen (${O.length})</b></li>` + O.map(off).join('') : '');
   $('#gshare').disabled = !L.length;
   {
     const nn = L.filter(b => !b.narrator.trim()),
@@ -696,6 +736,13 @@ export function init() {
       openSheet(fx.dataset.gfix);
       return;
     }
+    if (e.target.id === 'gall') {
+      const l = glGet(glCur());
+      l.i = [...new Set([...l.i, ...glNone().map(b => b.id)])];
+      glTouch(l);
+      giftRefresh();
+      return;
+    }
     if (e.target.id === 'gauto') {
       const l = glGet(glCur());
       l.o = [];
@@ -711,7 +758,8 @@ export function init() {
     }
     if (e.target.id === 'glno') {
       V.glEdit = null;
-      glBox();
+      if (!glCur()) closeSheet2();
+      else glBox();
       return;
     }
     if (e.target.id === 'glok') {
@@ -722,10 +770,13 @@ export function init() {
         l.n = n;
         glTouch(l);
       } else {
-        const id = 'l' + Date.now().toString(36);
-        S.gl[id] = {n, o: [], x: [], t: Date.now()};
+        const id = 'l' + Date.now().toString(36),
+          first = !glLists().length,
+          nn = first ? glNone().map(b => b.id) : [];
+        S.gl[id] = {n, o: [], i: nn, x: [], sh: '', t: Date.now()};
         S.glCur = id;
         persist();
+        if (nn.length) toast(`${nn.length} Wünsche übernommen – abhaken, was nicht auf diese Liste soll`);
       }
       V.glEdit = null;
       giftRefresh();
@@ -737,18 +788,42 @@ export function init() {
         !(await ask('Liste löschen?', `Die Liste „${l.n}“ wird gelöscht. Deine Wünsche bleiben erhalten.`, 'Löschen'))
       )
         return;
-      S.gl[glCur()] = {n: l.n, o: [], x: [], t: Date.now(), del: true};
-      S.glCur = 'std';
+      S.gl[glCur()] = {n: l.n, o: [], i: [], x: [], t: Date.now(), del: true};
+      S.glCur = '';
       persist();
       giftRefresh();
       return;
     }
-    const L = giftList(glCur()),
+    if (!['gcopy', 'gsave', 'gshare'].includes(e.target.id)) return;
+    const lid = glCur(),
+      l = glGet(lid);
+    if (!l) return;
+    /* vorher: schon auf einer anderen verschickten Liste? */
+    const D = glDup(lid);
+    if (D.length) {
+      const ok = await ask(
+        'Schon auf einer anderen Liste',
+        `${andList(D.map(b => `„${b.title}“`))} ${D.length === 1 ? 'steht' : 'stehen'} schon auf einer verschickten Liste (${[...new Set(D.flatMap(b => glOthers(b, lid, true).map(([, x]) => x.n)))].join(', ')}). Dann wird es vielleicht doppelt geschenkt.`,
+        'Trotzdem teilen',
+        'Herausnehmen'
+      );
+      if (!ok) {
+        const dx = new Set(D.map(b => b.id));
+        l.i = l.i.filter(x => !dx.has(x));
+        glTouch(l);
+        giftRefresh();
+        toast(`${D.length} ${D.length === 1 ? 'Buch' : 'Bücher'} von „${l.n}“ genommen`);
+        return;
+      }
+    }
+    const L = giftList(lid),
       text = giftText(L, S.gopt);
+    let done = false;
     if (e.target.id === 'gcopy') {
       try {
         await navigator.clipboard.writeText(text);
         toast('Text kopiert – in WhatsApp einfügen');
+        done = true;
       } catch (x) {
         toast('Kopieren nicht möglich');
       }
@@ -757,6 +832,7 @@ export function init() {
       for (const g of gimg)
         try {
           await LOCAL_DL.save({filename: g.file, data: g.blob});
+          done = true;
         } catch (x) {}
     if (e.target.id === 'gshare') {
       const files = gimg.map(g => new File([g.blob], g.file, {type: 'image/png'}));
@@ -767,7 +843,21 @@ export function init() {
           await navigator.clipboard.writeText(text);
           toast('Teilen geht hier nicht – Text wurde kopiert');
         }
+        done = true;
       } catch (x) {}
+    }
+    if (
+      done &&
+      (await ask(
+        'Liste verschickt?',
+        `Dann merkt sich die App „${l.n}“ als verschickt und warnt, wenn ein Buch daraus auch auf einer anderen Liste landet.`,
+        'Ja, verschickt',
+        'Später'
+      ))
+    ) {
+      l.sh = today();
+      glTouch(l);
+      giftRefresh();
     }
   });
   $('#sh2').addEventListener('change', e => {
@@ -785,7 +875,7 @@ export function init() {
     if (e.target.dataset.gx != null) {
       const l = glGet(glCur()),
         id = e.target.closest('[data-gid]').dataset.gid;
-      l.x = e.target.checked ? l.x.filter(x => x !== id) : [...new Set([...l.x, id])];
+      l.i = e.target.checked ? [...new Set([...l.i, id])] : l.i.filter(x => x !== id);
       glTouch(l);
       giftRefresh();
       return;

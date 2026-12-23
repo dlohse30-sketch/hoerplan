@@ -3,7 +3,7 @@
 import {NEWS, vKey, vName} from './neues.js';
 import {giftOrdered} from './wunsch.js';
 import {COV, covCut, covDetect, covFromFile, covOf, covSet} from './cover.js';
-import {giftList, giftShare, giftText, giftedSheet, thankShare} from './wunsch.js';
+import {giftList, giftShare, giftText, giftedSheet, glDup, glLists, glNone, thankShare} from './wunsch.js';
 import {computePlan} from './tempo.js';
 import {fromWish, toWish} from './merkliste.js';
 import {WK, isWish, spoNeed, wishList} from './grundlagen.js';
@@ -119,6 +119,9 @@ export function init() {
     giftedSheet,
     thankShare,
     giftOrdered,
+    glDup,
+    glLists,
+    glNone,
     giftText,
     giftShare,
     vName,

@@ -438,3 +438,6 @@ body.simple:not(.advon) .setd.adv{display:none}
 .obdots{display:flex;gap:6px;margin:4px 0 10px}.obdots i{width:8px;height:8px;border-radius:50%;background:var(--line,#ccd)}.obdots i.ok{background:var(--acc)}.obdots i.on{background:var(--acc);width:22px;border-radius:4px}
 .obnav{margin-top:16px}.obform{margin-top:10px}
 .obbl small{white-space:nowrap}
+.gord .ghd{display:block;padding:12px 0 4px;border:0;font-size:14px}
+.gord li.gdup{background:light-dark(#fff3ef,#3a2220)}
+.gord .gw{display:block;color:var(--accink);font-size:13px;margin-top:2px}

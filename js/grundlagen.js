@@ -142,7 +142,7 @@ export const S = {
   hint: {more: 0, ser: 0, drv: '', bk: 0} /* einmalige Hinweise */,
   thg: {} /* Danke: eigene Anrede je Person {name klein: Anrede} */,
   gl: {} /* benannte Wunschlisten: {id: {n: Name, o: [Reihenfolge], x: [nicht dabei], t, del}} */,
-  glCur: 'std',
+  glCur: '',
   pcov: true /* Cover im Plan zeigen */,
   logFix: {} /* von Hand korrigierte Hörtage: {Datum: {v: Minuten, t}} – haben beim Abgleich Vorrang */
 };
@@ -188,7 +188,15 @@ export function loadExtra(d) {
       if (!/^[a-z0-9]{1,20}$/.test(k) || !v || typeof v !== 'object') continue;
       const t = +v.t || 0;
       if (o[k] && (o[k].t || 0) > t) continue;
-      o[k] = {n: str(v.n).slice(0, 40) || 'Liste', o: ids(v.o), x: ids(v.x), t, ...(v.del ? {del: true} : {})};
+      o[k] = {
+        n: str(v.n).slice(0, 40) || 'Liste',
+        o: ids(v.o),
+        x: ids(v.x),
+        ...(Array.isArray(v.i) ? {i: ids(v.i)} : {}),
+        sh: /^\d{4}-\d\d-\d\d$/.test(v.sh || '') ? v.sh : '',
+        t,
+        ...(v.del ? {del: true} : {})
+      };
     }
     S.gl = o;
   }

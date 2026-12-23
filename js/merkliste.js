@@ -1,7 +1,8 @@
 /* Hörplan – merkliste: Bücher ohne Monat („irgendwann hören“).
    Sie liegen im Platzhalter-Monat WK, sind fest (pinned) und zählen nirgends als geplant. */
 import {glLists, gotHTML, isGot, thankShare} from './wunsch.js';
-import {giftOrdered} from './wunsch.js';
+import {giftOrdered, glDup, glNone} from './wunsch.js';
+import {fdate} from './grundlagen.js';
 import {covImg} from './cover.js';
 import {giftDetails} from './wunsch.js';
 import {giftList, giftShare, giftWhere} from './wunsch.js';
@@ -104,14 +105,17 @@ export function renderWish() {
     <p class="meta">${G.length ? `${G.length} ${G.length === 1 ? 'Buch' : 'Bücher'}, die du dir wünschst – aus der Merkliste und aus dem Plan.` : 'Noch keine Wünsche. Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast.'}</p>
     ${
       G.length
-        ? `<div class="acts"><button class="btn pri" id="gopen">Wunschliste teilen</button></div>
-    <details class="bcd glov"${glLists().length > 1 ? ' open' : ''}><summary><span class="bcn">Deine Listen</span><span class="meta">${glLists().length}</span></summary>
+        ? `<div class="acts"><button class="btn pri" id="gopen">${glLists().length ? 'Wunschliste teilen' : 'Liste anlegen und teilen'}</button></div>
+    <details class="bcd glov"${glLists().length ? ' open' : ''}><summary><span class="bcn">Deine Listen</span><span class="meta">${glLists().length}</span></summary>
+    ${glLists().length ? '' : '<p class="meta">Noch keine Liste. Lege für jede Person oder Runde eine an – steht ein Buch schon auf einer verschickten Liste, warnt die App.</p>'}
     <ul class="dl">${glLists()
-      .map(
-        ([k, l]) =>
-          `<li><span><b>${esc(l.n)}</b><small class="meta"> · ${giftList(k).length} von ${G.length} Wünschen</small></span><button type="button" class="lnk" data-glopen="${k}">Ansehen und teilen ›</button></li>`
-      )
-      .join('')}</ul>
+      .map(([k, l]) => {
+        const nd = glDup(k).length;
+        return `<li><span><b>${esc(l.n)}</b><small class="meta"> · ${giftList(k).length} von ${G.length} Wünschen · ${l.sh ? 'verschickt am ' + fdate(l.sh) : 'noch nicht verschickt'}${nd ? ` · <span class="w2">⚠ ${nd} doppelt</span>` : ''}</small></span><button type="button" class="lnk" data-glopen="${k}">Ansehen und teilen ›</button></li>`;
+      })
+      .join(
+        ''
+      )}</ul>${glLists().length && glNone().length ? `<p class="meta">${glNone().length} ${glNone().length === 1 ? 'Wunsch steht' : 'Wünsche stehen'} noch auf keiner Liste.</p>` : ''}
     <div class="acts"><button type="button" class="btn sm" data-glopen="__new">＋ Neue Liste</button></div></details>
     <div class="wl">${G.map((b, i) => `<div class="row wrow" data-wid="${esc(b.id)}"><span class="wn" aria-hidden="true">${i + 1}</span>${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>🎁 ${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, ...giftDetails(b, {len: true}).filter(x => !/^(Audible|Spotify)$/.test(x)), giftWhere(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div>`
         : ''
