@@ -1,8 +1,15 @@
 /* Hörplan – import */
+import {V} from './zustand.js';
+import {parseBooksText} from './text.js';
+import {OCR_MAX,ocrBooks} from './ocr.js';
+import {$,S,curK,endOrder,esc,find,findDup,hm,isEst,isOpen,kOf,mk,preferOpen,srcName,str,today} from './grundlagen.js';
+import {closeSheet2,openSheet2,sheetOnly,toast} from './fenster.js';
+import {change} from './speichern.js';
+import {colApply,colByTitle,colIdOf,colKids,colNext,colOwned,colPos,colTot,colWhere} from './sammelband.js';
 /* ---------- Import per Screenshot ---------- */
-let imp=null;
-const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
-async function runImport(files){
+
+export const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
+export async function runImport(files){
   if(!files.length)return;
   const pics=[...files].slice(0,OCR_MAX);
   openSheet2(`<h3>Screenshot wird gelesen</h3><p><span class="spin"></span>Texterkennung liest ${pics.length===1?'den Screenshot':pics.length+' Screenshots'} … Beim ersten Mal werden die Sprachdaten geladen, das kann etwas dauern.</p><div class="acts"><button class="btn" data-close id="impstop">Abbrechen</button></div>`);
@@ -13,7 +20,7 @@ async function runImport(files){
     openSheet2(`<h3>Import nicht möglich</h3><p>Der Screenshot konnte nicht gelesen werden. Bitte noch einmal versuchen oder „Text einfügen“ nutzen.</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
   buildImport(items);
 }
-function buildImport(items){
+export function buildImport(items){
   const rows=[],seen=new Set();
   for(const it of items){
     if(!it||typeof it!=='object')continue;
@@ -51,7 +58,7 @@ function buildImport(items){
       rows.push({kind:'new',n,d:[[str(it.author),L?hm(L)+' Std.':'Länge unbekannt',fin?'gehört':own?'vorhanden':''].filter(Boolean).join(' · ')],title});
     }
   }
-  sheetOnly('imp');imp={rows};
+  sheetOnly('imp');V.imp={rows};
   const act=rows.filter(r=>r.kind!=='same'),same=rows.length-act.length;
   if(!rows.length){openSheet2(`<h3>Nichts erkannt</h3><p>Auf dem Screenshot wurde kein Hörbuch gefunden.</p><p class="meta">Am besten klappt es mit der Detailseite eines Buchs (Titel, „Hörbuch · 30h 6m“, Von / Gesprochen von) oder mit der Bibliotheksliste. Im Vollbild-Player steht der Titel oft nur auf dem Cover – den erkennt die App nur, wenn das Buch schon im Plan ist.</p>${window.lastOcrText?`<details class="bcd"><summary><span class="bcn">Erkannter Text anzeigen</span></summary><pre class="ocrt">${esc(window.lastOcrText.trim().slice(0,3000))}</pre></details>`:''}<div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
   const li=rows.map((r,i)=>r.kind==='same'?'':`<li><input type="checkbox" checked data-i="${i}" aria-label="Übernehmen"><span><b><span class="k${r.kind==='new'?' n':''}">${r.kind==='new'?'neu':'ändern'}</span>${esc(r.title)}</b><span class="meta">${r.d.map(esc).join(' · ')}</span>${r.kind==='new'?`<label class="colchk"><input type="checkbox" data-col="${i}"> Sammelband – aufteilen</label>`:''}</span></li>`).join('');
@@ -62,15 +69,15 @@ function buildImport(items){
   <div class="acts">${act.length?'<button class="btn pri" id="impgo">Übernehmen</button>':''}<button class="btn" data-close>${act.length?'Abbrechen':'Schließen'}</button></div>`);
   if(act.length)$('#impgo').onclick=applyImport;
 }
-function applyImport(){
-  if(!imp)return;
+export function applyImport(){
+  if(!V.imp)return;
   const on=new Set([...document.querySelectorAll('#sh2 [data-i]')].filter(x=>x.checked).map(x=>+x.dataset.i));
   const col=new Set([...document.querySelectorAll('#sh2 [data-col]')].filter(x=>x.checked).map(x=>+x.dataset.col)),colIds=[];
   const where=($('#impwhere')||{}).value||'end';
   const cur=curK();
   let n=0;
   change(()=>{
-    imp.rows.forEach((r,i)=>{
+    V.imp.rows.forEach((r,i)=>{
       if(!on.has(i))return;n++;
       if(r.kind==='upd')Object.assign(r.b,r.p);
       else if(r.kind==='col'){if(r.pos!==null)colApply(r.cid,r.pos,today());if(r.own){const k=colKids(r.cid);k[0].owned=true;colOwned(k[0])}}
@@ -81,11 +88,15 @@ function applyImport(){
     });
   },'');
   closeSheet2();toast(n?`${n} ${n===1?'Änderung':'Änderungen'} übernommen`:'Nichts übernommen',!!n);
-  if(colIds.length){colQueue=colIds;colNext()}
+  if(colIds.length){V.colQueue=colIds;colNext()}
 }
 /* ---------- Text einfügen (z. B. aus Google Lens kopiert) ---------- */
-function openPaste(){openSheet2(`<h3>Text einfügen</h3><p class="meta">Kopierten Text aus deiner Hörbuch-App hier einfügen. Erkannt werden Titel, „Von …“, Längen wie „15h 28min“ und Restzeiten wie „4h 23min übrig“.</p><textarea class="pastea" id="pastet" placeholder="Text hier einfügen" aria-label="Kopierter Text"></textarea><div class="acts"><button class="btn pri" id="pastego">Auswerten</button><button class="btn" data-close>Abbrechen</button></div>`)}
+export function openPaste(){openSheet2(`<h3>Text einfügen</h3><p class="meta">Kopierten Text aus deiner Hörbuch-App hier einfügen. Erkannt werden Titel, „Von …“, Längen wie „15h 28min“ und Restzeiten wie „4h 23min übrig“.</p><textarea class="pastea" id="pastet" placeholder="Text hier einfügen" aria-label="Kopierter Text"></textarea><div class="acts"><button class="btn pri" id="pastego">Auswerten</button><button class="btn" data-close>Abbrechen</button></div>`)}
+
+
+export function init(){
 document.addEventListener('click',e=>{
   if(e.target.id==='pasteb'){openPaste();return}
   if(e.target.id==='pastego'){const t=($('#pastet')||{}).value||'';const items=parseBooksText(t,S.books);if(!items.length){toast('Im Text wurde kein Buch erkannt');return}buildImport(items)}
 });
+}

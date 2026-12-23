@@ -1,6 +1,18 @@
 /* Hörplan – ansichten */
+import {V} from './zustand.js';
+import {$,FI,MN,MS,S,SRC,T,curK,esc,facK,fdate,fmt,heardOf,hm,hrs,inMonth,issues,kOf,planOf,rem,serKey,spT,srcName,store,sum,undoStack,view,ymi} from './grundlagen.js';
+import {migrateSrc,saveLocal} from './speichern.js';
+import {setTab} from './bearbeiten.js';
+import {paceDay,renderHint,renderSetPace} from './tempo.js';
+import {achHTML,maybeRecap,serStats,weekInfo} from './erfolge.js';
+import {genreBars,heatHTML,keyBars} from './auswertung.js';
+import {credSum,monthBadges,srcSetHTML} from './quellen.js';
+import {narHTML,renderNext,renderSeries} from './reihen.js';
+import {renderAch,renderAchTeaser} from './spiel.js';
+import {pauseText,qPlanSet} from './aufgaben.js';
+import {DRV,driveLine} from './drive.js';
 /* ---------- Kopfbereich ---------- */
-function renderHero(){
+export function renderHero(){
   const t=new Date(),cur=curK(),v=ymi(view.y,view.m),sp=S.speed;
   $('#mname').textContent=MN[view.m-1]+' '+view.y;
   const bs=S.books.filter(b=>b.year===view.y&&b.month===view.m);
@@ -41,13 +53,13 @@ function renderHero(){
 }
 
 /* ---------- Liste ---------- */
-$('#chips').innerHTML=FI.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${k===filter}">${l}</button>`).join('');
-function match(b){
-  const q=query.trim().toLowerCase();
-  const f=filter==='all'||(filter==='owned'?b.owned:filter==='chk'?issues(b).lvl>0:filter==='aud'||filter==='spo'?b.src===filter:b.status===filter);
+
+export function match(b){
+  const q=V.query.trim().toLowerCase();
+  const f=V.filter==='all'||(V.filter==='owned'?b.owned:V.filter==='chk'?issues(b).lvl>0:V.filter==='aud'||V.filter==='spo'?b.src===V.filter:b.status===V.filter);
   return f&&(!q||[b.title,b.author,b.narrator,b.series,b.genre,b.note].join(' ').toLowerCase().includes(q));
 }
-function rowHTML(b){
+export function rowHTML(b){
   const st=b.status,pct=b.min?Math.min(100,b.heard/b.min*100):0;
   const is=issues(b),wc=is.lvl===2?'w2':'w1';
   const len=is.noLen?`<span class="${wc}">Länge fehlt</span>`:is.est?`<span class="${wc}">~${hm(b.min)} Std.</span>`:hm(b.min)+' Std.';
@@ -58,7 +70,7 @@ function rowHTML(b){
   const tags=(sc?`<span class="tag src-${sc[0]}">${sc[2]}</span>`:'')+(b.round>1?`<span class="tag">${b.round}. Mal</span>`:'')+(ss&&ss.total>1?`<span class="tag">Reihe ${ss.done}/${ss.total}</span>`:'')+(QPS.has(b.id)?'<span class="tag qtag" title="gehört zur Monatsaufgabe „Monatsplan schaffen“">🎯 Aufgabe</span>':'')+(b.pinned?'<span class="tag">fest</span>':'')+(b.owned?'<span class="tag">vorhanden</span>':'')+(st==='run'?'<span class="tag">läuft</span>':'')+(st==='pause'?'<span class="tag">pausiert</span>':'')+(st==='dnf'?'<span class="tag">abgebrochen</span>':'')+(b.rating?'<span class="tag">'+'★'.repeat(b.rating)+'</span>':'');
   return`<div class="row ${st}${is.lvl?' iss'+is.lvl:''}" data-id="${esc(b.id)}"><button class="grip" data-grip aria-label="Verschieben: ziehen oder Pfeiltaste hoch/runter">⋮⋮</button><button class="ck" data-ck aria-pressed="${st==='done'}" aria-label="${st==='done'?'Wieder als offen markieren':'Als gehört abhaken'}"><span>${st==='done'?'✓':''}</span></button><button class="bd" data-ed><strong>${esc(b.title)}</strong><span class="meta">${meta}${tags}</span>${st==='run'?`<span class="pb"><i style="width:${pct}%"></i></span>`:''}</button>${st==='run'?'<button class="stb" data-stand>Stand</button>':''}</div>`;
 }
-function renderList(){
+export function renderList(){
   const el=$('#list');
   if(!S.books.length){
     const busy=store.mode==='loading';
@@ -69,9 +81,9 @@ function renderList(){
   const cur=curK();
   const ks=S.books.map(b=>kOf(b));const first=Math.min(...ks);const hi=Math.max(...ks,cur);
   {const n=S.books.filter(b=>issues(b).lvl>0).length,c=document.querySelector('#chips [data-f="chk"]');if(c)c.textContent=n?`Prüfen ${n}`:'Prüfen'}
-  const filt=filter!=='all'||!!query.trim();let h='';
-  const from=filt||showPast||first>=cur?first:cur;
-  if(!filt&&first<cur)h+=`<button class="add" id="past">${showPast?'Vergangene Monate ausblenden':`Vergangene Monate anzeigen (${MS[first%12]} ${Math.floor(first/12)} – ${MS[(cur-1)%12]} ${Math.floor((cur-1)/12)})`}</button>`;
+  const filt=V.filter!=='all'||!!V.query.trim();let h='';
+  const from=filt||V.showPast||first>=cur?first:cur;
+  if(!filt&&first<cur)h+=`<button class="add" id="past">${V.showPast?'Vergangene Monate ausblenden':`Vergangene Monate anzeigen (${MS[first%12]} ${Math.floor(first/12)} – ${MS[(cur-1)%12]} ${Math.floor((cur-1)/12)})`}</button>`;
   const lo=from-from%3;
   for(let qs=lo;qs<=hi;qs+=3){
     const y=Math.floor(qs/12),qn=(qs%12)/3+1,key=y+'-'+qn;
@@ -92,13 +104,13 @@ function renderList(){
 }
 
 /* ---------- Statistik ---------- */
-const sp={mode:'year',k:ymi(T.getFullYear(),T.getMonth()+1),from:null,to:null};
-const MODES=[['month','Monat'],['quarter','Quartal'],['year','Jahr'],['all','Gesamt'],['custom','Zeitraum']];
-const ymStr=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
-const ymParse=s=>{const m=/^(\d{4})-(\d{2})$/.exec(s||'');return m?ymi(+m[1],+m[2]):null};
-const mLabel=k=>MS[k%12]+' '+Math.floor(k/12);
-const mShort=k=>MS[k%12]+' '+String(Math.floor(k/12)).slice(2);
-function range(){
+export let sp;
+export const MODES=[['month','Monat'],['quarter','Quartal'],['year','Jahr'],['all','Gesamt'],['custom','Zeitraum']];
+export const ymStr=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
+export const ymParse=s=>{const m=/^(\d{4})-(\d{2})$/.exec(s||'');return m?ymi(+m[1],+m[2]):null};
+export const mLabel=k=>MS[k%12]+' '+Math.floor(k/12);
+export const mShort=k=>MS[k%12]+' '+String(Math.floor(k/12)).slice(2);
+export function range(){
   const ks=S.books.map(b=>kOf(b)),mn=Math.min(...ks),mx=Math.max(...ks),k=sp.k;
   if(sp.mode==='month')return[k,k,MN[k%12]+' '+Math.floor(k/12)];
   if(sp.mode==='quarter'){const a=k-k%3;return[a,a+2,`Q${(a%12)/3+1} ${Math.floor(a/12)}`]}
@@ -106,7 +118,7 @@ function range(){
   if(sp.mode==='all')return[mn,mx,`${mLabel(mn)} – ${mLabel(mx)}`];
   let a=sp.from??mn,b=sp.to??mx;if(a>b)[a,b]=[b,a];return[a,b,a===b?mLabel(a):`${mLabel(a)} – ${mLabel(b)}`];
 }
-function cmpHTML(B,Bp,pa,pb){
+export function cmpHTML(B,Bp,pa,pb){
   const f=X=>{const d=X.filter(x=>x.status==='done'),r=d.filter(x=>x.rating);return{h:sum(X,heardOf),p:sum(X,planOf),n:d.length,r:r.length?sum(r,x=>x.rating)/r.length:0}};
   const c=f(B),p=f(Bp),dl=(x,y,fm)=>{const d=x-y;return d?`<em class="${d>0?'up':'dn'}">${d>0?'+':'−'}${fm(Math.abs(d))}</em>`:'<em>±0</em>'};
   const H=v=>Math.round(v/60)+' Std.',N=v=>String(v),R=v=>v.toLocaleString('de-DE',{maximumFractionDigits:1});
@@ -116,8 +128,8 @@ function cmpHTML(B,Bp,pa,pb){
   <div><span>Bücher fertig</span><b>${c.n}</b><b>${p.n}</b>${dl(c.n,p.n,N)}</div>
   <div><span>Ø Bewertung</span><b>${c.r?R(c.r)+' ★':'–'}</b><b>${p.r?R(p.r)+' ★':'–'}</b>${c.r&&p.r?dl(c.r,p.r,R):'<em>–</em>'}</div></div>`;
 }
-let statSub='ov';
-function renderStats(){
+export let statSub='ov';
+export function renderStats(){
   const el=$('#vstats');
   if(!S.books.length){el.innerHTML='<p class="meta" style="padding:24px 0">Noch keine Bücher im Plan.</p>';return}
   const [a,b,label]=range(),m=sp.mode;
@@ -174,20 +186,11 @@ function renderStats(){
     ${narS}`;
   el.innerHTML=ctl+`<div class="asub" role="tablist">${tabs.map(([k,t])=>`<button role="tab" aria-selected="${statSub===k}" class="${statSub===k?'on':''}" data-ssub="${k}">${t}</button>`).join('')}</div>`+body;
 }
-$('#vstats').addEventListener('click',e=>{
-  const c=e.target.closest('[data-sm]');
-  if(c){const [a,b]=range();const nm=c.dataset.sm;if(nm==='custom'){sp.from=a;sp.to=b}else if(sp.mode==='custom'||sp.mode==='all')sp.k=Math.min(b,ymi(T.getFullYear(),T.getMonth()+1))>=a?Math.min(b,ymi(T.getFullYear(),T.getMonth()+1)):a;sp.mode=nm;renderStats();return}
-  const s=e.target.closest('[data-step]');
-  if(s){sp.k+=(+s.dataset.step)*({month:1,quarter:3,year:12}[sp.mode]||1);renderStats()}
-});
-$('#vstats').addEventListener('change',e=>{
-  if(e.target.id==='scmp'){sp.cmp=e.target.checked;renderStats();return}
-  if(e.target.id==='sfrom'){const v=ymParse(e.target.value);if(v!=null){sp.from=v;renderStats()}}
-  if(e.target.id==='sto'){const v=ymParse(e.target.value);if(v!=null){sp.to=v;renderStats()}}
-});
+
+
 
 /* ---------- Einstellungen ---------- */
-function renderSet(){
+export function renderSet(){
   try{$('#srcset').innerHTML=srcSetHTML()}catch(e){}
   {const g=$('#gamon');if(g)g.checked=S.gam!==false;try{$('#gpzst').textContent=pauseText()}catch(e){}}
   try{renderSetPace()}catch(e){}
@@ -202,16 +205,34 @@ function renderSet(){
     sv('sv_stt',typeof driveLine==='function'?driveLine():'nur auf diesem Gerät');sv('sv_gam',S.gam!==false?'an':'aus')}catch(e){}
 }
 
-let QPS=new Set();
-function render(){migrateSrc();pdCache=null;serStats.c=null;try{QPS=typeof qPlanSet==='function'?qPlanSet():new Set()}catch(e){QPS=new Set()}renderHero();try{renderNext()}catch(e){}if(tab==='plan')renderList();else if(tab==='stats')renderStats();else if(tab==='series')renderSeries();else if(tab==='ach')renderAch();else renderSet();try{renderAchTeaser()}catch(e){}$('#undo').disabled=!undoStack.length;try{maybeRecap()}catch(e){}}
+export let QPS=new Set();
+export function render(){migrateSrc();V.pdCache=null;serStats.c=null;try{QPS=typeof qPlanSet==='function'?qPlanSet():new Set()}catch(e){QPS=new Set()}renderHero();try{renderNext()}catch(e){}if(V.tab==='plan')renderList();else if(V.tab==='stats')renderStats();else if(V.tab==='series')renderSeries();else if(V.tab==='ach')renderAch();else renderSet();try{renderAchTeaser()}catch(e){}$('#undo').disabled=!undoStack.length;try{maybeRecap()}catch(e){}}
 
 /* ---------- Kleine Helfer ---------- */
-let tt=0;
-function goMonth(k){view.y=Math.floor(k/12);view.m=k%12+1;render()}
-function showMonth(){tab='plan';setTab();S.col[view.y+'-'+Math.ceil(view.m/3)]=false;saveLocal();render();const el=document.getElementById(`m-${view.y}-${view.m}`);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
-function placeNear(b,t,after){const mb=inMonth(t.year,t.month).filter(x=>x.id!==b.id);const i=mb.indexOf(t),nb=after?mb[i+1]:mb[i-1];b.year=t.year;b.month=t.month;b.order=nb?(t.order+nb.order)/2:t.order+(after?1000:-1000);
+
+export function goMonth(k){view.y=Math.floor(k/12);view.m=k%12+1;render()}
+export function showMonth(){V.tab='plan';setTab();S.col[view.y+'-'+Math.ceil(view.m/3)]=false;saveLocal();render();const el=document.getElementById(`m-${view.y}-${view.m}`);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
+export function placeNear(b,t,after){const mb=inMonth(t.year,t.month).filter(x=>x.id!==b.id);const i=mb.indexOf(t),nb=after?mb[i+1]:mb[i-1];b.year=t.year;b.month=t.month;b.order=nb?(t.order+nb.order)/2:t.order+(after?1000:-1000);
   if(nb&&Math.abs(b.order-t.order)<0.001){const all=inMonth(t.year,t.month).filter(x=>x.id!==b.id);const i2=all.indexOf(t);all.splice(after?i2+1:i2,0,b);all.forEach((x,j)=>x.order=(j+1)*1000)}}
+
+
+
+export function init(){
+$('#chips').innerHTML=FI.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${k===V.filter}">${l}</button>`).join('');
+sp={mode:'year',k:ymi(T.getFullYear(),T.getMonth()+1),from:null,to:null};
+$('#vstats').addEventListener('click',e=>{
+  const c=e.target.closest('[data-sm]');
+  if(c){const [a,b]=range();const nm=c.dataset.sm;if(nm==='custom'){sp.from=a;sp.to=b}else if(sp.mode==='custom'||sp.mode==='all')sp.k=Math.min(b,ymi(T.getFullYear(),T.getMonth()+1))>=a?Math.min(b,ymi(T.getFullYear(),T.getMonth()+1)):a;sp.mode=nm;renderStats();return}
+  const s=e.target.closest('[data-step]');
+  if(s){sp.k+=(+s.dataset.step)*({month:1,quarter:3,year:12}[sp.mode]||1);renderStats()}
+});
+$('#vstats').addEventListener('change',e=>{
+  if(e.target.id==='scmp'){sp.cmp=e.target.checked;renderStats();return}
+  if(e.target.id==='sfrom'){const v=ymParse(e.target.value);if(v!=null){sp.from=v;renderStats()}}
+  if(e.target.id==='sto'){const v=ymParse(e.target.value);if(v!=null){sp.to=v;renderStats()}}
+});
 $('#vstats').addEventListener('click',e=>{
   const t=e.target.closest('[data-ssub]');if(t){statSub=t.dataset.ssub;renderStats();const n=document.querySelector('nav.tabs');if($('#vstats').getBoundingClientRect().top<0)window.scrollTo({top:n.offsetTop});return}
   const l=e.target.closest('.limb');if(l){const d=l.previousElementSibling;if(d&&d.classList.contains('lim')){d.classList.add('all');l.remove()}}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&!d.open){const v=d.querySelector('video');if(v)v.pause()}},true);
+}

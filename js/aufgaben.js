@@ -1,5 +1,15 @@
 /* Hörplan – aufgaben: Monats-Aufgaben mit Stufen, Wahl, Joker (Bronze/Silber/Gold) und Ziehung */
-const QT={
+import {V} from './zustand.js';
+import {$,LS,MN,MS,S,curK,dayNum,esc,find,hm,isOpen,kOf,persist,rem,serNum,store,sum,today} from './grundlagen.js';
+import {closeSheet2,openSheet2,toast} from './fenster.js';
+import {saveLocal,schedule} from './speichern.js';
+import {mLabel,render} from './ansichten.js';
+import {openSheet} from './bearbeiten.js';
+import {computePlan} from './tempo.js';
+import {dkey} from './erfolge.js';
+import {splitNar} from './reihen.js';
+import {rulesBody} from './anleitung.js';
+export const QT={
   plan:{t:'Monatsplan schaffen',x:'Alle Bücher hören, die zu Beginn für diesen Monat geplant waren'},
   hrs:{t:'Stundenziel',x:'So viele Stunden in diesem Monat hören',m:1},
   days:{t:'Hörtage',x:'An so vielen Tagen hören',m:1},
@@ -9,30 +19,33 @@ const QT={
   voice:{t:'Neue Stimme',x:'Ein Buch mit einer Stimme abschließen, die du noch nicht gehört hast'},
   en:{t:'Auf Englisch',x:'Ein englisches Hörbuch abschließen'}
 };
-const JXN={b:'Tausch-Joker',s:'Rettungs-Joker',g:'Serien-Joker'};
-const LVN=['normal','schwer','extrem'],JN={b:'Bronze',s:'Silber',g:'Gold'},JX={b:'Tausch',s:'Rettung',g:'Serie'},JCAP={b:3,s:2,g:1};
+export const JXN={b:'Tausch-Joker',s:'Rettungs-Joker',g:'Serien-Joker'};
+export const LVN=['normal','schwer','extrem'];
+export const JN={b:'Bronze',s:'Silber',g:'Gold'};
+export const JX={b:'Tausch',s:'Rettung',g:'Serie'};
+export const JCAP={b:3,s:2,g:1};
 /* Regelwerte – die Anleitung (15-anleitung) liest sie für ihre Texte */
-const QC={wahl:7,F:[1.1,1.25,1.4],gar:2,rr:3,mid:5,hard:7};
-const JODDS={leicht:{b:.70,s:.25,g:.05},mittel:{b:.45,s:.40,g:.15},schwer:{b:.20,s:.45,g:.35}};
-const isEn=b=>b.lang==='en';
-const kStart=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}-01`;
-const kDays=k=>new Date(Math.floor(k/12),k%12+1,0).getDate();
-const kEnd=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}-${String(kDays(k)).padStart(2,'0')}`;
-const dAdd=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return dkey(new Date(y,m-1,d+n))};
-const dShort=s=>s.split('-').reverse().slice(0,2).join('.')+'.';
-function logRange(a,b){let sum=0,days=0,max=0;for(const k in S.log)if(k>=a&&k<=b){const v=S.log[k];sum+=v;if(v>0)days++;if(v>max)max=v}return{sum,days,max}}
-function narBefore(day){const s=new Set();for(const b of S.books)if(b.status==='done'&&b.done&&b.done<day)for(const n of splitNar(b.narrator))s.add(n.toLowerCase());return s}
-function hash(a,b){let x=(a*2654435761+b*40503+12345)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;x=Math.imul(x,3266489917)>>>0;x^=x>>>16;return(x>>>0)/4294967296}
-function seedShuffle(arr,seed){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(hash(seed,i)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+export const QC={wahl:7,F:[1.1,1.25,1.4],gar:2,rr:3,mid:5,hard:7};
+export const JODDS={leicht:{b:.70,s:.25,g:.05},mittel:{b:.45,s:.40,g:.15},schwer:{b:.20,s:.45,g:.35}};
+export const isEn=b=>b.lang==='en';
+export const kStart=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}-01`;
+export const kDays=k=>new Date(Math.floor(k/12),k%12+1,0).getDate();
+export const kEnd=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}-${String(kDays(k)).padStart(2,'0')}`;
+export const dAdd=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return dkey(new Date(y,m-1,d+n))};
+export const dShort=s=>s.split('-').reverse().slice(0,2).join('.')+'.';
+export function logRange(a,b){let sum=0,days=0,max=0;for(const k in S.log)if(k>=a&&k<=b){const v=S.log[k];sum+=v;if(v>0)days++;if(v>max)max=v}return{sum,days,max}}
+export function narBefore(day){const s=new Set();for(const b of S.books)if(b.status==='done'&&b.done&&b.done<day)for(const n of splitNar(b.narrator))s.add(n.toLowerCase());return s}
+export function hash(a,b){let x=(a*2654435761+b*40503+12345)>>>0;x^=x>>>15;x=Math.imul(x,2246822519)>>>0;x^=x>>>13;x=Math.imul(x,3266489917)>>>0;x^=x>>>16;return(x>>>0)/4294967296}
+export function seedShuffle(arr,seed){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(hash(seed,i)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* Schnitt der letzten 90 Tage vor Beginn */
-function qBase(c){
+export function qBase(c){
   const from=dAdd(c,-90),to=dAdd(c,-1),ks=Object.keys(S.log).filter(k=>k>=from&&k<=to).sort();let avg,sh;
   if(ks.length){const span=dayNum(to)-dayNum(ks[0])+1,r=logRange(from,to);if(span>=14){avg=r.sum/span;sh=r.days/span}}
   if(avg===undefined){try{avg=computePlan().d}catch(e){avg=60}sh=.6}
   return{avg:Math.round(avg),sh:Math.round(sh*100)/100};
 }
 /* Ziel einer Aufgabe je Stufe (Minuten bzw. Tage) */
-function qTarget(q,t,l){
+export function qTarget(q,t,l){
   if(!q.v){if(t==='hrs')return q.tg.hrs*60;if(t==='days')return q.tg.days;if(t==='long')return 180;if(t==='early')return Math.max(60,q.R/2);return 1}
   const F=QC.F[l-1]||QC.F[0];
   if(t==='hrs')return Math.max(3,Math.round(q.avg*q.per*F/60))*60;
@@ -41,11 +54,11 @@ function qTarget(q,t,l){
   if(t==='early')return Math.max(60,Math.round(q.R*[.5,.6,.7][l-1]));
   return 1;
 }
-function qLab(q,x){const T=qTarget(q,x.t,x.l);
+export function qLab(q,x){const T=qTarget(q,x.t,x.l);
   if(x.t==='hrs')return`${T/60} Std. hören`;if(x.t==='days')return`An ${T} Tagen hören`;if(x.t==='long')return`An einem Tag ${T/60} Std. hören`;
   if(x.t==='early')return`Bis zum 15.: ${hm(T)} Std.`;return QT[x.t].t}
-const qKey=x=>x.t+':'+x.l;
-function qCreate(k){
+export const qKey=x=>x.t+':'+x.l;
+export function qCreate(k){
   const td=today(),c=kStart(k)>td?kStart(k):td,per=dayNum(kEnd(k))-dayNum(c)+1;
   const mb=S.books.filter(b=>!b.reOf&&kOf(b)===k&&(isOpen(b)||(b.status==='done'&&b.done>=c)));
   const open=mb.filter(isOpen),nb=narBefore(c),B=qBase(c),R=Math.round(sum(open,rem));
@@ -64,13 +77,13 @@ function qCreate(k){
   off.sort((a,b)=>a.l-b.l);
   return{v:2,c,per,R,avg:B.avg,sh:B.sh,ids:mb.map(b=>b.id),a:[fixed,{t:sec,l:secL}],off,ch:null,sw:[],rr:0,dz:false,dr:false,res:null,pop:false,st:{}};
 }
-const qDeadline=q=>dAdd(q.c,QC.wahl);
+export const qDeadline=q=>dAdd(q.c,QC.wahl);
 /* Aufgabenliste eines Monats (nach Wahl und Tausch) */
-function qTasks(q){
+export function qTasks(q){
   if(!q.v){const t=q.a.slice();const ch=q.ch||(today()>qDeadline(q)||!q.off.length?q.off[0]:null);if(ch)t.push(ch);return t.map(t=>({t,l:1}))}
   const T=q.a.map(x=>({...x}));let ch=q.ch!=null?q.off[q.ch]:null;if(!ch&&today()>qDeadline(q))ch=q.off[0];if(ch)T.push({...ch});
   for(const s of q.sw||[])if(T[s.p])T[s.p]={t:s.t,l:s.l};return T}
-function qEval(q,k,x){
+export function qEval(q,k,x){
   const a=q.c,b=kEnd(k),r=()=>logRange(a,b),T=qTarget(q,x.t,x.l);let v=0,txt='',ok=false;
   const doneIn=b2=>b2.status==='done'&&b2.done&&b2.done>=a&&b2.done<=b&&!b2.reOf;
   if(x.t==='plan'){const bs=qPlanBooks(q,k).filter(y=>y.b).map(y=>y.b),n=bs.length,d=bs.filter(y=>y.status==='done'||y.status==='dnf').length;ok=n>0&&d===n;v=n?d/n:0;txt=`${d} / ${n} Bücher`}
@@ -84,11 +97,11 @@ function qEval(q,k,x){
   if(qLatch(q,x)){ok=true;v=1}
   return{ok,v:Math.max(0,Math.min(1,v)),txt};
 }
-const qPts=T=>T.reduce((s,x)=>s+x.l,0);
-const qVal=p=>p>=QC.hard?'schwer':p>=QC.mid?'mittel':'leicht';
-function qDraw(k,i,val,force){if(force)return'g';const o=JODDS[val],u=hash(k*7+3,i+1);return u<o.g?'g':u<o.g+o.s?'s':'b'}
+export const qPts=T=>T.reduce((s,x)=>s+x.l,0);
+export const qVal=p=>p>=QC.hard?'schwer':p>=QC.mid?'mittel':'leicht';
+export function qDraw(k,i,val,force){if(force)return'g';const o=JODDS[val],u=hash(k*7+3,i+1);return u<o.g?'g':u<o.g+o.s?'s':'b'}
 /* Alles nachrechnen: Joker-Lager, Serie, Monatsstatus */
-function qState(){
+export function qState(){
   const cur=curK(),ks=Object.keys(S.qst||{}).map(Number).filter(k=>k<=cur).sort((a,b)=>a-b);
   const inv={b:0,s:1,g:0},L=[];let run=0,best=0,gem=0,G=0;
   const add=x=>{const o=['b','s','g'];let i=o.indexOf(x);while(i<3&&inv[o[i]]>=JCAP[o[i]])i++;if(i<3){inv[o[i]]++;return o[i]}return null};
@@ -108,9 +121,9 @@ function qState(){
     best=Math.max(best,run);L.push(m)}
   return{inv,L,run,best,gem,G};
 }
-function qHist(){return qState()}
+export function qHist(){return qState()}
 /* Monat anlegen */
-function questEnsure(){
+export function questEnsure(){
   if(store.mode==='loading'||!S.books.length)return null;
   if(!S.qst||typeof S.qst!=='object')S.qst={};
   const k=curK();let ch=false;if(!S.qst[k]){S.qst[k]=qCreate(k);if(pausedAt(k))S.qst[k].pz=true;ch=true}
@@ -121,12 +134,12 @@ function questEnsure(){
   if(ch)qSave();
   return S.qst[k];
 }
-function qSave(){setDirty=true;saveLocal();schedule()}
+export function qSave(){V.setDirty=true;saveLocal();schedule()}
 /* Neu erledigte Aufgaben und Ziehung */
-let drawOpen=null;
+export let drawOpen=null;
 /* Erledigt bleibt erledigt – außer beim Monatsplan, wenn danach gelöschte Bücher ersetzt wurden (q.rpd) */
-function qLatch(q,x){const v=q.st&&q.st[q.v?qKey(x):x.t];if(!v)return false;if(x.t==='plan'&&q.rpd&&String(v)<=q.rpd)return false;return true}
-function questEvents(){
+export function qLatch(q,x){const v=q.st&&q.st[q.v?qKey(x):x.t];if(!v)return false;if(x.t==='plan'&&q.rpd&&String(v)<=q.rpd)return false;return true}
+export function questEvents(){
   const q=questEnsure();if(!q||q.pz)return[];const k=curK(),td=today(),ev=[],T=qTasks(q),nt=[];
   for(const x of T){const key=q.v?qKey(x):x.t;if(qLatch(q,x))continue;if(qEval(q,k,x).ok){q.st[key]=td;nt.push(qLab(q,x))}}
   if(nt.length){ev.push({t:nt.length===1?'Monats-Aufgabe geschafft':`${nt.length} Monats-Aufgaben geschafft`,x:nt.join(' · '),q:1});qSave()}
@@ -134,7 +147,7 @@ function questEvents(){
     ev.push({t:`${MN[k%12]} gemeistert`,x:'Alle drei Monats-Aufgaben geschafft – deine Joker-Ziehung:',h:`<div class="qdraw" data-k="${k}">${drawInner(k)}</div>${rulesFold()}`,draw:k})}
   return S.gam?ev:[];
 }
-function drawInner(k){
+export function drawInner(k){
   const st=qState(),m=st.L.find(x=>x.k===k);if(!m||!m.seq)return'';const q=S.qst[k];
   const f=m.fin,rest=m.got?'':' – Lager voll, verfällt';
   const up=m.got&&m.got!==f?` – Lager voll, wird zu ${JN[m.got]}`:'';
@@ -143,12 +156,12 @@ function drawInner(k){
   ${m.seq.length>1?`<p class="meta">Ziehungen: ${m.seq.map(x=>JN[x]).join(' → ')}</p>`:''}
   ${can?`<button class="btn" data-qrr="${k}">Mit Bronze neu ziehen (noch ${st.inv.b})</button><p class="meta">Das neue Ergebnis gilt – auch wenn es schlechter ist.</p>`:''}`;
 }
-function drawSheet(k){drawOpen=k;openSheet2(`<div class="cel"><div class="celx" aria-hidden="true">★</div><h3>Joker-Ziehung ${MN[k%12]}</h3><div class="qdraw" data-k="${k}">${drawInner(k)}</div>${rulesFold()}<div class="acts"><button class="btn pri" data-close>Weiter</button></div></div>`)}
+export function drawSheet(k){drawOpen=k;openSheet2(`<div class="cel"><div class="celx" aria-hidden="true">★</div><h3>Joker-Ziehung ${MN[k%12]}</h3><div class="qdraw" data-k="${k}">${drawInner(k)}</div>${rulesFold()}<div class="acts"><button class="btn pri" data-close>Weiter</button></div></div>`)}
 /* Ziehung schließen = Ergebnis gilt */
-let drawSeen=false;
-new MutationObserver(()=>{if(drawOpen==null){drawSeen=false;return}const hidden=$('#ov2').classList.contains('hide'),has=!!document.querySelector('#sh2 .qdraw');if(!hidden&&has){drawSeen=true;return}if(drawSeen&&(hidden||!has)){drawSeen=false;const q=S.qst&&S.qst[drawOpen];drawOpen=null;if(q&&!q.dz){q.dz=true;qSave();try{render()}catch(e){}}}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+export let drawSeen=false;
+
 /* Lokalen Stand nachladen (02 liest den Speicher, bevor dieses Modul geladen ist) */
-function qMerge(o){if(!o||typeof o!=='object'||Array.isArray(o))return;const L=S.qst&&typeof S.qst==='object'?S.qst:{};const R={};
+export function qMerge(o){if(!o||typeof o!=='object'||Array.isArray(o))return;const L=S.qst&&typeof S.qst==='object'?S.qst:{};const R={};
   const okT=x=>x&&typeof x==='object'&&QT[x.t]&&[1,2,3].includes(x.l);
   for(const k in o){const q=o[k];if(!/^\d+$/.test(k)||!q||typeof q!=='object'||!Array.isArray(q.a)||typeof q.c!=='string')continue;
     const st=q.st&&typeof q.st==='object'?q.st:{},ids=Array.isArray(q.ids)?q.ids.filter(x=>typeof x==='string'):[];
@@ -161,25 +174,25 @@ function qMerge(o){if(!o||typeof o!=='object'||Array.isArray(o))return;const L=S
     R[k]={...l,ch:l.ch!=null?l.ch:r.ch,st:{...r.st,...l.st},fz:l.fz||r.fz,nm:{...(r.nm||{}),...(l.nm||{})},rp:{...(r.rp||{}),...(l.rp||{})},...((l.rpd||r.rpd)?{rpd:[l.rpd||'',r.rpd||''].sort().pop()}:{})};if(!R[k].fz)delete R[k].fz;
     if(l.v){Object.assign(R[k],{sw:(l.sw||[]).length>=(r.sw||[]).length?l.sw:r.sw,rr:Math.max(l.rr||0,r.rr||0),dz:l.dz||r.dz,dr:l.dr||r.dr,res:l.res||r.res,pop:l.pop||r.pop})}}
   S.qst=R}
-try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.qst)qMerge(d.qst)}catch(e){}
+
 /* Wahl der dritten Aufgabe */
-function chooseHTML(k){const q=S.qst[k];const st=qState(),base=qPts(q.a);
+export function chooseHTML(k){const q=S.qst[k];const st=qState(),base=qPts(q.a);
   return`<div class="qchs"><h3>Deine dritte Aufgabe für ${MN[k%12]}</h3><p class="meta">Zwei Aufgaben stehen fest: ${q.a.map(x=>`${esc(qLab(q,x))} (${LVN[x.l-1]})`).join(' · ')}. Je schwerer deine Wahl, desto besser die Joker-Chancen. Wählbar bis ${dShort(qDeadline(q))}</p>${rulesFold()}
   ${q.off.map((x,i)=>{const v=qVal(base+x.l),o=JODDS[v];return`<button class="qopt l${x.l}" data-qch="${i}"><span class="qlv">${LVN[x.l-1]}</span><b>${esc(qLab(q,x))}</b><span class="meta">${esc(QT[x.t].x)}</span><span class="qodd">Monat ${v} · Gold ${Math.round(o.g*100)} % · Silber ${Math.round(o.s*100)} % · Bronze ${Math.round(o.b*100)} %</span></button>`}).join('')}</div>`}
 /* Tausch mit Bronze */
-function swapOpts(q,k,p){const T=qTasks(q),cur=T[p],used=new Set(T.map(x=>x.t)),c=[];
+export function swapOpts(q,k,p){const T=qTasks(q),cur=T[p],used=new Set(T.map(x=>x.t)),c=[];
   const el=['hrs','days','long'];if(q.v&&+q.c.slice(8)<=5&&q.R)el.push('early');
   for(const t of el)if(!used.has(t))for(let l=Math.max(1,cur.l);l<=3;l++)c.push({t,l});
   for(const t of ['ser','voice','en'])if(!used.has(t)&&cur.l<=1&&q.off.concat(q.a).some(x=>x.t===t))c.push({t,l:1});
   const by={};for(const x of seedShuffle(c,k*31+p*7+(q.sw||[]).length))if(!by[x.t])by[x.t]=x;return Object.values(by).slice(0,3).sort((a,b)=>a.l-b.l)}
-function swapHTML(k,p){const q=S.qst[k],T=qTasks(q),O=swapOpts(q,k,p);
+export function swapHTML(k,p){const q=S.qst[k],T=qTasks(q),O=swapOpts(q,k,p);
   return`<div class="qchs"><h3>Aufgabe tauschen</h3><p class="meta">Statt „${esc(qLab(q,T[p]))}“ (${LVN[T[p].l-1]}). Kostet einen Bronze-Joker. Nur gleiche oder höhere Stufe.</p>
   ${O.length?O.map(x=>`<button class="qopt l${x.l}" data-qsw="${p}:${x.t}:${x.l}"><span class="qlv">${LVN[x.l-1]}</span><b>${esc(qLab(q,x))}</b><span class="meta">${esc(QT[x.t].x)}</span></button>`).join(''):'<p class="meta">Keine passende Aufgabe zum Tauschen.</p>'}</div>`}
 /* Karte im Erfolge-Tab */
-function jokerHTML(inv){return`<div class="jks">${['b','s','g'].map(j=>`<div class="jk jk-${j}${inv[j]?'':' off'}"><b>${JN[j]} ${inv[j]} / ${JCAP[j]}</b><span>${JX[j]}</span></div>`).join('')}</div>`}
+export function jokerHTML(inv){return`<div class="jks">${['b','s','g'].map(j=>`<div class="jk jk-${j}${inv[j]?'':' off'}"><b>${JN[j]} ${inv[j]} / ${JCAP[j]}</b><span>${JX[j]}</span></div>`).join('')}</div>`}
 /* Bücher der Aufgabe „Monatsplan schaffen“: Stand zu Monatsbeginn.
    Aufgeteilte Sammelbände → ihre Bücher in diesem Monat; gelöschte bleiben mit Titel sichtbar, zählen aber nicht. */
-function qPlanBooks(q,k){const out=[],seen=new Set(),add=b=>{if(!seen.has(b.id)){seen.add(b.id);out.push({id:b.id,b})}};
+export function qPlanBooks(q,k){const out=[],seen=new Set(),add=b=>{if(!seen.has(b.id)){seen.add(b.id);out.push({id:b.id,b})}};
   const res=(id,d)=>{const b=find(id);if(b)return[b];
     const rp=S.books.find(x=>x.rpl===id);if(rp)return[rp];
     const kids=S.books.filter(x=>x.cof===id).sort((a,c)=>a.ci-c.ci);
@@ -191,14 +204,14 @@ function qPlanBooks(q,k){const out=[],seen=new Set(),add=b=>{if(!seen.has(b.id))
     return null};
   for(const id of q.ids||[]){const r=res(id,0);if(r){r.forEach(add);continue}out.push({id,b:null,t:(q.nm&&q.nm[id])||''})}
   return out}
-function qNames(q){let ch=false;q.nm=q.nm&&typeof q.nm==='object'?q.nm:{};for(const id of q.ids||[]){const b=find(id);if(b&&q.nm[id]!==b.title){q.nm[id]=b.title;ch=true}}return ch}
-const qPlanSet=()=>{try{const k=curK(),q=S.qst&&S.qst[k];if(!q||q.pz||!(qTasks(q)||[]).some(x=>x.t==='plan'))return new Set();return new Set(qPlanBooks(q,k).filter(y=>y.b&&isOpen(y.b)).map(y=>y.b.id))}catch(e){return new Set()}};
-function qPlanList(q,k){const L=qPlanBooks(q,k);if(!L.length)return'';
+export function qNames(q){let ch=false;q.nm=q.nm&&typeof q.nm==='object'?q.nm:{};for(const id of q.ids||[]){const b=find(id);if(b&&q.nm[id]!==b.title){q.nm[id]=b.title;ch=true}}return ch}
+export const qPlanSet=()=>{try{const k=curK(),q=S.qst&&S.qst[k];if(!q||q.pz||!(qTasks(q)||[]).some(x=>x.t==='plan'))return new Set();return new Set(qPlanBooks(q,k).filter(y=>y.b&&isOpen(y.b)).map(y=>y.b.id))}catch(e){return new Set()}};
+export function qPlanList(q,k){const L=qPlanBooks(q,k);if(!L.length)return'';
   return`<details class="qpl"><summary>Welche Bücher? (${L.length})</summary><ul>${L.map(({id,b,t})=>{
     if(!b)return`<li class="gone"><span aria-hidden="true">–</span> ${esc(t||'Ein Buch')} <span class="meta">gelöscht – zählt nicht mehr</span>${k===curK()&&!q.fz?` <button type="button" class="lnk" data-qrep="${esc(id)}">Ersetzen</button>`:''}</li>`;
     const ok=b.status==='done'||b.status==='dnf',mv=kOf(b)!==k;
     return`<li${ok?' class="ok"':''}><span aria-hidden="true">${ok?'✓':'○'}</span> <button type="button" class="lnk" data-qbook="${b.id}">${esc(b.title)}</button>${ok?'':mv?` <span class="meta">inzwischen ${MS[(kOf(b))%12]} ${Math.floor(kOf(b)/12)!==Math.floor(k/12)?Math.floor(kOf(b)/12):''} geplant – zählt weiter</span>`:b.status==='run'?` <span class="meta">${b.min?Math.round(b.heard/b.min*100):0} % gehört</span>`:''}</li>`}).join('')}</ul><p class="meta">Zählt, was zu Monatsbeginn für ${MN[k%12]} geplant war. Verschieben macht die Aufgabe nicht leichter; neu hinzugefügte Bücher zählen hier nicht.</p></details>`}
-function questHTML(){
+export function questHTML(){
   const q=questEnsure();if(!q)return'';const k=curK(),T=qTasks(q),st=qState(),m=st.L.find(x=>x.k===k)||{};
   if(q.pz)return`<div class="qcard"><div class="lvlh"><span class="lvln">${MN[k%12]}</span><b>Erfolge pausiert</b></div><p class="meta">Dieser Monat zählt nicht: keine Aufgaben, keine Ziehung. Serie (${st.run} ${st.run===1?'Monat':'Monate'}), Gold-Garantie und Joker bleiben erhalten.</p><p class="meta">${esc(pauseText())}</p>${jokerHTML(st.inv)}<button class="btn" data-qresume>Erfolge fortsetzen</button></div>`;
   const rows=T.map((x,p)=>{const e=qEval(q,k,x);const sw=q.v&&q.ch!=null&&!e.ok&&x.t!=='plan'&&st.inv.b>0&&m.st!=='gem';
@@ -216,11 +229,62 @@ function questHTML(){
   <p class="meta qft">Bronze tauscht eine offene Aufgabe oder wiederholt eine Ziehung · Silber rettet eine verpasste Aufgabe · Gold rettet einen ganzen Monat</p>
   ${past?`<p class="meta qpast">${past}</p>`:''}</div>`;
 }
-function questTeaser(){try{const q=questEnsure();if(!q)return'';if(q.pz)return' · Erfolge pausiert';const k=curK(),T=qTasks(q);return` · Aufgaben ${T.filter(x=>qEval(q,k,x).ok).length}/3`}catch(e){return''}}
+export function questTeaser(){try{const q=questEnsure();if(!q)return'';if(q.pz)return' · Erfolge pausiert';const k=curK(),T=qTasks(q);return` · Aufgaben ${T.filter(x=>qEval(q,k,x).ok).length}/3`}catch(e){return''}}
 /* Wahl erscheint zu Monatsbeginn einmal von selbst */
-function questPopup(){try{const q=questEnsure();if(!q||q.pz||!q.v||q.ch!=null||q.pop||!S.gam||today()>qDeadline(q))return;
+export function questPopup(){try{const q=questEnsure();if(!q||q.pz||!q.v||q.ch!=null||q.pop||!S.gam||today()>qDeadline(q))return;
   setTimeout(()=>{if(!S.qst||S.qst[curK()]!==q||!$('#ov2').classList.contains('hide')||q.pop||q.ch!=null)return;q.pop=true;qSave();openSheet2(chooseHTML(curK()))},900)}catch(e){}}
-function afterQ(){try{const ev=questEvents();const d=ev.find(e=>e.draw!=null);if(d&&$('#ov2').classList.contains('hide'))drawSheet(d.draw)}catch(e){}render()}
+export function afterQ(){try{const ev=questEvents();const d=ev.find(e=>e.draw!=null);if(d&&$('#ov2').classList.contains('hide'))drawSheet(d.draw)}catch(e){}render()}
+
+/* Spielregeln */
+export const pc=x=>Math.round(x*100)+' %';
+export function rulesPersonal(){try{
+  const q=questEnsure();if(!q)return'';const k=curK(),T=qTasks(q),st=qState(),m=st.L.find(x=>x.k===k)||{};const L=[];
+  if(q.v&&T.length<3&&q.off.length){const b=qPts(q.a),vs=q.off.map(x=>qVal(b+x.l)),gs=vs.map(v=>JODDS[v].g);L.push(`<b>${MN[k%12]}:</b> je nach Wahl Monat ${vs[0]===vs[vs.length-1]?vs[0]:vs[0]+' bis '+vs[vs.length-1]} · Gold ${Math.min(...gs)!==Math.max(...gs)?Math.round(Math.min(...gs)*100)+'–'+pc(Math.max(...gs)):pc(gs[0])}`)}
+  else{const v=m.val||qVal(qPts(T)),o=JODDS[v];L.push(`<b>${MN[k%12]}:</b> Monat ${v} · Bronze ${pc(o.b)} · Silber ${pc(o.s)} · Gold ${pc(o.g)}${m.seq?' · Ziehung schon erfolgt':''}`)}
+  L.push(`<b>Gold-Garantie:</b> ${st.G>=QC.gar?'bereit – dein nächster schwerer Monat, den du ohne Joker schaffst, bringt sicher Gold':`${st.G} von ${QC.gar} schweren Monaten ohne Gold`}`);
+  L.push(`<b>Lager:</b> Bronze ${st.inv.b}/${JCAP.b} · Silber ${st.inv.s}/${JCAP.s} · Gold ${st.inv.g}/${JCAP.g}`);
+  if(st.inv.b>=JCAP.b)L.push(st.inv.s>=JCAP.s?(st.inv.g>=JCAP.g?'Bronze, Silber und Gold voll: ein Gewinn verfällt.':'Bronze und Silber voll: ein Bronze- oder Silber-Gewinn wird zu Gold.'):'Bronze voll: ein Bronze-Gewinn wird zu Silber.');
+  else if(st.inv.s>=JCAP.s)L.push(st.inv.g>=JCAP.g?'Silber und Gold voll: ein Silber- oder Gold-Gewinn verfällt.':'Silber voll: ein Silber-Gewinn wird zu Gold.');
+  else if(st.inv.g>=JCAP.g)L.push('Gold voll: ein Gold-Gewinn verfällt.');
+  return`<div class="qrp">${L.map(x=>`<p>${x}</p>`).join('')}</div>`}catch(e){return''}}
+/* rulesBody() steht in 15-anleitung, zusammen mit allen anderen Erklärtexten */
+export const rulesFold=()=>`<details class="qrules"><summary>Spielregeln</summary>${rulesPersonal()}${rulesBody()}</details>`;
+export function rulesSheet(){openSheet2(`<div class="qrw"><h3>Spielregeln</h3>${rulesPersonal()}${rulesBody()}<div class="acts"><button class="btn pri" data-close>Schließen</button></div></div>`)}
+
+
+/* Pause */
+export function pausedAt(k){const P=S.gpz||{on:false,at:0};return k>=P.at?!!P.on:!P.on}
+export function setPause(on){
+  const k=curK(),q=questEnsure();const inWin=q&&today()<=qDeadline(q)&&!q.dr;
+  S.gam=!on;S.gpz={on,at:inWin?k:k+1,t:Date.now()};
+  if(q&&inWin){if(on)q.pz=true;else delete q.pz}
+  qSave();
+}
+export function pauseText(){const k=curK(),q=S.qst&&S.qst[k],cur=q?!!q.pz:pausedAt(k),nxt=pausedAt(k+1);
+  if(cur&&nxt)return'Erfolge sind pausiert.';
+  if(cur&&!nxt)return`Pausiert – geht ab ${mLabel(k+1)} weiter.`;
+  if(!cur&&nxt)return`${MN[k%12]} zählt noch normal, die Pause beginnt ab ${mLabel(k+1)}.`;
+  return'Erfolge sind aktiv.'}
+
+
+
+
+/* Gelöschtes Buch der Monatsplan-Aufgabe durch ein anderes ersetzen (z. B. zurückgegebene Ausgabe → neue) */
+export let qRepId=null;
+export function qRepSheet(id){const k=curK(),q=S.qst[k];if(!q)return;qRepId=id;
+  const L=qPlanBooks(q,k),gone=L.filter(y=>!y.b),inL=new Set(L.filter(y=>y.b).map(y=>y.b.id));
+  const cand=S.books.filter(b=>isOpen(b)&&!inL.has(b.id)).sort((a,b)=>Math.abs(kOf(a)-k)-Math.abs(kOf(b)-k)||kOf(a)-kOf(b));
+  if(!cand.length){toast('Kein offenes Buch zum Ersetzen im Plan');return}
+  const nm=(q.nm&&q.nm[id])||'das gelöschte Buch';
+  openSheet2(`<h3>„${esc(nm)}“ ersetzen</h3><p class="meta">Das gewählte Buch zählt für die Aufgabe „Monatsplan schaffen“ im ${MN[k%12]} anstelle des gelöschten.</p>
+    <label class="f" for="qrepsel">Ersetzen durch</label><select id="qrepsel" class="sel">${cand.map(b=>`<option value="${b.id}">${esc(b.title)} · ${MS[b.month-1]} ${b.year}</option>`).join('')}</select>
+    ${gone.length>1?`<label class="chk"><input type="checkbox" id="qrepall" checked> Gilt für alle ${gone.length} gelöschten Bücher – das neue Buch ersetzt sie gemeinsam</label>`:''}
+    <div class="acts"><button class="btn pri" id="qrepok">Ersetzen</button><button class="btn" data-close>Abbrechen</button></div>`)}
+
+
+export function init(){
+new MutationObserver(()=>{if(drawOpen==null){drawSeen=false;return}const hidden=$('#ov2').classList.contains('hide'),has=!!document.querySelector('#sh2 .qdraw');if(!hidden&&has){drawSeen=true;return}if(drawSeen&&(hidden||!has)){drawSeen=false;const q=S.qst&&S.qst[drawOpen];drawOpen=null;if(q&&!q.dz){q.dz=true;qSave();try{render()}catch(e){}}}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.qst)qMerge(d.qst)}catch(e){}
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-qch],[data-qch1],[data-qcho],[data-qswo],[data-qsw],[data-qrr],[data-qdraw],[data-qres]');if(!t)return;
   const k=curK(),q=S.qst&&S.qst[k];const d=t.dataset;
@@ -233,51 +297,9 @@ document.addEventListener('click',e=>{
   if(d.qdraw!=null){drawSheet(+d.qdraw);return}
   if(d.qres!=null){const [kk,r]=d.qres.split(':');const qq=S.qst[kk];if(!qq||qq.res)return;qq.res=r;qSave();render();toast(r==='x'?`${MN[kk%12]} verfallen lassen`:`${MN[kk%12]} mit ${JN[r]} gerettet`)}
 });
-/* Spielregeln */
-const pc=x=>Math.round(x*100)+' %';
-function rulesPersonal(){try{
-  const q=questEnsure();if(!q)return'';const k=curK(),T=qTasks(q),st=qState(),m=st.L.find(x=>x.k===k)||{};const L=[];
-  if(q.v&&T.length<3&&q.off.length){const b=qPts(q.a),vs=q.off.map(x=>qVal(b+x.l)),gs=vs.map(v=>JODDS[v].g);L.push(`<b>${MN[k%12]}:</b> je nach Wahl Monat ${vs[0]===vs[vs.length-1]?vs[0]:vs[0]+' bis '+vs[vs.length-1]} · Gold ${Math.min(...gs)!==Math.max(...gs)?Math.round(Math.min(...gs)*100)+'–'+pc(Math.max(...gs)):pc(gs[0])}`)}
-  else{const v=m.val||qVal(qPts(T)),o=JODDS[v];L.push(`<b>${MN[k%12]}:</b> Monat ${v} · Bronze ${pc(o.b)} · Silber ${pc(o.s)} · Gold ${pc(o.g)}${m.seq?' · Ziehung schon erfolgt':''}`)}
-  L.push(`<b>Gold-Garantie:</b> ${st.G>=QC.gar?'bereit – dein nächster schwerer Monat, den du ohne Joker schaffst, bringt sicher Gold':`${st.G} von ${QC.gar} schweren Monaten ohne Gold`}`);
-  L.push(`<b>Lager:</b> Bronze ${st.inv.b}/${JCAP.b} · Silber ${st.inv.s}/${JCAP.s} · Gold ${st.inv.g}/${JCAP.g}`);
-  if(st.inv.b>=JCAP.b)L.push(st.inv.s>=JCAP.s?(st.inv.g>=JCAP.g?'Bronze, Silber und Gold voll: ein Gewinn verfällt.':'Bronze und Silber voll: ein Bronze- oder Silber-Gewinn wird zu Gold.'):'Bronze voll: ein Bronze-Gewinn wird zu Silber.');
-  else if(st.inv.s>=JCAP.s)L.push(st.inv.g>=JCAP.g?'Silber und Gold voll: ein Silber- oder Gold-Gewinn verfällt.':'Silber voll: ein Silber-Gewinn wird zu Gold.');
-  else if(st.inv.g>=JCAP.g)L.push('Gold voll: ein Gold-Gewinn verfällt.');
-  return`<div class="qrp">${L.map(x=>`<p>${x}</p>`).join('')}</div>`}catch(e){return''}}
-/* rulesBody() steht in 15-anleitung, zusammen mit allen anderen Erklärtexten */
-const rulesFold=()=>`<details class="qrules"><summary>Spielregeln</summary>${rulesPersonal()}${rulesBody()}</details>`;
-function rulesSheet(){openSheet2(`<div class="qrw"><h3>Spielregeln</h3>${rulesPersonal()}${rulesBody()}<div class="acts"><button class="btn pri" data-close>Schließen</button></div></div>`)}
 document.addEventListener('click',e=>{if(e.target.closest('[data-qrules]'))rulesSheet()});
-
-/* Pause */
-function pausedAt(k){const P=S.gpz||{on:false,at:0};return k>=P.at?!!P.on:!P.on}
-function setPause(on){
-  const k=curK(),q=questEnsure();const inWin=q&&today()<=qDeadline(q)&&!q.dr;
-  S.gam=!on;S.gpz={on,at:inWin?k:k+1,t:Date.now()};
-  if(q&&inWin){if(on)q.pz=true;else delete q.pz}
-  qSave();
-}
-function pauseText(){const k=curK(),q=S.qst&&S.qst[k],cur=q?!!q.pz:pausedAt(k),nxt=pausedAt(k+1);
-  if(cur&&nxt)return'Erfolge sind pausiert.';
-  if(cur&&!nxt)return`Pausiert – geht ab ${mLabel(k+1)} weiter.`;
-  if(!cur&&nxt)return`${MN[k%12]} zählt noch normal, die Pause beginnt ab ${mLabel(k+1)}.`;
-  return'Erfolge sind aktiv.'}
 document.addEventListener('click',e=>{if(!e.target.closest('[data-qresume]'))return;setPause(false);persist();render();toast(pauseText())});
-
 document.addEventListener('click',e=>{const t=e.target.closest('[data-qbook]');if(t){e.preventDefault();openSheet(t.dataset.qbook)}});
-
-/* Gelöschtes Buch der Monatsplan-Aufgabe durch ein anderes ersetzen (z. B. zurückgegebene Ausgabe → neue) */
-let qRepId=null;
-function qRepSheet(id){const k=curK(),q=S.qst[k];if(!q)return;qRepId=id;
-  const L=qPlanBooks(q,k),gone=L.filter(y=>!y.b),inL=new Set(L.filter(y=>y.b).map(y=>y.b.id));
-  const cand=S.books.filter(b=>isOpen(b)&&!inL.has(b.id)).sort((a,b)=>Math.abs(kOf(a)-k)-Math.abs(kOf(b)-k)||kOf(a)-kOf(b));
-  if(!cand.length){toast('Kein offenes Buch zum Ersetzen im Plan');return}
-  const nm=(q.nm&&q.nm[id])||'das gelöschte Buch';
-  openSheet2(`<h3>„${esc(nm)}“ ersetzen</h3><p class="meta">Das gewählte Buch zählt für die Aufgabe „Monatsplan schaffen“ im ${MN[k%12]} anstelle des gelöschten.</p>
-    <label class="f" for="qrepsel">Ersetzen durch</label><select id="qrepsel" class="sel">${cand.map(b=>`<option value="${b.id}">${esc(b.title)} · ${MS[b.month-1]} ${b.year}</option>`).join('')}</select>
-    ${gone.length>1?`<label class="chk"><input type="checkbox" id="qrepall" checked> Gilt für alle ${gone.length} gelöschten Bücher – das neue Buch ersetzt sie gemeinsam</label>`:''}
-    <div class="acts"><button class="btn pri" id="qrepok">Ersetzen</button><button class="btn" data-close>Abbrechen</button></div>`)}
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-qrep]');if(t){e.preventDefault();qRepSheet(t.dataset.qrep);return}
   if(e.target.id==='qrepok'&&qRepId){const k=curK(),q=S.qst[k],to=$('#qrepsel').value;if(!q||!find(to))return;
@@ -285,3 +307,4 @@ document.addEventListener('click',e=>{
     const ids=all?qPlanBooks(q,k).filter(y=>!y.b).map(y=>y.id):[qRepId];for(const id of ids)q.rp[id]=to;
     qRepId=null;closeSheet2();qSave();render();toast(`„${find(to).title}“ zählt jetzt für den Monatsplan`,true)}
 });
+}

@@ -1,13 +1,21 @@
 /* Hörplan – spiel: Hörer-Stufen, Abzeichen, Mammut-Reihen, Erfolge-Tab */
-const LEVELS=[[0,'Neugieriger Zuhörer'],[25,'Gelegenheitshörer'],[50,'Kapitelsammler'],[100,'Kopfhörer-Stammgast'],[200,'Geschichtenfreund'],[350,'Bücherwurm'],[500,'Geschichtensammler'],[750,'Weltenbummler'],[1000,'Sagenkenner'],[1500,'Chronist'],[2000,'Weltenwanderer'],[3000,'Bibliothekar'],[4000,'Hüter der Geschichten'],[5000,'Meister der Epen'],[6500,'Legende']];
-const MAMMUT_MIN=100*60;
-function levelOf(h){let i=0;for(let j=0;j<LEVELS.length;j++)if(h>=LEVELS[j][0])i=j;const nx=LEVELS[i+1];return{n:i+1,name:LEVELS[i][1],from:LEVELS[i][0],to:nx?nx[0]:null,nextName:nx?nx[1]:null,p:nx?(h-LEVELS[i][0])/(nx[0]-LEVELS[i][0]):1}}
-const fmtN=n=>n.toLocaleString('de-DE');
+import {V} from './zustand.js';
+import {$,S,esc,hm,kOf,persist,serKey,store,today} from './grundlagen.js';
+import {saveLocal,schedule} from './speichern.js';
+import {render} from './ansichten.js';
+import {setTab} from './bearbeiten.js';
+import {totalDone,weekInfo} from './erfolge.js';
+import {splitNar} from './reihen.js';
+import {qHist,questEvents,questHTML,questPopup,questTeaser,setPause} from './aufgaben.js';
+export const LEVELS=[[0,'Neugieriger Zuhörer'],[25,'Gelegenheitshörer'],[50,'Kapitelsammler'],[100,'Kopfhörer-Stammgast'],[200,'Geschichtenfreund'],[350,'Bücherwurm'],[500,'Geschichtensammler'],[750,'Weltenbummler'],[1000,'Sagenkenner'],[1500,'Chronist'],[2000,'Weltenwanderer'],[3000,'Bibliothekar'],[4000,'Hüter der Geschichten'],[5000,'Meister der Epen'],[6500,'Legende']];
+export const MAMMUT_MIN=100*60;
+export function levelOf(h){let i=0;for(let j=0;j<LEVELS.length;j++)if(h>=LEVELS[j][0])i=j;const nx=LEVELS[i+1];return{n:i+1,name:LEVELS[i][1],from:LEVELS[i][0],to:nx?nx[0]:null,nextName:nx?nx[1]:null,p:nx?(h-LEVELS[i][0])/(nx[0]-LEVELS[i][0]):1}}
+export const fmtN=n=>n.toLocaleString('de-DE');
 /* Reihen mit Stunden (ohne Wiederholungen) */
-function seriesHours(){const o={};for(const b of S.books){if(b.reOf||!b.series)continue;const k=serKey(b);if(!k)continue;const x=o[k]||(o[k]={k,total:0,done:0,n:0,nd:0});x.n++;x.total+=b.min||0;if(b.status==='done'){x.nd++;x.done+=b.min||0}}return Object.values(o).filter(x=>x.n>1)}
-const qOfDone=b=>{const [y,m]=b.done.split('-').map(Number);return y*4+Math.floor((m-1)/3)};
+export function seriesHours(){const o={};for(const b of S.books){if(b.reOf||!b.series)continue;const k=serKey(b);if(!k)continue;const x=o[k]||(o[k]={k,total:0,done:0,n:0,nd:0});x.n++;x.total+=b.min||0;if(b.status==='done'){x.nd++;x.done+=b.min||0}}return Object.values(o).filter(x=>x.n>1)}
+export const qOfDone=b=>{const [y,m]=b.done.split('-').map(Number);return y*4+Math.floor((m-1)/3)};
 /* Alle Abzeichen mit Stand */
-function achAll(){
+export function achAll(){
   const done=S.books.filter(b=>b.status==='done'),h=totalDone(S.books)/60,nb=done.length,A=[];
   const add=(id,cat,t,x,ok,p,pt)=>A.push({id,cat,t,x,ok:!!ok,p:Math.max(0,Math.min(1,p||0)),pt:pt||''});
   for(const m of [25,50,100,250,500,1000,2000,3000,5000])add('h'+m,'Ausdauer',`${fmtN(m)} Stunden`,`${fmtN(m)} Std. insgesamt gehört`,h>=m,h/m,`noch ${fmtN(Math.ceil(m-h))} Std.`);
@@ -46,26 +54,26 @@ function achAll(){
   return A;
 }
 /* Freischalten: beim ersten Mal still, danach mit Feier */
-function achSync(silent){
+export function achSync(silent){
   if(store.mode==='loading'||!S.books.length)return[];
   const first=S.ach===null;if(first)S.ach={};const td=today(),neu=[];
   for(const a of achAll())if(a.ok&&!S.ach[a.id]){S.ach[a.id]=first?'früher':td;neu.push(a)}
   const lv=levelOf(totalDone(S.books)/60),lk='lvl'+lv.n;if(!S.ach[lk]){S.ach[lk]=td;if(lv.n>1)neu.push({id:lk,cat:'Stufe',t:`Stufe ${lv.n}: ${lv.name}`,x:'Neue Hörer-Stufe erreicht.'})}
-  if(neu.length){setDirty=true;saveLocal();schedule()}
+  if(neu.length){V.setDirty=true;saveLocal();schedule()}
   return first||silent?[]:neu;
 }
 /* Für das Feier-Fenster: nur, was die bestehenden Feiern nicht schon zeigen */
-function achEvents(){if(!S.gam)return[];let qe=[];try{qe=questEvents()}catch(e){}const neu=achSync(false).filter(a=>!/^h\d|^r:/.test(a.id));if(!neu.length)return qe;
+export function achEvents(){if(!S.gam)return[];let qe=[];try{qe=questEvents()}catch(e){}const neu=achSync(false).filter(a=>!/^h\d|^r:/.test(a.id));if(!neu.length)return qe;
   const lv=neu.find(a=>a.cat==='Stufe'),bd=neu.filter(a=>a.cat!=='Stufe'),ev=[];
   if(lv)ev.push({t:lv.t,x:lv.x});
   if(bd.length)ev.push({t:bd.length===1?'Neues Abzeichen':`${bd.length} neue Abzeichen`,x:bd.map(a=>a.t).join(' · ')});
   return qe.concat(ev)}
 /* Erfolge-Tab */
-const CATS=['Ausdauer','Bücher','Reihen','Monats-Aufgaben','Plan-Treue','Wochen-Serie','Vielfalt','Besondere'];
-function badge(a){return`<div class="bdg${a.ok?' on':''}" title="${esc(a.x)}"><b aria-hidden="true">${a.ok?'★':'☆'}</b><span class="bt">${esc(a.t)}</span><span class="bx">${a.ok?(S.ach&&/^\d{4}-/.test(S.ach[a.id]||'')?'seit '+S.ach[a.id].split('-').reverse().join('.'):'erreicht'):a.pt}</span>${a.ok?'':`<i class="bp"><i style="width:${Math.round(a.p*100)}%"></i></i>`}</div>`}
-let achSub='ov';
-const stars=(n,t)=>{const m=Math.min(t,10);const f=Math.round(n/t*m);return'★'.repeat(f)+'☆'.repeat(m-f)};
-function renderAch(){
+export const CATS=['Ausdauer','Bücher','Reihen','Monats-Aufgaben','Plan-Treue','Wochen-Serie','Vielfalt','Besondere'];
+export function badge(a){return`<div class="bdg${a.ok?' on':''}" title="${esc(a.x)}"><b aria-hidden="true">${a.ok?'★':'☆'}</b><span class="bt">${esc(a.t)}</span><span class="bx">${a.ok?(S.ach&&/^\d{4}-/.test(S.ach[a.id]||'')?'seit '+S.ach[a.id].split('-').reverse().join('.'):'erreicht'):a.pt}</span>${a.ok?'':`<i class="bp"><i style="width:${Math.round(a.p*100)}%"></i></i>`}</div>`}
+export let achSub='ov';
+export const stars=(n,t)=>{const m=Math.min(t,10);const f=Math.round(n/t*m);return'★'.repeat(f)+'☆'.repeat(m-f)};
+export function renderAch(){
   if(S.ach===null)achSync(true);
   const h=totalDone(S.books)/60,lv=levelOf(h),A=achAll(),got=A.filter(a=>a.ok).length;
   const tabs=[['ov','Übersicht'],['bd',`Abzeichen ${got}/${A.length}`],['mam','Mammut']];
@@ -98,11 +106,17 @@ function renderAch(){
   ${body}
   ${S.gam?'':'<p class="meta">Feier-Fenster und Hinweise sind in ⚙ ausgeschaltet.</p>'}`;
 }
-$('#vach').addEventListener('click',e=>{const b=e.target.closest('[data-asub]');if(!b)return;achSub=b.dataset.asub;renderAch();const v=$('#vach');if(v.getBoundingClientRect().top<0)window.scrollTo({top:document.querySelector('nav.tabs').offsetTop})});
+
 /* Anreißer im Kopfbereich */
-function renderAchTeaser(){const el=$('#achb');if(!el)return;try{questPopup()}catch(e){}if(S.ach===null)try{achSync(true)}catch(e){}if(!S.gam||store.mode==='loading'||!S.books.length){el.classList.add('hide');return}
+export function renderAchTeaser(){const el=$('#achb');if(!el)return;try{questPopup()}catch(e){}if(S.ach===null)try{achSync(true)}catch(e){}if(!S.gam||store.mode==='loading'||!S.books.length){el.classList.add('hide');return}
   const h=totalDone(S.books)/60,lv=levelOf(h);el.classList.remove('hide');
   el.innerHTML=`<span>Stufe ${lv.n} · <b>${lv.name}</b>${questTeaser()}</span><span class="achbt"><i style="width:${lv.p*100}%"></i></span>`;
   el.setAttribute('aria-label',`Hörer-Stufe ${lv.n}: ${lv.name}. Antippen öffnet die Erfolge.`)}
-$('#achb').addEventListener('click',()=>{tab='ach';setTab();render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop,behavior:'smooth'})});
+
+
+
+export function init(){
+$('#vach').addEventListener('click',e=>{const b=e.target.closest('[data-asub]');if(!b)return;achSub=b.dataset.asub;renderAch();const v=$('#vach');if(v.getBoundingClientRect().top<0)window.scrollTo({top:document.querySelector('nav.tabs').offsetTop})});
+$('#achb').addEventListener('click',()=>{V.tab='ach';setTab();render();window.scrollTo({top:document.querySelector('nav.tabs').offsetTop,behavior:'smooth'})});
 $('#gamon').addEventListener('change',e=>{try{setPause(!e.target.checked)}catch(x){S.gam=e.target.checked}persist();render()});
+}

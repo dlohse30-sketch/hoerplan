@@ -1,19 +1,26 @@
 /* Hörplan – auswertung */
+import {V} from './zustand.js';
+import {LOCAL_DL} from './geraet.js';
+import {$,MN,MS,S,dayNum,dimK,esc,facK,fdate,hm,hrs,kOf,planOf,serKey,today,ymi} from './grundlagen.js';
+import {openSheet2,sheetOnly,toast} from './fenster.js';
+import {ymStr} from './ansichten.js';
+import {paceDay} from './tempo.js';
+import {doneByMonth,records,serStats,spreadBook} from './erfolge.js';
 /* ---------- Hörkalender ---------- */
-const dnDate=d=>new Date(d*864e5);
-const dnLabel=d=>{const x=dnDate(d);return`${['So','Mo','Di','Mi','Do','Fr','Sa'][x.getUTCDay()]} ${x.getUTCDate()}.${x.getUTCMonth()+1}.${x.getUTCFullYear()}`};
-function dayMap(){
+export const dnDate=d=>new Date(d*864e5);
+export const dnLabel=d=>{const x=dnDate(d);return`${['So','Mo','Di','Mi','Do','Fr','Sa'][x.getUTCDay()]} ${x.getUTCDate()}.${x.getUTCMonth()+1}.${x.getUTCFullYear()}`};
+export function dayMap(){
   const lk=Object.keys(S.log).sort(),first=lk.length?dayNum(lk[0]):Infinity,o={};
   for(const b of S.books){if(b.status!=='done'||!b.done)continue;spreadBook(b,(k,v,d)=>{if(d<first)o[d]=(o[d]||0)+v})}
   for(const k of lk)o[dayNum(k)]=(o[dayNum(k)]||0)+S.log[k];
   return{o,first};
 }
-const MLONG=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-const heatLv=()=>{const d=paceDay().d||60;return v=>!v?0:v<d*.5?1:v<d?2:v<d*1.5?3:4};
-const dnDay=d=>dnDate(d).getUTCDate();
-function calCell(dd,v,lv,td,at){if(dd>td)return'<i class="hx"></i>';const n=dnDay(dd);return`<i class="h${lv(v)}${dd===td?' tdy':''}" ${at}="${dd}" data-hv="${v}" role="button" tabindex="0" aria-label="${dnLabel(dd)}: ${v?hm(v)+' Std.':'nichts gehört'}">${n}</i>`}
-const calHead='<div class="cal calh">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')+'</div>';
-function heatHTML(){
+export const MLONG=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+export const heatLv=()=>{const d=paceDay().d||60;return v=>!v?0:v<d*.5?1:v<d?2:v<d*1.5?3:4};
+export const dnDay=d=>dnDate(d).getUTCDate();
+export function calCell(dd,v,lv,td,at){if(dd>td)return'<i class="hx"></i>';const n=dnDay(dd);return`<i class="h${lv(v)}${dd===td?' tdy':''}" ${at}="${dd}" data-hv="${v}" role="button" tabindex="0" aria-label="${dnLabel(dd)}: ${v?hm(v)+' Std.':'nichts gehört'}">${n}</i>`}
+export const calHead='<div class="cal calh">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<span>${x}</span>`).join('')+'</div>';
+export function heatHTML(){
   const {o,first}=dayMap(),td=dayNum(today()),dow=(dnDate(td).getUTCDay()+6)%7,end=td+(6-dow),start=end-6*7+1,lv=heatLv();
   let cells='',days=0,run=0,best=0,sum=0;
   for(let dd=start;dd<=end;dd++){const v=Math.round(o[dd]||0);if(dd<=td){if(v>0){days++;run++;best=Math.max(best,run);sum+=v}else run=0}cells+=calCell(dd,v,lv,td,'data-hd')}
@@ -26,8 +33,8 @@ function heatHTML(){
   <div class="acts"><button class="btn" id="calall">Ganzer Kalender</button></div>
   ${first>start?`<p class="meta">Tage ${first===Infinity?'':'vor dem '+dnLabel(first).slice(3)+' '}sind aus den Fertig-Daten geschätzt; genau wird es durch Hörstand und Abhaken.</p>`:''}`;
 }
-let calOpen=false;
-function openCal(){
+
+export function openCal(){
   const {o,first}=dayMap(),td=dayNum(today()),lv=heatLv(),ks=Object.keys(o).map(Number).filter(k=>o[k]>0);
   const t=dnDate(td),cy=t.getUTCFullYear(),cm=t.getUTCMonth();
   let k0=ks.length?Math.min(...ks):td;const minK=Date.UTC(cy,cm-23,1)/864e5;if(k0<minK)k0=minK;
@@ -38,28 +45,28 @@ function openCal(){
     for(let dd=d1;dd<=dl;dd++){const v=Math.round(o[dd]||0);if(dd<=td&&v>0){sum+=v;days++}cells+=calCell(dd,v,lv,td,'data-cd')}
     html+=`<section class="calm"><h4>${MLONG[m]} ${y}</h4><p class="meta">${sum?`${hrs(sum)} · ${days} ${days===1?'Tag':'Tage'} gehört`:'nichts erfasst'}</p>${calHead}<div class="cal">${cells}</div></section>`;
     if(++m>11){m=0;y++}}
-  sheetOnly('cal');calOpen=true;
+  sheetOnly('cal');V.calOpen=true;
   openSheet2(`<h3>Hörkalender</h3><p class="meta" id="calsel" aria-live="polite" style="position:sticky;top:-20px;background:var(--bg);padding:22px 52px 6px 0;margin-top:-22px;z-index:1">Tippe auf einen Tag.</p>${html}
   <div class="hml"><span>weniger</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>mehr</span></div>
   ${first!==Infinity&&first>k0?`<p class="meta">Tage vor dem ${dnLabel(first).slice(3)} sind aus den Fertig-Daten geschätzt.</p>`:''}`);
   setTimeout(()=>{const last=[...document.querySelectorAll('#sh2 .calm')].pop();if(!last)return;let sc=last.parentElement;while(sc&&sc!==document.body&&!(sc.scrollHeight>sc.clientHeight+4&&getComputedStyle(sc).overflowY!=='visible'))sc=sc.parentElement;if(sc&&sc!==document.body)sc.scrollTop=last.offsetTop-sc.offsetTop-40;else last.scrollIntoView({block:'start'})},80);
 }
-$('#vstats').addEventListener('click',e=>{if(e.target.id==='calall'){openCal();return}const c=e.target.closest('[data-hd]');if(!c)return;$('#hmsel').textContent=`${dnLabel(+c.dataset.hd)}: ${+c.dataset.hv?hm(+c.dataset.hv)+' Std.':'nichts gehört'}`});
-$('#sh2').addEventListener('click',e=>{if(!calOpen)return;const c=e.target.closest('[data-cd]');if(!c)return;$('#calsel').textContent=`${dnLabel(+c.dataset.cd)}: ${+c.dataset.hv?hm(+c.dataset.hv)+' Std.':'nichts gehört'}`});
-for(const id of ['#vstats','#sh2'])$(id).addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-hd],[data-cd]')){e.preventDefault();e.target.click()}});
+
+
+
 
 /* ---------- Genres ---------- */
-const GENRES=['Fantasy','Science-Fiction','Krimi & Thriller','Historischer Roman','Abenteuer','Klassiker','Kinder- & Jugendbuch','Gegenwartsliteratur','Liebesroman','Horror','Humor','Biografie','Sachbuch'];
-const genreList=()=>[...new Set([...GENRES,...S.books.map(b=>b.genre).filter(Boolean)])];
-const genreBars=(B,Bp)=>keyBars(B,Bp,x=>x.genre||'Ohne Genre',n=>n==='Ohne Genre'?'':`data-q="${esc(n)}"`);
-function keyBars(B,Bp,kf,lf){
+export const GENRES=['Fantasy','Science-Fiction','Krimi & Thriller','Historischer Roman','Abenteuer','Klassiker','Kinder- & Jugendbuch','Gegenwartsliteratur','Liebesroman','Horror','Humor','Biografie','Sachbuch'];
+export const genreList=()=>[...new Set([...GENRES,...S.books.map(b=>b.genre).filter(Boolean)])];
+export const genreBars=(B,Bp)=>keyBars(B,Bp,x=>x.genre||'Ohne Genre',n=>n==='Ohne Genre'?'':`data-q="${esc(n)}"`);
+export function keyBars(B,Bp,kf,lf){
   const g={},gp={};for(const x of B){const n=kf(x);g[n]=(g[n]||0)+planOf(x)}
   if(Bp)for(const x of Bp){const n=kf(x);gp[n]=(gp[n]||0)+planOf(x)}
   const top=Object.entries(g).sort((x,y)=>y[1]-x[1]).slice(0,10),mx=top.length?top[0][1]:1;
   return top.map(([n,v])=>{const a=lf?lf(n):'',tg=a?'button':'div';return`<${tg} class="br wide" ${a}><span>${esc(n)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><em>${Math.round(v/60)} Std.${Bp?` <small>(${Math.round((gp[n]||0)/60)})</small>`:''}</em></${tg}>`}).join('');
 }
 /* ---------- Rückblick als Bild ---------- */
-async function drawCard(o){
+export async function drawCard(o){
   try{await document.fonts.ready}catch(e){}
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='Manrope, system-ui, sans-serif';
   const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b2d7c');g.addColorStop(1,'#17183f');x.fillStyle=g;x.fillRect(0,0,W,H);
@@ -84,14 +91,14 @@ async function drawCard(o){
   x.fillStyle='rgba(255,255,255,.5)';x.font=`600 26px ${F}`;x.fillText(o.foot||'',72,H-60);
   return new Promise(r=>c.toBlob(r,'image/png'));
 }
-function monthCard(k){
+export function monthCard(k){
   const bm=doneByMonth(S.books),v=bm[k]||{min:0,n:0},d=paceDay().d,exp=d*dimK(k)*facK(k),rec=records(S.books);
   const plan=S.books.filter(b=>kOf(b)===k),pd=plan.filter(b=>b.status==='done').length;
   const list=S.books.filter(b=>b.status==='done'&&b.done&&ymi(+b.done.slice(0,4),+b.done.slice(5,7))===k).sort((a,b)=>a.done.localeCompare(b.done)).map(b=>b.title+(b.rating?' '+'★'.repeat(b.rating):''));
   return{file:`hoerplan-${ymStr(k)}.png`,title:`${MN[k%12]} ${Math.floor(k/12)}`,sub:'Mein Hör-Monat',kpis:[[String(v.n),v.n===1?'Buch fertig':'Bücher fertig'],[hrs(v.min),'gehört'],[`${exp?Math.round(v.min/exp*100):0} %`,'vom Tempo'],[`${pd} / ${plan.length}`,'Plan geschafft']],
     badge:rec.month&&rec.month.k===k&&v.min>0?'Bester Monat bisher':'',list,foot:`Erstellt mit Hörplan – Planen. Hören. Abhaken. · ${fdate(today())}`};
 }
-function yearCard(y){
+export function yearCard(y){
   const a=ymi(y,1),bm=doneByMonth(S.books),yb=S.books.filter(b=>b.status==='done'&&b.done.startsWith(y+''));
   let min=0;const bars=[];for(let i=0;i<12;i++){const v=(bm[a+i]||{min:0}).min;min+=v;bars.push([MS[i].slice(0,1),v])}
   const ser=Object.entries(serStats()).filter(([s,v])=>v.total>1&&v.done===v.total&&S.books.some(b=>serKey(b)===s&&b.status==='done'&&b.done.startsWith(y+''))).map(([s])=>s);
@@ -100,21 +107,30 @@ function yearCard(y){
     kpis:[[String(yb.length),'Bücher fertig'],[hrs(min),'gehört'],[bars[best][1]?MN[best]:'–','bester Monat'],[String(ser.length),ser.length===1?'Reihe beendet':'Reihen beendet']],
     bars,barsTitle:'Stunden pro Monat',list:ser.length?ser:yb.slice().sort((p,q)=>(q.rating||0)-(p.rating||0)).map(b=>b.title),listTitle:ser.length?'Abgeschlossene Reihen':'Gehört',foot:`Erstellt mit Hörplan – Planen. Hören. Abhaken. · ${fdate(today())}`};
 }
-let card=null;
-async function showCard(o){
+
+export async function showCard(o){
   openSheet2(`<h3>Bild wird erstellt …</h3><p><span class="spin"></span></p>`);
   let blob;try{blob=await drawCard(o)}catch(e){blob=null}
   if(!blob){openSheet2(`<h3>Bild nicht möglich</h3><p>Dieser Browser kann das Bild nicht erstellen.</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
-  if(card&&card.url)URL.revokeObjectURL(card.url);const url=URL.createObjectURL(blob);sheetOnly('card');card={blob,file:o.file,url};
+  if(V.card&&V.card.url)URL.revokeObjectURL(V.card.url);const url=URL.createObjectURL(blob);sheetOnly('card');V.card={blob,file:o.file,url};
   const canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],o.file,{type:'image/png'})]}));
   openSheet2(`<h3>${esc(o.title)}</h3><img src="${url}" alt="Rückblick als Bild" class="cardimg">
   <p class="meta">Tipp: Lange auf das Bild drücken, um es zu speichern oder zu teilen.</p>
   <div class="acts">${canShare?'<button class="btn pri" id="cdshare">Teilen</button>':''}<button class="btn${canShare?'':' pri'}" id="cdsave">Speichern</button><button class="btn" data-close>Schließen</button></div>`);
 }
+
+
+
+
+export function init(){
+$('#vstats').addEventListener('click',e=>{if(e.target.id==='calall'){openCal();return}const c=e.target.closest('[data-hd]');if(!c)return;$('#hmsel').textContent=`${dnLabel(+c.dataset.hd)}: ${+c.dataset.hv?hm(+c.dataset.hv)+' Std.':'nichts gehört'}`});
+$('#sh2').addEventListener('click',e=>{if(!V.calOpen)return;const c=e.target.closest('[data-cd]');if(!c)return;$('#calsel').textContent=`${dnLabel(+c.dataset.cd)}: ${+c.dataset.hv?hm(+c.dataset.hv)+' Std.':'nichts gehört'}`});
+for(const id of ['#vstats','#sh2'])$(id).addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-hd],[data-cd]')){e.preventDefault();e.target.click()}});
 $('#sh2').addEventListener('click',async e=>{
-  if(!card)return;
-  if(e.target.id==='cdshare'){try{await navigator.share({files:[new File([card.blob],card.file,{type:'image/png'})]})}catch(err){}}
-  if(e.target.id==='cdsave'){try{await LOCAL_DL.save({filename:card.file,data:card.blob});toast('Bild gespeichert')}catch(err){toast(err&&err.code==='declined'?'Nicht gespeichert':'Speichern geht hier nicht – lange auf das Bild drücken')}}
+  if(!V.card)return;
+  if(e.target.id==='cdshare'){try{await navigator.share({files:[new File([V.card.blob],V.card.file,{type:'image/png'})]})}catch(err){}}
+  if(e.target.id==='cdsave'){try{await LOCAL_DL.save({filename:V.card.file,data:V.card.blob});toast('Bild gespeichert')}catch(err){toast(err&&err.code==='declined'?'Nicht gespeichert':'Speichern geht hier nicht – lange auf das Bild drücken')}}
 });
 $('#vstats').addEventListener('click',e=>{const y=e.target.closest('[data-ycard]');if(y)showCard(yearCard(+y.dataset.ycard));const m=e.target.closest('[data-mcard]');if(m)showCard(monthCard(+m.dataset.mcard))});
 $('#sh2').addEventListener('click',e=>{const m=e.target.closest('[data-mcard]');if(m)showCard(monthCard(+m.dataset.mcard))});
+}

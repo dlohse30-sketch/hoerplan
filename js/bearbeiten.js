@@ -1,11 +1,23 @@
 /* Hörplan – bearbeiten */
+import {V} from './zustand.js';
+import {LOCAL_DL} from './geraet.js';
+import {$,MN,S,SRC,ST,dupText,endOrder,esc,extraOut,find,findDup,fmt,hm,inMonth,kOf,loadExtra,loadPace,mk,paceOut,persist,spT,today,uid,view,ymi} from './grundlagen.js';
+import {ask,closeSheet2,openSheet2,sheetOnly,toast} from './fenster.js';
+import {change,saveLocal,schedule,undo} from './speichern.js';
+import {goMonth,placeNear,render,renderHero,renderList,showMonth} from './ansichten.js';
+import {runImport} from './import.js';
+import {openAgain} from './erfolge.js';
+import {genreList} from './auswertung.js';
+import {openStand,standShot} from './hoerstand.js';
+import {colJoin,colKnown,colOwned,openSplit} from './sammelband.js';
 /* ---------- Bearbeiten ---------- */
-let draft=null,ins=null;
-function yearRange(y){const t=new Date().getFullYear(),ys=S.books.map(b=>b.year);const lo=Math.min(t,y,...ys),hi=Math.max(t+3,y,...ys)+1;const a=[];for(let i=lo;i<=hi;i++)a.push(i);return a}
-function fillMonths(q,sel){const o=[];for(let m=(q-1)*3+1;m<=q*3;m++)o.push(`<option value="${m}"${m===sel?' selected':''}>${MN[m-1]}</option>`);$('#f_m').innerHTML=o.join('')}
-const readHM=(a,b)=>Math.max(0,(Math.floor(+$(a).value)||0)*60+(Math.floor(+$(b).value)||0));
-function paint(){for(const c of document.querySelectorAll('#f_st [data-st]'))c.setAttribute('aria-pressed',c.dataset.st===draft.status);document.querySelectorAll('#f_r button').forEach((b,i)=>b.classList.toggle('on',i<draft.rating))}
-function syncProg(src){
+export let draft=null;
+export let ins=null;
+export function yearRange(y){const t=new Date().getFullYear(),ys=S.books.map(b=>b.year);const lo=Math.min(t,y,...ys),hi=Math.max(t+3,y,...ys)+1;const a=[];for(let i=lo;i<=hi;i++)a.push(i);return a}
+export function fillMonths(q,sel){const o=[];for(let m=(q-1)*3+1;m<=q*3;m++)o.push(`<option value="${m}"${m===sel?' selected':''}>${MN[m-1]}</option>`);$('#f_m').innerHTML=o.join('')}
+export const readHM=(a,b)=>Math.max(0,(Math.floor(+$(a).value)||0)*60+(Math.floor(+$(b).value)||0));
+export function paint(){for(const c of document.querySelectorAll('#f_st [data-st]'))c.setAttribute('aria-pressed',c.dataset.st===draft.status);document.querySelectorAll('#f_r button').forEach((b,i)=>b.classList.toggle('on',i<draft.rating))}
+export function syncProg(src){
   const d=draft;d.min=readHM('#f_dh','#f_dm');
   if(src==='h')d.heard=readHM('#f_hh','#f_hm');
   if(src==='r')d.heard=Math.max(0,d.min-readHM('#f_rh','#f_rm'));
@@ -22,7 +34,7 @@ function syncProg(src){
   $('#f_pt').textContent=`${d.min?Math.round(d.heard/d.min*100):0} % · ${fmt(d.heard)} von ${fmt(d.min)} gehört`;
   paint();
 }
-function openSheet(id,preset){
+export function openSheet(id,preset){
   const b=id?find(id):null;
   draft=b?{...b}:mk({year:view.y,month:view.m,src:S.defSrc,...(preset||{})});
   ins=preset&&preset.ref?{ref:preset.ref,after:preset.after}:null;
@@ -52,8 +64,8 @@ function openSheet(id,preset){
   $('#ov').classList.remove('hide');document.body.style.overflow='hidden';
   if(!b)setTimeout(()=>$('#f_t').focus(),60);
 }
-function closeSheet(){$('#ov').classList.add('hide');document.body.style.overflow='';draft=null;ins=null}
-async function saveSheet(){
+export function closeSheet(){$('#ov').classList.add('hide');document.body.style.overflow='';draft=null;ins=null}
+export async function saveSheet(){
   const d=draft;d.title=$('#f_t').value.trim();
   if(!d.title){$('#f_t').setAttribute('aria-invalid','true');$('#f_t').focus();return}
   d.author=$('#f_a').value.trim();d.narrator=$('#f_n').value.trim();d.series=$('#f_s').value.trim();d.genre=$('#f_g').value.trim().slice(0,60);
@@ -69,132 +81,78 @@ async function saveSheet(){
   },ex?'Gespeichert':`„${c.title}“ hinzugefügt`);
   closeSheet();
 }
-function moveStep(b,dir){
+export function moveStep(b,dir){
   const mb=inMonth(b.year,b.month),i=mb.indexOf(b),nb=mb[i+dir];
   change(()=>{
     if(nb){const o=b.order;b.order=nb.order;nb.order=o}
     else{let k=kOf(b)+dir;b.year=Math.floor(k/12);b.month=k%12+1;const o=inMonth(b.year,b.month).map(x=>x.order);b.order=dir<0?(o.length?Math.max(...o):0)+1000:(o.length?Math.min(...o):0)-1000}
   },nb?'Verschoben':`Verschoben in den ${MN[(kOf(b)+dir+1200)%12]}`);
 }
-$('#shc').addEventListener('click',e=>{
-  const sr=e.target.closest('[data-src]');if(sr){draft.src=draft.src===sr.dataset.src?'':sr.dataset.src;for(const c of document.querySelectorAll('#f_src [data-src]'))c.setAttribute('aria-pressed',c.dataset.src===draft.src);return}
-  const st=e.target.closest('[data-st]');
-  if(st){draft.status=st.dataset.st;if(draft.status==='done'){draft.heard=readHM('#f_dh','#f_dm');if(!$('#f_d').value)$('#f_d').value=today()}syncProg();return}
-  const r=e.target.closest('#f_r button');
-  if(r){const i=[...r.parentNode.children].indexOf(r)+1;draft.rating=draft.rating===i?0:i;paint();return}
-  if(e.target.id==='f_save')return saveSheet();
-  if(e.target.id==='f_cancel'||e.target.id==='f_close')return closeSheet();
-  const a=e.target.closest('[data-a]');if(!a)return;
-  const b=find(draft.id);if(!b)return;const act=a.dataset.a;closeSheet();
-  if(act==='before'||act==='after')openSheet(null,{year:b.year,month:b.month,ref:b.id,after:act==='after'});
-  else if(act==='up')moveStep(b,-1);
-  else if(act==='down')moveStep(b,1);
-  else if(act==='again')openAgain(b);
-  else if(act==='del')change(()=>{S.books=S.books.filter(x=>x.id!==b.id)},`„${b.title}“ gelöscht`);
-  else if(act==='split')openSplit(b);
-  else if(act==='join')colJoin(b);
-});
-$('#shc').addEventListener('input',e=>{
-  const id=e.target.id;
-  if(id==='f_t')e.target.removeAttribute('aria-invalid');
-  if(id==='f_dh'||id==='f_dm')syncProg('d');
-  if(id==='f_hh'||id==='f_hm')syncProg('h');
-  if(id==='f_rh'||id==='f_rm')syncProg('r');
-  if(id==='f_p')syncProg('p');
-});
-$('#shc').addEventListener('change',e=>{if(e.target.id==='f_q')fillMonths(+e.target.value,0)});
-$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cf').classList.contains('hide'))$('#cfno').click();else if(draft)closeSheet()}});
+
+
+
+
+
 
 /* ---------- Liste: Tippen, Abhaken, Ziehen ---------- */
-const list=$('#list');
-list.addEventListener('click',e=>{
-  if(e.target.closest('#past')){showPast=!showPast;renderList();return}
-  const q=e.target.closest('[data-q]');if(q){S.col[q.dataset.q]=!S.col[q.dataset.q];saveLocal();renderList();return}
-  const add=e.target.closest('.add');if(add){const [y,m]=add.dataset.ym.split('-').map(Number);openSheet(null,{year:y,month:m});return}
-  const row=e.target.closest('.row');if(!row)return;const b=find(row.dataset.id);if(!b)return;
-  if(e.target.closest('[data-stand]')){openStand(b.id);return}
-  if(e.target.closest('[data-ck]')){const was=b.status==='done';change(()=>{if(was){b.status='open';b.heard=0;b.done=''}else{b.status='done';b.heard=b.min;b.done=today();b.upd=today()}},was?`„${b.title}“ wieder offen`:`„${b.title}“ abgehakt`);return}
-  if(e.target.closest('[data-ed]'))openSheet(b.id);
-});
-let drag=null;
-const clearMarks=()=>document.querySelectorAll('.db,.da').forEach(x=>x.classList.remove('db','da'));
-list.addEventListener('pointerdown',e=>{
-  const g=e.target.closest('[data-grip]');if(!g)return;e.preventDefault();
-  const row=g.closest('.row');drag={row,id:row.dataset.id,y0:e.pageY,pid:e.pointerId,tgt:null,after:false};
-  try{g.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('dragging');
-});
-list.addEventListener('pointermove',e=>{
-  if(!drag||e.pointerId!==drag.pid)return;
-  if(e.clientY<90)scrollBy(0,-14);else if(e.clientY>innerHeight-90)scrollBy(0,14);
-  drag.row.style.transform=`translateY(${e.pageY-drag.y0}px)`;
-  const el=document.elementFromPoint(e.clientX,e.clientY);const t=el&&(el.closest('.row:not(.dragging)')||el.closest('.add'));
-  clearMarks();drag.tgt=t||null;if(!t)return;
-  const r=t.getBoundingClientRect();drag.after=t.classList.contains('row')&&e.clientY>r.top+r.height/2;t.classList.add(drag.after?'da':'db');
-});
-function endDrag(e){
+export let list;
+
+export let drag=null;
+export const clearMarks=()=>document.querySelectorAll('.db,.da').forEach(x=>x.classList.remove('db','da'));
+
+
+export function endDrag(e){
   if(!drag||e.pointerId!==drag.pid)return;
   const {row,id,tgt,after}=drag;drag=null;row.classList.remove('dragging');row.style.transform='';clearMarks();
   const b=find(id);if(!tgt||!b)return;
   if(tgt.classList.contains('add')){const [y,m]=tgt.dataset.ym.split('-').map(Number);change(()=>{b.order=endOrder(y,m,b.id);b.year=y;b.month=m},`Verschoben in den ${MN[m-1]}`)}
   else{const t=find(tgt.dataset.id);if(!t||t.id===id)return;change(()=>placeNear(b,t,after),'Verschoben')}
 }
-list.addEventListener('pointerup',endDrag);list.addEventListener('pointercancel',endDrag);
+
 
 /* ---------- Bedienelemente ---------- */
-function setTab(){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===tab);$('#vplan').classList.toggle('hide',tab!=='plan');$('#vstats').classList.toggle('hide',tab!=='stats');$('#vset').classList.toggle('hide',tab!=='set');$('#vser').classList.toggle('hide',tab!=='series');$('#vach').classList.toggle('hide',tab!=='ach');$('#fab').classList.toggle('hide',tab!=='plan')}
-document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;setTab();render()});
-$('#chips').addEventListener('click',e=>{const c=e.target.closest('[data-f]');if(!c)return;filter=c.dataset.f;for(const x of document.querySelectorAll('#chips [data-f]'))x.setAttribute('aria-pressed',x.dataset.f===filter);renderList()});
-$('#q').addEventListener('input',e=>{query=e.target.value;renderList()});
-$('#prev').addEventListener('click',()=>goMonth(ymi(view.y,view.m)-1));
-$('#next').addEventListener('click',()=>goMonth(ymi(view.y,view.m)+1));
-$('#mname').addEventListener('click',showMonth);
-try{if(localStorage.getItem('hoerplan.det')==='1')$('#hdet').open=true}catch(e){}
-$('#hdet').addEventListener('toggle',()=>{try{localStorage.setItem('hoerplan.det',$('#hdet').open?'1':'0')}catch(e){}});
-$('#pace').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){goMonth(+g.dataset.go);showMonth()}});
-$('#undo').addEventListener('click',undo);
-$('#tundo').addEventListener('click',()=>{$('#toast').classList.add('hide');undo()});
+export function setTab(){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===V.tab);$('#vplan').classList.toggle('hide',V.tab!=='plan');$('#vstats').classList.toggle('hide',V.tab!=='stats');$('#vset').classList.toggle('hide',V.tab!=='set');$('#vser').classList.toggle('hide',V.tab!=='series');$('#vach').classList.toggle('hide',V.tab!=='ach');$('#fab').classList.toggle('hide',V.tab!=='plan')}
+
+
+
+
+
+
+
+
+
+
+
 /* ＋: Auswahl, wie ein Buch oder der Hörstand dazukommt */
-$('#fab').addEventListener('click',()=>{sheetOnly('fab');openSheet2(`<h3>Hinzufügen</h3>
-  <div class="fabm">
-    <label class="btn pri filebtn">📷 Bücher per Screenshot<input type="file" id="fabimp" accept="image/*" multiple aria-label="Screenshots mit Büchern auswählen"></label>
-    <label class="btn filebtn">⏱ Hörstand per Screenshot<input type="file" id="fabst" accept="image/*" aria-label="Screenshot vom Player auswählen"></label>
-    <button type="button" class="btn" id="fabnew">✎ Buch eintippen</button>
-  </div><p class="meta">Screenshots aus Audible oder Spotify: Bibliothek, Merkzettel, Detailseite oder Player.</p>`)});
-document.addEventListener('change',e=>{
-  if(e.target.id==='fabimp'){const f=[...e.target.files];e.target.value='';if(!f.length)return;closeSheet2();runImport(f)}
-  else if(e.target.id==='fabst'){const f=e.target.files[0];e.target.value='';if(!f)return;closeSheet2();openStand();setTimeout(()=>standShot(f),50)}
-});
-document.addEventListener('click',e=>{if(e.target.id==='fabnew'){closeSheet2();openSheet(null,{year:view.y,month:view.m})}});
-$('#spd').addEventListener('input',e=>{S.speed=Math.round(+e.target.value*100)/100;$('#spdv').textContent=spT();persist();renderHero()});
+
+
+
+
 
 /* ---------- Sicherung ---------- */
-const exportText=()=>JSON.stringify({app:'hoerplan',v:2,exported:today(),speed:S.speed,set:{...paceOut(),...extraOut(),col:S.col},books:S.books},null,1);
-function showText(){const t=$('#tx');t.value=exportText();t.classList.remove('hide');t.select()}
-$('#dl').addEventListener('click',async()=>{
-  try{await LOCAL_DL.save({filename:`hoerplan-${today()}.json`,data:exportText()});toast('Sicherung gespeichert')}
-  catch(e){showText();toast('Datei ging nicht – Text unten kopieren')}
-});
-$('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(exportText());toast('Sicherung in die Zwischenablage kopiert')}catch(e){showText();toast('Text unten markiert – bitte kopieren')}});
-async function importText(txt){
+export const exportText=()=>JSON.stringify({app:'hoerplan',v:2,exported:today(),speed:S.speed,set:{...paceOut(),...extraOut(),col:S.col},books:S.books},null,1);
+export function showText(){const t=$('#tx');t.value=exportText();t.classList.remove('hide');t.select()}
+
+
+export async function importText(txt){
   let d;try{d=JSON.parse(txt)}catch(e){toast('Das ist keine gültige Sicherung');return}
   const arr=Array.isArray(d)?d:d&&Array.isArray(d.books)?d.books:null;
   if(!arr){toast('Keine Bücher in der Sicherung gefunden');return}
   const set=d&&d.set&&typeof d.set==='object'&&!Array.isArray(d.set)?d.set:null;
   if(!await ask('Sicherung laden?',`Dein aktueller Plan wird durch ${arr.length} Bücher aus der Sicherung ersetzt${set?', dazu Hörprotokoll und Einstellungen':''}. Mit ↶ kannst du das rückgängig machen.`,'Ersetzen'))return;
   const seen=new Set();
-  change(()=>{S.books=arr.slice(0,2000).map(mk).map(b=>{if(seen.has(b.id))b.id=uid();seen.add(b.id);return b});if(set){loadPace(set);loadExtra(set);if(set.col&&typeof set.col==='object')S.col=set.col;setDirty=true}},'Sicherung geladen');
-  if(set){const L=S.log;loadExtra({log:set.log});if(!set.log||typeof set.log!=='object')S.log=L;setDirty=true;try{saveLocal()}catch(e){}schedule&&schedule()}
+  change(()=>{S.books=arr.slice(0,2000).map(mk).map(b=>{if(seen.has(b.id))b.id=uid();seen.add(b.id);return b});if(set){loadPace(set);loadExtra(set);if(set.col&&typeof set.col==='object')S.col=set.col;V.setDirty=true}},'Sicherung geladen');
+  if(set){const L=S.log;loadExtra({log:set.log});if(!set.log||typeof set.log!=='object')S.log=L;V.setDirty=true;try{saveLocal()}catch(e){}schedule&&schedule()}
   if(d&&+d.speed>=0.5&&+d.speed<=4){S.speed=+d.speed;persist();render()}
 }
-$('#fi').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importText(await f.text())});
-$('#txload').addEventListener('click',()=>{const t=$('#tx');if(t.classList.contains('hide')||!t.value.trim()){t.value='';t.classList.remove('hide');t.focus();toast('Sicherungstext einfügen und erneut tippen');return}importText(t.value)});
+
+
 
 /* ---------- Plan ausgeben ---------- */
-const STN={open:'offen',run:'läuft',pause:'pausiert',done:'gehört',dnf:'abgebrochen'};
-const STI={open:'☐',run:'▶',pause:'⏸',done:'✓',dnf:'✗'};
-const outBooks=()=>S.books.slice().sort((a,b)=>a.year-b.year||a.month-b.month||a.order-b.order);
-function outList(){
+export const STN={open:'offen',run:'läuft',pause:'pausiert',done:'gehört',dnf:'abgebrochen'};
+export const STI={open:'☐',run:'▶',pause:'⏸',done:'✓',dnf:'✗'};
+export const outBooks=()=>S.books.slice().sort((a,b)=>a.year-b.year||a.month-b.month||a.order-b.order);
+export function outList(){
   const bs=outBooks();let h='',y=0,m=0;
   for(const b of bs){
     if(b.year!==y){if(y)h+='</ul>';y=b.year;m=0;const yb=bs.filter(x=>x.year===y);h+=`<h2>${y} <small>${yb.length} ${yb.length===1?'Buch':'Bücher'} · ${Math.round(yb.reduce((s,x)=>s+x.min,0)/60)} Std.</small></h2>`}
@@ -213,23 +171,23 @@ li.done .t,li.dnf .t{color:#777}li.dnf b{text-decoration:line-through}.meta{colo
 button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#4b3fd6;color:#fff;margin:10px 0}
 @media print{button{display:none}body{padding:0;font-size:12px}}
 </style></head><body><h1>Hörplan</h1><p class="meta">Stand ${today().split('-').reverse().join('.')} · ${open.length} Bücher offen, noch ${Math.round(open.reduce((s,b)=>s+Math.max(0,b.min-b.heard),0)/60)} Std. · ☐ offen ▶ läuft ✓ gehört ✗ abgebrochen</p><button onclick="print()">Drucken / als PDF</button>${h}</body></html>`}
-function outCsv(){
+export function outCsv(){
   const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=[['Jahr','Monat','Titel','Autor','Sprecher','Reihe','Länge (Std.)','Gehört (Std.)','Status','Vorhanden','Bewertung','Fertig am','Notiz']];
   for(const b of outBooks())rows.push([b.year,MN[b.month-1],b.title,b.author,b.narrator,b.series,(b.min/60).toFixed(1).replace('.',','),(b.heard/60).toFixed(1).replace('.',','),STN[b.status],b.owned?'ja':'',b.rating||'',b.done?b.done.split('-').reverse().join('.'):'',b.note]);
   return '\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')}
-async function outSave(name,data){try{await LOCAL_DL.save({filename:name,data});toast('Datei gespeichert')}catch(e){try{await navigator.clipboard.writeText(data);toast('Speichern ging nicht – Inhalt in die Zwischenablage kopiert')}catch(e2){toast('Speichern ist hier nicht möglich')}}}
-$('#outl').addEventListener('click',()=>outSave(`hoerplan-liste-${today()}.html`,outList()));
-$('#outc').addEventListener('click',()=>outSave(`hoerplan-tabelle-${today()}.csv`,outCsv()));
+export async function outSave(name,data){try{await LOCAL_DL.save({filename:name,data});toast('Datei gespeichert')}catch(e){try{await navigator.clipboard.writeText(data);toast('Speichern ging nicht – Inhalt in die Zwischenablage kopiert')}catch(e2){toast('Speichern ist hier nicht möglich')}}}
+
+
 
 /* ---------- Tabelle laden (CSV) ---------- */
-function parseCsv(t){t=t.replace(/^﻿/,'');const sep=(t.split(/\r?\n/)[0].match(/;/g)||[]).length>=(t.split(/\r?\n/)[0].match(/,/g)||[]).length?';':',';
+export function parseCsv(t){t=t.replace(/^﻿/,'');const sep=(t.split(/\r?\n/)[0].match(/;/g)||[]).length>=(t.split(/\r?\n/)[0].match(/,/g)||[]).length?';':',';
   const rows=[];let row=[],f='',q=false;
   for(let i=0;i<t.length;i++){const c=t[i];
     if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c;continue}
     if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()))rows.push(row);row=[]}else f+=c}
   row.push(f);if(row.some(x=>x.trim()))rows.push(row);return rows}
-async function importCsv(txt){
+export async function importCsv(txt){
   const rows=parseCsv(txt);if(rows.length<2){toast('Keine Zeilen in der Tabelle gefunden');return}
   const H=rows[0].map(h=>h.trim().toLowerCase()),col=n=>H.findIndex(h=>h.startsWith(n));
   const c={y:col('jahr'),m:col('monat'),t:col('titel'),a:col('autor'),n:col('sprecher'),s:col('reihe'),l:col('länge'),h:col('gehört'),st:col('status'),o:col('vorhanden'),r:col('bewertung'),d:col('fertig'),no:col('notiz')};
@@ -261,16 +219,110 @@ async function importCsv(txt){
     if(it.min!==undefined&&Math.abs(it.min-b.min)>6)b.min=it.min;
     if(it.heard!==undefined&&Math.abs(it.heard-b.heard)>6)b.heard=Math.min(it.heard,b.min||it.heard);
     if(b.status==='done'&&b.min)b.heard=b.min;b.order=o})},'Tabelle übernommen');
-  if(JSON.stringify(S.log)!==L0){S.log=JSON.parse(L0);setDirty=true;try{saveLocal()}catch(e){}}
+  if(JSON.stringify(S.log)!==L0){S.log=JSON.parse(L0);V.setDirty=true;try{saveLocal()}catch(e){}}
 }
-$('#inc').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(await f.text())});
+
 
 /* Tastatur: Griff mit Pfeiltasten verschieben */
+
+/* Offene Fenster: Hintergrund sperren (inert) und Fokus zurückgeben */
+
+
+/* Android-Zurück: schließt zuerst das oberste offene Fenster */
+
+
+export function init(){
+$('#shc').addEventListener('click',e=>{
+  const sr=e.target.closest('[data-src]');if(sr){draft.src=draft.src===sr.dataset.src?'':sr.dataset.src;for(const c of document.querySelectorAll('#f_src [data-src]'))c.setAttribute('aria-pressed',c.dataset.src===draft.src);return}
+  const st=e.target.closest('[data-st]');
+  if(st){draft.status=st.dataset.st;if(draft.status==='done'){draft.heard=readHM('#f_dh','#f_dm');if(!$('#f_d').value)$('#f_d').value=today()}syncProg();return}
+  const r=e.target.closest('#f_r button');
+  if(r){const i=[...r.parentNode.children].indexOf(r)+1;draft.rating=draft.rating===i?0:i;paint();return}
+  if(e.target.id==='f_save')return saveSheet();
+  if(e.target.id==='f_cancel'||e.target.id==='f_close')return closeSheet();
+  const a=e.target.closest('[data-a]');if(!a)return;
+  const b=find(draft.id);if(!b)return;const act=a.dataset.a;closeSheet();
+  if(act==='before'||act==='after')openSheet(null,{year:b.year,month:b.month,ref:b.id,after:act==='after'});
+  else if(act==='up')moveStep(b,-1);
+  else if(act==='down')moveStep(b,1);
+  else if(act==='again')openAgain(b);
+  else if(act==='del')change(()=>{S.books=S.books.filter(x=>x.id!==b.id)},`„${b.title}“ gelöscht`);
+  else if(act==='split')openSplit(b);
+  else if(act==='join')colJoin(b);
+});
+$('#shc').addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='f_t')e.target.removeAttribute('aria-invalid');
+  if(id==='f_dh'||id==='f_dm')syncProg('d');
+  if(id==='f_hh'||id==='f_hm')syncProg('h');
+  if(id==='f_rh'||id==='f_rm')syncProg('r');
+  if(id==='f_p')syncProg('p');
+});
+$('#shc').addEventListener('change',e=>{if(e.target.id==='f_q')fillMonths(+e.target.value,0)});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cf').classList.contains('hide'))$('#cfno').click();else if(draft)closeSheet()}});
+list=$('#list');
+list.addEventListener('click',e=>{
+  if(e.target.closest('#past')){V.showPast=!V.showPast;renderList();return}
+  const q=e.target.closest('[data-q]');if(q){S.col[q.dataset.q]=!S.col[q.dataset.q];saveLocal();renderList();return}
+  const add=e.target.closest('.add');if(add){const [y,m]=add.dataset.ym.split('-').map(Number);openSheet(null,{year:y,month:m});return}
+  const row=e.target.closest('.row');if(!row)return;const b=find(row.dataset.id);if(!b)return;
+  if(e.target.closest('[data-stand]')){openStand(b.id);return}
+  if(e.target.closest('[data-ck]')){const was=b.status==='done';change(()=>{if(was){b.status='open';b.heard=0;b.done=''}else{b.status='done';b.heard=b.min;b.done=today();b.upd=today()}},was?`„${b.title}“ wieder offen`:`„${b.title}“ abgehakt`);return}
+  if(e.target.closest('[data-ed]'))openSheet(b.id);
+});
+list.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-grip]');if(!g)return;e.preventDefault();
+  const row=g.closest('.row');drag={row,id:row.dataset.id,y0:e.pageY,pid:e.pointerId,tgt:null,after:false};
+  try{g.setPointerCapture(e.pointerId)}catch(x){}row.classList.add('dragging');
+});
+list.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pid)return;
+  if(e.clientY<90)scrollBy(0,-14);else if(e.clientY>innerHeight-90)scrollBy(0,14);
+  drag.row.style.transform=`translateY(${e.pageY-drag.y0}px)`;
+  const el=document.elementFromPoint(e.clientX,e.clientY);const t=el&&(el.closest('.row:not(.dragging)')||el.closest('.add'));
+  clearMarks();drag.tgt=t||null;if(!t)return;
+  const r=t.getBoundingClientRect();drag.after=t.classList.contains('row')&&e.clientY>r.top+r.height/2;t.classList.add(drag.after?'da':'db');
+});
+list.addEventListener('pointerup',endDrag);
+list.addEventListener('pointercancel',endDrag);
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;V.tab=b.dataset.tab;setTab();render()});
+$('#chips').addEventListener('click',e=>{const c=e.target.closest('[data-f]');if(!c)return;V.filter=c.dataset.f;for(const x of document.querySelectorAll('#chips [data-f]'))x.setAttribute('aria-pressed',x.dataset.f===V.filter);renderList()});
+$('#q').addEventListener('input',e=>{V.query=e.target.value;renderList()});
+$('#prev').addEventListener('click',()=>goMonth(ymi(view.y,view.m)-1));
+$('#next').addEventListener('click',()=>goMonth(ymi(view.y,view.m)+1));
+$('#mname').addEventListener('click',showMonth);
+try{if(localStorage.getItem('hoerplan.det')==='1')$('#hdet').open=true}catch(e){}
+$('#hdet').addEventListener('toggle',()=>{try{localStorage.setItem('hoerplan.det',$('#hdet').open?'1':'0')}catch(e){}});
+$('#pace').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){goMonth(+g.dataset.go);showMonth()}});
+$('#undo').addEventListener('click',undo);
+$('#tundo').addEventListener('click',()=>{$('#toast').classList.add('hide');undo()});
+$('#fab').addEventListener('click',()=>{sheetOnly('fab');openSheet2(`<h3>Hinzufügen</h3>
+  <div class="fabm">
+    <label class="btn pri filebtn">📷 Bücher per Screenshot<input type="file" id="fabimp" accept="image/*" multiple aria-label="Screenshots mit Büchern auswählen"></label>
+    <label class="btn filebtn">⏱ Hörstand per Screenshot<input type="file" id="fabst" accept="image/*" aria-label="Screenshot vom Player auswählen"></label>
+    <button type="button" class="btn" id="fabnew">✎ Buch eintippen</button>
+  </div><p class="meta">Screenshots aus Audible oder Spotify: Bibliothek, Merkzettel, Detailseite oder Player.</p>`)});
+document.addEventListener('change',e=>{
+  if(e.target.id==='fabimp'){const f=[...e.target.files];e.target.value='';if(!f.length)return;closeSheet2();runImport(f)}
+  else if(e.target.id==='fabst'){const f=e.target.files[0];e.target.value='';if(!f)return;closeSheet2();openStand();setTimeout(()=>standShot(f),50)}
+});
+document.addEventListener('click',e=>{if(e.target.id==='fabnew'){closeSheet2();openSheet(null,{year:view.y,month:view.m})}});
+$('#spd').addEventListener('input',e=>{S.speed=Math.round(+e.target.value*100)/100;$('#spdv').textContent=spT();persist();renderHero()});
+$('#dl').addEventListener('click',async()=>{
+  try{await LOCAL_DL.save({filename:`hoerplan-${today()}.json`,data:exportText()});toast('Sicherung gespeichert')}
+  catch(e){showText();toast('Datei ging nicht – Text unten kopieren')}
+});
+$('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(exportText());toast('Sicherung in die Zwischenablage kopiert')}catch(e){showText();toast('Text unten markiert – bitte kopieren')}});
+$('#fi').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importText(await f.text())});
+$('#txload').addEventListener('click',()=>{const t=$('#tx');if(t.classList.contains('hide')||!t.value.trim()){t.value='';t.classList.remove('hide');t.focus();toast('Sicherungstext einfügen und erneut tippen');return}importText(t.value)});
+$('#outl').addEventListener('click',()=>outSave(`hoerplan-liste-${today()}.html`,outList()));
+$('#outc').addEventListener('click',()=>outSave(`hoerplan-tabelle-${today()}.csv`,outCsv()));
+$('#inc').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)importCsv(await f.text())});
 list.addEventListener('keydown',e=>{
   const g=e.target.closest('[data-grip]');if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
   const id=g.closest('.row').dataset.id,b=find(id);if(!b)return;moveStep(b,e.key==='ArrowUp'?-1:1);
   requestAnimationFrame(()=>{const n=document.querySelector(`.row[data-id="${CSS.escape(id)}"] [data-grip]`);if(n)n.focus()})});
-/* Offene Fenster: Hintergrund sperren (inert) und Fokus zurückgeben */
 (()=>{const ovs=[...document.querySelectorAll('.ov')],bg=()=>[$('#hero'),document.querySelector('nav.tabs'),document.querySelector('main'),$('#fab')].filter(Boolean);
   const back=new Map();let lastOpen=new Set();
   const sync=()=>{const open=ovs.filter(o=>!o.classList.contains('hide'));
@@ -281,8 +333,6 @@ list.addEventListener('keydown',e=>{
     if(top&&!top.contains(document.activeElement)){const f=top.querySelector('.sh');if(f){f.tabIndex=-1;try{f.focus({preventScroll:true})}catch(x){}}}
     lastOpen=new Set(open)};
   const mo=new MutationObserver(sync);ovs.forEach(o=>mo.observe(o,{attributes:true,attributeFilter:['class']}))})();
-
-/* Android-Zurück: schließt zuerst das oberste offene Fenster */
 (()=>{let pushed=false,skip=false;const ovs=()=>[...document.querySelectorAll('.ov')].filter(o=>!o.classList.contains('hide'));
   const closeTop=()=>{const o=ovs();if(!o.length)return;const t=o.includes($('#cf'))?$('#cf'):o[o.length-1];
     if(t.id==='cf')$('#cfno').click();else if(t.id==='ov')closeSheet();else{const x=t.querySelector('[data-close]');if(x)x.click();else closeSheet2()}};
@@ -291,3 +341,4 @@ list.addEventListener('keydown',e=>{
     else if(!open&&pushed){pushed=false;skip=true;try{history.back()}catch(e){skip=false}}};
   window.addEventListener('popstate',()=>{if(skip){skip=false;return}if(!pushed)return;pushed=false;closeTop();setTimeout(sync,350)});
   const mo=new MutationObserver(()=>setTimeout(sync,0));document.querySelectorAll('.ov').forEach(o=>mo.observe(o,{attributes:true,attributeFilter:['class']}))})();
+}

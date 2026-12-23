@@ -1,19 +1,25 @@
 /* Hörplan – anleitung: alle Erklärtexte an einer Stelle.
    Die Anleitung (⚙ → Anleitung) und die Spielregeln (Erfolge, Aufgabenwahl) lesen beide von hier.
    Zahlen stehen nicht im Text, sondern als {Platzhalter}: Die App setzt die Werte ein, mit denen sie auch rechnet. */
+import {V} from './zustand.js';
+import {$} from './grundlagen.js';
+import {closeSheet2} from './fenster.js';
+import {render} from './ansichten.js';
+import {setTab} from './bearbeiten.js';
+import {JCAP,JODDS,QC} from './aufgaben.js';
 
 /* Werte für die Platzhalter – kommen aus den Regeln in 14-aufgaben */
-function guideVars(){const p=x=>'+'+Math.round((x-1)*100)+' %';return{
+export function guideVars(){const p=x=>'+'+Math.round((x-1)*100)+' %';return{
   wahl:QC.wahl,f1:p(QC.F[0]),f2:p(QC.F[1]),f3:p(QC.F[2]),gar:QC.gar,rr:QC.rr,
   capb:JCAP.b,caps:JCAP.s,capg:JCAP.g,
   leicht:`3–${QC.mid-1}`,mittel:`${QC.mid}–${QC.hard-1}`,schwer:`${QC.hard}–9`,
   odds:guideOdds()}}
-function guideOdds(){const pc=x=>Math.round(x*100)+' %',t=v=>{const o=JODDS[v];return`<tr><td>${v}</td><td>${pc(o.b)}</td><td>${pc(o.s)}</td><td>${pc(o.g)}</td><td>${pc(1-Math.pow(1-o.g,QC.rr+1))}</td></tr>`};
+export function guideOdds(){const pc=x=>Math.round(x*100)+' %',t=v=>{const o=JODDS[v];return`<tr><td>${v}</td><td>${pc(o.b)}</td><td>${pc(o.s)}</td><td>${pc(o.g)}</td><td>${pc(1-Math.pow(1-o.g,QC.rr+1))}</td></tr>`};
   return`<table class="qtab"><tr><th></th><th>Bronze</th><th>Silber</th><th>Gold</th><th>Gold mit ${QC.rr}× neu</th></tr>${['leicht','mittel','schwer'].map(t).join('')}</table>`}
-function gfill(s,V){return String(s).replace(/\{(\w+)\}/g,(m,k)=>k in V?V[k]:m)}
+export function gfill(s,V){return String(s).replace(/\{(\w+)\}/g,(m,k)=>k in V?V[k]:m)}
 
 /* ---------- Spielregeln ---------- */
-const RULES=[
+export const RULES=[
   {t:'Monats-Aufgaben',p:['Drei Aufgaben pro Monat: zwei legt die App fest, die dritte wählst du aus drei Karten (normal, schwer, extrem). Du hast {wahl} Tage Zeit, sonst nimmt die App „normal“. Erledigte Aufgaben bleiben erledigt. Zum Monatsende wird das Ergebnis eingefroren: Spätere Änderungen an Büchern wirken sich nicht mehr auf Aufgaben, Ziehung und Joker aus.']},
   {t:'Stufen und Monatswert',p:['Ziele richten sich nach deinem Schnitt der letzten 90 Tage: normal {f1}, schwer {f2}, extrem {f3}. Punkte: normal 1, schwer 2, extrem 3. Die Summe der drei Aufgaben ergibt den Monatswert: {leicht} leicht, {mittel} mittel, {schwer} schwer.']},
   {t:'Joker-Ziehung',p:['Jeder Monat, den du ohne Joker meisterst, bringt eine Ziehung. Die Chancen hängen vom Monatswert ab:','{odds}','Jede Ziehung steht für den Monat fest – Neuladen ändert nichts.']},
@@ -23,11 +29,11 @@ const RULES=[
   {t:'Joker einsetzen',p:['<b>Bronze</b> tauscht eine offene Aufgabe (nicht den Monatsplan) gegen eine gleich schwere oder schwerere – oder wiederholt eine Ziehung. <b>Silber</b> rettet einen Monat, in dem genau eine Aufgabe fehlt. <b>Gold</b> rettet einen ganzen Monat. Über Rettungen entscheidest du bis Ende des Folgemonats. Ein geretteter Monat hält die Serie, bringt aber keine Ziehung.']},
   {t:'Pause',p:['In ⚙ → Erfolge kannst du die Erfolge pausieren. Pausierte Monate zählen nicht: keine Aufgaben, keine Ziehung, die Serie wächst nicht und reißt nicht, Joker und Gold-Garantie bleiben erhalten. Pause und Fortsetzen gelten ab dem nächsten Monat, in den ersten {wahl} Tagen eines Monats auch für den laufenden.']}
 ];
-function rulesBody(){const V=guideVars();
+export function rulesBody(){const V=guideVars();
   return RULES.map(r=>`<details><summary>${r.t}</summary>${r.p.map(x=>{const h=gfill(x,V);return h.startsWith('<table')?h:`<p>${h}</p>`}).join('')}</details>`).join('')}
 
 /* ---------- Anleitung ---------- */
-const GUIDE=[
+export const GUIDE=[
   {t:'Erste Schritte',k:'Einrichten oder erst mit Beispieldaten umsehen.',go:{tab:'set',open:'Ausprobieren'},
     s:['Auf der leeren Startseite „Jetzt einrichten“ tippen: wo du hörst und wie viel pro Tag.','Erste Bücher per Screenshot holen oder eintippen.','„Umplanen“ verteilt sie auf die Monate.'],
     tip:['Zum Umsehen ohne eigene Daten: ⚙ → Ausprobieren. Dein Plan bleibt dabei unberührt.','Als App auf dem Startbildschirm startet der Hörplan schneller und läuft auch offline: ⚙ → Als App auf den Startbildschirm.']},
@@ -53,23 +59,28 @@ const GUIDE=[
     s:['Ohne alles Weitere bleiben deine Daten nur auf diesem Gerät.','Für Handy und Computer: ⚙ → Speichern → „Mit Google Drive verbinden“, auf jedem Gerät einmal.','Ab und zu ⚙ → Sicherung → „Sicherung speichern“.'],
     tip:['Die App sieht in deinem Drive nur ihren eigenen, versteckten Ordner.','Neu anfangen: ⚙ → Sicherung → Zurücksetzen (Erfolge, Plan oder alles).','Den Plan zum Ausdrucken oder für Excel: ⚙ → Plan ausgeben.']}
 ];
-function guideHTML(){const V=guideVars();
+export function guideHTML(){const V=guideVars();
   return GUIDE.map((g,i)=>`<details class="gd"><summary><b>${g.t}</b><span class="meta">${g.k}</span></summary>
     <span class="lbl">So geht's</span><ol class="howto">${g.s.map(x=>`<li>${gfill(x,V)}</li>`).join('')}</ol>
     ${g.tip&&g.tip.length?`<span class="lbl">Tipps</span><ul class="gtip">${g.tip.map(x=>`<li>${gfill(x,V)}</li>`).join('')}</ul>`:''}
     ${g.rules?`<details class="qrules"><summary>Spielregeln im Detail</summary>${rulesBody()}</details>`:''}
     <div class="acts"><button class="btn" data-ggo="${i}">Zeigen</button></div></details>`).join('')}
-function renderGuide(){const b=$('#guide');if(b&&!b.dataset.ok){b.innerHTML=guideHTML();b.dataset.ok='1'}}
+export function renderGuide(){const b=$('#guide');if(b&&!b.dataset.ok){b.innerHTML=guideHTML();b.dataset.ok='1'}}
 /* „Zeigen“: an die passende Stelle springen und sie kurz hervorheben */
-function guideGo(go){
-  tab=go.tab;setTab();render();
+export function guideGo(go){
+  V.tab=go.tab;setTab();render();
   setTimeout(()=>{let el=null;
     if(go.open){el=[...document.querySelectorAll('#vset details.setd')].find(d=>d.querySelector('.st')&&d.querySelector('.st').textContent.trim()===go.open);if(el)el.open=true}
     else if(go.el)el=$(go.el);
     if(!el||el.classList.contains('hide')){window.scrollTo({top:go.el&&/standb|replanb/.test(go.el)?0:document.querySelector('nav.tabs').offsetTop,behavior:'smooth'});if(!el)return}
     el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('gflash');void el.offsetWidth;el.classList.add('gflash');setTimeout(()=>el.classList.remove('gflash'),2200)},60)}
+
+
+
+export function init(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-ggo]');if(t){const g=GUIDE[+t.dataset.ggo];if(g){closeSheet2();guideGo(g.go)}return}
   if(e.target.closest('[data-guide]')){e.preventDefault();closeSheet2();guideGo({tab:'set',open:'Anleitung'})}
 });
 document.addEventListener('toggle',e=>{if(e.target.id==='setguide'&&e.target.open)renderGuide()},true);
+}

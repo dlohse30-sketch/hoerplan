@@ -1,20 +1,26 @@
 /* Hörplan – drive: Abgleich über Google Drive (versteckter App-Ordner).
    Die Daten liegen als eine Datei „hoerplan.json“ im App-Ordner des eigenen Drive.
    Jedes Gerät liest die Datei, führt sie mit seinen eigenen Änderungen zusammen und schreibt sie zurück. */
-const GCID='535487701591-t4bm2dkoacmr5o3a8kpo2ur1td3tcq6c.apps.googleusercontent.com';
-const DSCOPE='https://www.googleapis.com/auth/drive.appdata';
-const DFILE='hoerplan.json';
-const dget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const dset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
-const DRV={on:!DEMO&&dget('hpDrive')==='1',rst:+dget('hpRst')||0,force:false,st:'idle',msg:'',last:+dget('hpDriveLast')||0,tok:null,exp:0,
-  fid:dget('hpDriveId'),ver:dget('hpDriveVer'),init:dget('hpDriveInit')==='1',busy:false,again:false,timer:0};
-try{const t=JSON.parse(dget('hpDriveTok')||'null');if(t&&t.t&&t.e>Date.now()+60000){DRV.tok=t.t;DRV.exp=t.e}}catch(e){}
+import {V} from './zustand.js';
+import {loadScript} from './ocr.js';
+import {$,DEMO,S,esc,extraOut,loadExtra,loadPace,mk,paceOut,pending,pf,undoStack} from './grundlagen.js';
+import {toast} from './fenster.js';
+import {logMax,saveLocal} from './speichern.js';
+import {render,renderSet} from './ansichten.js';
+import {qMerge} from './aufgaben.js';
+export const GCID='535487701591-t4bm2dkoacmr5o3a8kpo2ur1td3tcq6c.apps.googleusercontent.com';
+export const DSCOPE='https://www.googleapis.com/auth/drive.appdata';
+export const DFILE='hoerplan.json';
+export const dget=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+export const dset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+export let DRV;
+
 
 /* ---------- Anmeldung (Google Identity Services) ---------- */
-let gisP=null;
-function gisLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+export let gisP=null;
+export function gisLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
   if(!gisP)gisP=loadScript('https://accounts.google.com/gsi/client').catch(e=>{gisP=null;throw e});return gisP}
-function driveToken(interactive){
+export function driveToken(interactive){
   if(DRV.tok&&Date.now()<DRV.exp-60000)return Promise.resolve(DRV.tok);
   /* Ohne Tippen nie ein Google-Fenster öffnen: Als installierte App springt das sonst zwischen App und Anmeldung hin und her */
   if(!interactive)return Promise.reject({code:'auth'});
@@ -27,38 +33,38 @@ function driveToken(interactive){
     c.requestAccessToken({prompt:''});
   })).finally(()=>{DRV.authing=false});
 }
-function dropToken(){DRV.tok=null;DRV.exp=0;dset('hpDriveTok',null)}
+export function dropToken(){DRV.tok=null;DRV.exp=0;dset('hpDriveTok',null)}
 
 /* ---------- Drive-Schnittstelle ---------- */
-async function dfetch(url,opt={}){
+export async function dfetch(url,opt={}){
   const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+DRV.tok}});
   if(r.status===401){dropToken();throw{code:'auth'}}
   if(r.status===404)throw{code:'missing'};
   if(!r.ok)throw{code:'http',status:r.status};
   return r;
 }
-async function dFind(){
+export async function dFind(){
   const q=encodeURIComponent(`name='${DFILE}' and trashed=false`);
   const r=await dfetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,version,modifiedTime)&orderBy=modifiedTime desc`);
   const j=await r.json();return(j.files&&j.files[0])||null;
 }
-async function dMeta(id){const r=await dfetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,version`);return r.json()}
-async function dRead(id){const r=await dfetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);return r.json()}
-async function dCreate(body){
+export async function dMeta(id){const r=await dfetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,version`);return r.json()}
+export async function dRead(id){const r=await dfetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);return r.json()}
+export async function dCreate(body){
   const b='hp'+Math.random().toString(36).slice(2);
   const data=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:DFILE,parents:['appDataFolder']})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${b}--`;
   const r=await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,version',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:data});
   return r.json();
 }
-async function dWrite(id,body){
+export async function dWrite(id,body){
   const r=await dfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&fields=id,version`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
   return r.json();
 }
 
 /* ---------- Zusammenführen ---------- */
-function driveState(){return{app:'hoerplan',v:3,ts:Date.now(),rst:DRV.rst||0,books:S.books,
+export function driveState(){return{app:'hoerplan',v:3,ts:Date.now(),rst:DRV.rst||0,books:S.books,
   settings:{speed:S.speed,col:S.col,...paceOut(),...extraOut(),dismissed:S.dismissed}}}
-function driveMerge(rem){
+export function driveMerge(rem){
   const local=new Map(S.books.map(b=>[b.id,b]));
   const rb=Array.isArray(rem.books)?rem.books.filter(b=>b&&typeof b.id==='string').map(mk):[];
   const out=[],seen=new Set();
@@ -73,7 +79,7 @@ function driveMerge(rem){
   S.books=out;
   const st=rem.settings&&typeof rem.settings==='object'?rem.settings:{};
   const L=S.log;
-  if(!setDirty||!DRV.init){const sp=+st.speed;if(sp>=0.5&&sp<=4)S.speed=sp;loadPace(st);loadExtra(st);if(st.col&&typeof st.col==='object')S.col=st.col;if(Number.isFinite(+st.dismissed))S.dismissed=+st.dismissed}
+  if(!V.setDirty||!DRV.init){const sp=+st.speed;if(sp>=0.5&&sp<=4)S.speed=sp;loadPace(st);loadExtra(st);if(st.col&&typeof st.col==='object')S.col=st.col;if(Number.isFinite(+st.dismissed))S.dismissed=+st.dismissed}
   else{if(st.qst&&typeof qMerge==='function')try{qMerge(st.qst)}catch(e){}
     if(st.ach&&typeof st.ach==='object')S.ach={...st.ach,...(S.ach||{})}}
   const R=S.log;S.log=logMax(R,L)[0];
@@ -81,17 +87,17 @@ function driveMerge(rem){
 }
 
 /* Ein anderes Gerät hat zurückgesetzt: dessen Stand vollständig übernehmen, nichts zusammenführen */
-function driveAdopt(rem){
+export function driveAdopt(rem){
   S.books=Array.isArray(rem.books)?rem.books.filter(b=>b&&typeof b.id==='string').map(mk):[];
   const st=rem.settings&&typeof rem.settings==='object'?rem.settings:{};
   S.log={};S.ach=null;S.qst={};S.recap=-1;S.col={};S.dismissed=-1;
   const sp=+st.speed;if(sp>=0.5&&sp<=4)S.speed=sp;loadPace(st);loadExtra(st);if(st.col&&typeof st.col==='object')S.col=st.col;if(Number.isFinite(+st.dismissed))S.dismissed=+st.dismissed;
-  pending.clear();pf.clear();setDirty=false;undoStack.length=0;
+  pending.clear();pf.clear();V.setDirty=false;undoStack.length=0;
 }
 
 /* ---------- Abgleich ---------- */
-function driveSchedule(ms){if(!DRV.on)return;clearTimeout(DRV.timer);DRV.timer=setTimeout(()=>driveSync(false),ms??1500)}
-async function driveSync(interactive){
+export function driveSchedule(ms){if(!DRV.on)return;clearTimeout(DRV.timer);DRV.timer=setTimeout(()=>driveSync(false),ms??1500)}
+export async function driveSync(interactive){
   if(!DRV.on)return;
   if(DRV.busy){DRV.again=true;return}
   DRV.busy=true;DRV.st='sync';renderDrive();const g0=DRV.gen||0;
@@ -100,7 +106,7 @@ async function driveSync(interactive){
     let meta=null;
     if(DRV.fid){try{meta=await dMeta(DRV.fid)}catch(e){if(e.code==='missing'){DRV.fid=null}else throw e}}
     if(!meta){meta=await dFind();if(meta){DRV.fid=meta.id;dset('hpDriveId',meta.id)}}
-    const localDirty=pending.size>0||setDirty;
+    const localDirty=pending.size>0||V.setDirty;
     let changed=false,write=localDirty;
     let adopted=false;
     if(!meta||DRV.force){write=true}
@@ -121,7 +127,7 @@ async function driveSync(interactive){
       DRV.fid=r.id;DRV.ver=String(r.version);dset('hpDriveId',r.id);DRV.force=false;
     }
     dset('hpDriveVer',DRV.ver);
-    if((DRV.gen||0)===g0){pending.clear();pf.clear();setDirty=false}else DRV.again=true;
+    if((DRV.gen||0)===g0){pending.clear();pf.clear();V.setDirty=false}else DRV.again=true;
     if(!DRV.init){DRV.init=true;dset('hpDriveInit','1')}
     DRV.last=Date.now();dset('hpDriveLast',String(DRV.last));DRV.st='ok';DRV.msg='';
     saveLocal();if(changed)render();
@@ -135,17 +141,17 @@ async function driveSync(interactive){
     if(DRV.again){DRV.again=false;driveSchedule(300)}
   }
 }
-function driveOn(){if(DEMO){toast('Im Probemodus nicht möglich');return}DRV.on=true;dset('hpDrive','1');driveSync(true)}
-function driveOff(){DRV.on=false;dset('hpDrive',null);dset('hpDriveId',null);dset('hpDriveVer',null);dset('hpDriveInit',null);DRV.fid=null;DRV.ver=null;DRV.init=false;DRV.st='idle';
+export function driveOn(){if(DEMO){toast('Im Probemodus nicht möglich');return}DRV.on=true;dset('hpDrive','1');driveSync(true)}
+export function driveOff(){DRV.on=false;dset('hpDrive',null);dset('hpDriveId',null);dset('hpDriveVer',null);dset('hpDriveInit',null);DRV.fid=null;DRV.ver=null;DRV.init=false;DRV.st='idle';
   try{if(DRV.tok&&window.google&&google.accounts)google.accounts.oauth2.revoke(DRV.tok,()=>{})}catch(e){}dropToken();renderDrive();try{renderSet()}catch(e){}toast('Google Drive getrennt – die Daten bleiben auf diesem Gerät')}
 
 /* ---------- Anzeige ---------- */
-const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-function driveLine(){
+export const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+export function driveLine(){
   if(!DRV.on)return'nur auf diesem Gerät';
   return{sync:'gleicht ab …',ok:'Google Drive · '+(DRV.last?hhmm(DRV.last):'verbunden'),auth:'Google Drive · Anmeldung nötig',off:'Google Drive · offline',err:'Google Drive · Fehler',idle:'Google Drive'}[DRV.st]||'Google Drive';
 }
-function renderDrive(){
+export function renderDrive(){
   const box=$('#drvbox');
   if(box){
     if(DEMO)box.innerHTML=`<div class="box"><b>Google Drive</b><p class="meta">Im Probemodus ist der Abgleich aus – die Beispieldaten landen nicht in deinem Drive.</p></div>`;
@@ -157,6 +163,16 @@ function renderDrive(){
     if(!bar){bar=document.createElement('div');bar.id='drvbar';bar.className='upd';bar.innerHTML='<span>Google Drive: zum Abgleichen kurz anmelden</span><button id="drvbarb">Anmelden</button>';document.body.appendChild(bar)}
   }else if(bar)bar.remove();
 }
+
+
+
+
+
+
+export function init(){
+DRV={on:!DEMO&&dget('hpDrive')==='1',rst:+dget('hpRst')||0,force:false,st:'idle',msg:'',last:+dget('hpDriveLast')||0,tok:null,exp:0,
+  fid:dget('hpDriveId'),ver:dget('hpDriveVer'),init:dget('hpDriveInit')==='1',busy:false,again:false,timer:0};
+try{const t=JSON.parse(dget('hpDriveTok')||'null');if(t&&t.t&&t.e>Date.now()+60000){DRV.tok=t.t;DRV.exp=t.e}}catch(e){}
 document.addEventListener('click',e=>{
   const id=e.target&&e.target.id;
   if(id==='drvon')driveOn();
@@ -167,3 +183,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DRV.on&&!
 window.addEventListener('online',()=>{if(DRV.on)driveSchedule(500)});
 setInterval(()=>{if(DRV.on&&!document.hidden&&!DRV.authing&&DRV.st!=='auth')driveSync(false)},3*60*1000);
 window.addEventListener('load',()=>{renderDrive();if(DRV.on)driveSync(false)});
+}

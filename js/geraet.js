@@ -1,13 +1,18 @@
 /* Hörplan – geraet: Dateien speichern, Offline-Speicher (Service Worker) und Hinweis auf neue Version */
-const LOCAL_DL=typeof window==='undefined'?null:{
+export let LOCAL_DL;
+
+/* ---------- App installierbar und offline; Hinweis auf neue Version ---------- */
+
+
+
+export function init(){
+LOCAL_DL=typeof window==='undefined'?null:{
   async save({filename,data}){
     const blob=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(filename)?'application/json':/\.csv$/.test(filename)?'text/csv':/\.html?$/.test(filename)?'text/html':'text/plain'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
   }
 };
-
-/* ---------- App installierbar und offline; Hinweis auf neue Version ---------- */
 if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.protocol==='https:'){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(self.HP_VERSION||'')).then(reg=>{
@@ -20,4 +25,4 @@ if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.protocol=
     let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()});
   });
 }
-
+}

@@ -1,19 +1,25 @@
 /* Hörplan – tempo */
+import {V} from './zustand.js';
+import {$,C,MS,S,curK,dimK,esc,facK,fmt,heardOf,hm,hrs,isOpen,kOf,paceOut,persist,planOf,rem,serKey,serNum,store,sum,ymi} from './grundlagen.js';
+import {ask,closeSheet2,openSheet2,sheetOnly} from './fenster.js';
+import {change} from './speichern.js';
+import {mLabel,mShort,render} from './ansichten.js';
+import {doneByMonth} from './erfolge.js';
 /* ---------- Tempo und Umplanen ---------- */
-function measurePace(){
+export function measurePace(){
   const cur=curK(),w=C().paceWin||6;let s=0,den=0;
   for(let k=cur-w;k<cur;k++)den+=dimK(k)*facK(k);
   {const bm=doneByMonth(S.books);for(let k=cur-w;k<cur;k++)s+=(bm[k]||{min:0}).min}
   return s>0?{d:s/den,measured:true}:{d:2400/30.44,measured:false};
 }
-function requiredD(G){
+export function requiredD(G){
   const top=computePlan(1440);if(top.endNew>G)return null;
   let lo=1,hi=1440;for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(computePlan(mid).endNew<=G)hi=mid;else lo=mid}
   return hi;
 }
-function paceDay(){
-  if(!rpD&&pdCache)return pdCache;const r=paceDay0();if(!rpD)pdCache=r;return r}
-function paceDay0(){
+export function paceDay(){
+  if(!V.rpD&&V.pdCache)return V.pdCache;const r=paceDay0();if(!V.rpD)V.pdCache=r;return r}
+export function paceDay0(){
   const mp=measurePace();
   if(C().pm==='own')return{d:C().perDay*S.speed,label:`eigener Wert: ${hm(C().perDay)} Std. pro Tag`};
   if(C().pm==='goal'){const G=C().goal>=0?C().goal:computePlan(mp.d).endOld,r=requiredD(G);
@@ -22,7 +28,7 @@ function paceDay0(){
   const d=mp.d*(1+C().corr/100);
   return{d,label:mp.measured?`gemessen über ${C().paceWin} Monat${C().paceWin>1?'e':''}${C().corr?` ${C().corr>0?'+':'−'}${Math.abs(C().corr)} %`:''}`:'noch zu wenig Daten – 40 Std. pro Monat angenommen',measured:mp.measured};
 }
-function computePlan(dIn){
+export function computePlan(dIn){
   const t=new Date(),cur=curK(),dim=dimK(cur),left=dim-t.getDate()+1;
   const d=dIn??paceDay().d,pinRem={},queue=[];
   for(const b of S.books){if(!isOpen(b))continue;const k=kOf(b);if(b.pinned&&k>=cur)pinRem[k]=(pinRem[k]||0)+rem(b);else queue.push(b)}
@@ -45,8 +51,8 @@ function computePlan(dIn){
   const backlog=sum(S.books.filter(b=>isOpen(b)&&kOf(b)<cur),rem);
   return{P:d*30.44,d,moved,endOld,endNew,backlog,cur,res};
 }
-function renderHint(){try{renderHint0()}catch(e){}}
-function renderHint0(){
+export function renderHint(){try{renderHint0()}catch(e){}}
+export function renderHint0(){
   const el=$('#hint');el.classList.add('hide');
   if(!S.books.length||store.mode==='loading')return;
   const p=computePlan();if(!p.moved.length||S.dismissed===p.cur)return;
@@ -60,14 +66,15 @@ function renderHint0(){
   if(!msg)return;
   $('#hintx').textContent=msg+' Plan anpassen?';el.classList.remove('hide');
 }
-const rpChanged=()=>rp&&rpD&&JSON.stringify(rpD)!==rp0;
-$('#ov2').addEventListener('click',async e=>{if(e.target.id==='ov2'||e.target.closest('[data-close]')){if(rpChanged()&&!(await ask('Änderungen verwerfen?','Deine Tempo-Einstellungen wurden noch nicht übernommen.','Verwerfen')))return;closeSheet2()}});
-let rp=false;
-const FACS=[0.5,0.75,1,1.25,1.5,2],fx=v=>'×'+String(v).replace('.',',');
-function previewReplan(){
+export const rpChanged=()=>V.rp&&V.rpD&&JSON.stringify(V.rpD)!==V.rp0;
+
+
+export const FACS=[0.5,0.75,1,1.25,1.5,2];
+export const fx=v=>'×'+String(v).replace('.',',');
+export function previewReplan(){
   sheetOnly('rp');const cur=curK();
-  rpD=JSON.parse(JSON.stringify(paceOut()));rp0=JSON.stringify(rpD);rp=true;
-  if(!(rpD.goal>cur)){rpD.goal=Math.max(cur+1,computePlan(measurePace().d).endOld);rp0=JSON.stringify(rpD)}
+  V.rpD=JSON.parse(JSON.stringify(paceOut()));V.rp0=JSON.stringify(V.rpD);V.rp=true;
+  if(!(V.rpD.goal>cur)){V.rpD.goal=Math.max(cur+1,computePlan(measurePace().d).endOld);V.rp0=JSON.stringify(V.rpD)}
   const gv=`${Math.floor(C().goal/12)}-${String(C().goal%12+1).padStart(2,'0')}`,gmin=`${Math.floor((cur+1)/12)}-${String((cur+1)%12+1).padStart(2,'0')}`;
   const seas=MS.map((n,i)=>`<label class="sf"><span>${n}</span><select data-seas="${i+1}">${FACS.map(v=>`<option value="${v}"${(+C().seas[i+1]||1)===v?' selected':''}>${fx(v)}</option>`).join('')}</select></label>`).join('');
   openSheet2(`<h3>Plan an dein Tempo anpassen</h3>
@@ -94,8 +101,8 @@ function previewReplan(){
   $('#rpw').value=String(C().paceWin);$('#rpc').value=C().corr;$('#rpo').value=C().perDay;
   rpUpdate();
 }
-function rpUpdate(){
-  if(!rp)return;
+export function rpUpdate(){
+  if(!V.rp)return;
   for(const x of document.querySelectorAll('#rpmode [data-pm]'))x.setAttribute('aria-pressed',x.dataset.pm===C().pm);
   for(const x of document.querySelectorAll('[data-pane]'))x.classList.toggle('hide',x.dataset.pane!==C().pm);
   const mp=measurePace();
@@ -117,31 +124,41 @@ function rpUpdate(){
   <ul class="chg">${list}</ul>${p.moved.length>12?`<p class="meta">… und ${p.moved.length-12} weitere.</p>`:''}
   <p class="meta">Gehörte und als „fest“ markierte Bücher bleiben. Mit ↶ kannst du alles rückgängig machen.</p>`;
 }
-function rpSave(){rpUpdate()}
-$('#sh2').addEventListener('click',e=>{
-  if(!rp)return;
-  const m=e.target.closest('[data-pm]');if(m){C().pm=m.dataset.pm;rpSave();return}
-  if(e.target.id==='rpgo'){const q=computePlan(),nd=JSON.parse(JSON.stringify(rpD));if(!q.moved.length&&!rpChanged()&&!q.res.some((x,i)=>x.b.order!==(i+1)*10))return;rp=false;rpD=null;
-    change(()=>{Object.assign(S,nd);q.res.forEach((x,i)=>{const y=Math.floor(x.k/12),m=x.k%12+1,o=(i+1)*10;if(x.b.year!==y)x.b.year=y;if(x.b.month!==m)x.b.month=m;if(x.b.order!==o)x.b.order=o})},q.moved.length?`Plan angepasst: ${q.moved.length} Bücher verschoben`:'Tempo gespeichert');
-    S.dismissed=-1;persist();closeSheet2();render()}
-});
-$('#sh2').addEventListener('input',e=>{
-  if(!rp)return;const id=e.target.id;
-  if(id==='rpc'){C().corr=+e.target.value;rpSave()}
-  if(id==='rpo'){C().perDay=+e.target.value;rpSave()}
-});
-$('#sh2').addEventListener('change',e=>{
-  if(!rp)return;const id=e.target.id;
-  if(id==='rpw'){C().paceWin=+e.target.value;rpSave()}
-  if(id==='rpg'&&/^\d{4}-\d\d$/.test(e.target.value)){const [y,m]=e.target.value.split('-').map(Number);C().goal=ymi(y,m);rpSave()}
-  if(e.target.dataset.seas){const i=e.target.dataset.seas,v=+e.target.value;if(v===1)delete C().seas[i];else C().seas[i]=v;rpSave()}
-});
-function renderSetPace(){
+export function rpSave(){rpUpdate()}
+
+
+
+export function renderSetPace(){
   const pd=paceDay();
   $('#pacev').textContent=`${hm(pd.d/S.speed)} Std. pro Tag ≈ ${hrs(pd.d*30.44)} pro Monat`;
   const ns=Object.values(S.seas).filter(v=>+v!==1).length;
   $('#pacex').textContent=pd.label.charAt(0).toUpperCase()+pd.label.slice(1)+(ns?` · ${ns} Monatsfaktor${ns>1?'en':''}`:'');
 }
+
+
+
+
+export function init(){
+$('#ov2').addEventListener('click',async e=>{if(e.target.id==='ov2'||e.target.closest('[data-close]')){if(rpChanged()&&!(await ask('Änderungen verwerfen?','Deine Tempo-Einstellungen wurden noch nicht übernommen.','Verwerfen')))return;closeSheet2()}});
+$('#sh2').addEventListener('click',e=>{
+  if(!V.rp)return;
+  const m=e.target.closest('[data-pm]');if(m){C().pm=m.dataset.pm;rpSave();return}
+  if(e.target.id==='rpgo'){const q=computePlan(),nd=JSON.parse(JSON.stringify(V.rpD));if(!q.moved.length&&!rpChanged()&&!q.res.some((x,i)=>x.b.order!==(i+1)*10))return;V.rp=false;V.rpD=null;
+    change(()=>{Object.assign(S,nd);q.res.forEach((x,i)=>{const y=Math.floor(x.k/12),m=x.k%12+1,o=(i+1)*10;if(x.b.year!==y)x.b.year=y;if(x.b.month!==m)x.b.month=m;if(x.b.order!==o)x.b.order=o})},q.moved.length?`Plan angepasst: ${q.moved.length} Bücher verschoben`:'Tempo gespeichert');
+    S.dismissed=-1;persist();closeSheet2();render()}
+});
+$('#sh2').addEventListener('input',e=>{
+  if(!V.rp)return;const id=e.target.id;
+  if(id==='rpc'){C().corr=+e.target.value;rpSave()}
+  if(id==='rpo'){C().perDay=+e.target.value;rpSave()}
+});
+$('#sh2').addEventListener('change',e=>{
+  if(!V.rp)return;const id=e.target.id;
+  if(id==='rpw'){C().paceWin=+e.target.value;rpSave()}
+  if(id==='rpg'&&/^\d{4}-\d\d$/.test(e.target.value)){const [y,m]=e.target.value.split('-').map(Number);C().goal=ymi(y,m);rpSave()}
+  if(e.target.dataset.seas){const i=e.target.dataset.seas,v=+e.target.value;if(v===1)delete C().seas[i];else C().seas[i]=v;rpSave()}
+});
 $('#hintgo').addEventListener('click',previewReplan);
 $('#hintno').addEventListener('click',()=>{S.dismissed=computePlan().cur;persist();renderHint()});
 $('#replan').addEventListener('click',previewReplan);
+}
