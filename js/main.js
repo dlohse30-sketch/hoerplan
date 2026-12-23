@@ -23,6 +23,7 @@ import * as m_probe from './probe.js';
 import * as m_sammelband from './sammelband.js';
 import * as m_merkliste from './merkliste.js';
 import * as m_verlauf from './verlauf.js';
+import * as m_wunsch from './wunsch.js';
 import * as m_testzugang from './testzugang.js';
 import * as m_start from './start.js';
 for (const m of [
@@ -46,6 +47,7 @@ for (const m of [
   m_sammelband,
   m_merkliste,
   m_verlauf,
+  m_wunsch,
   m_testzugang,
   m_start
 ])

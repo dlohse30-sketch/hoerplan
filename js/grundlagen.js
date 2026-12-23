@@ -77,6 +77,10 @@ export function mk(o) {
     spoT: o.spoT === 'album' ? 'album' : '',
     pinned: !!o.pinned,
     thought: str(o.thought).slice(0, 2000),
+    gift: !!o.gift && !o.owned /* auf der Wunschliste */,
+    giftOrd: Number.isFinite(+o.giftOrd) && +o.giftOrd > 0 ? +o.giftOrd : 0 /* eigene Reihenfolge beim Teilen */,
+    giftFrom: str(o.giftFrom).slice(0, 80),
+    giftAt: /^\d{4}-\d\d-\d\d$/.test(o.giftAt || '') ? o.giftAt : '',
     rating: int(o.rating, 0, 5, 0),
     note: str(o.note),
     done: /^\d{4}-\d\d-\d\d$/.test(o.done || '') ? o.done : '',
@@ -128,7 +132,8 @@ export const S = {
   gap: 0 /* Umplanen: mindestens so viele andere Bücher zwischen zwei Bänden einer Reihe */,
   fill: false /* Umplanen: Lücken aus der Merkliste füllen */,
   cpz: {a: -1, b: -1} /* Audible-Abo pausiert von Monat a bis b */,
-  spdH: [] /* Verlauf der Hörgeschwindigkeit: [[Datum, Wert], …] */
+  spdH: [] /* Verlauf der Hörgeschwindigkeit: [[Datum, Wert], …] */,
+  gopt: {len: true, link: true, ed: true} /* Wunschliste teilen: Längen, Links, „genau diese Ausgabe“ */
 };
 export function loadExtra(d) {
   if (!d) return;
@@ -163,6 +168,8 @@ export function loadExtra(d) {
     S.gpz = {on: !!d.gpz.on, at: d.gpz.at, t: +d.gpz.t || 0};
   if (d.spoDay != null) S.spoDay = int(d.spoDay, 0, 31, 0);
   if (d.gap != null) S.gap = int(d.gap, 0, 2, 0);
+  if (d.gopt && typeof d.gopt === 'object')
+    S.gopt = {len: d.gopt.len !== false, link: d.gopt.link !== false, ed: d.gopt.ed !== false};
   if (typeof d.fill === 'boolean') S.fill = d.fill;
   if (d.cpz && typeof d.cpz === 'object') S.cpz = {a: int(d.cpz.a, -1, 1e6, -1), b: int(d.cpz.b, -1, 1e6, -1)};
   /* Reihen-Status: je Reihe gilt die jüngere Änderung */
@@ -204,7 +211,8 @@ export const extraOut = () => ({
   gap: S.gap,
   fill: S.fill,
   cpz: S.cpz,
-  spdH: S.spdH
+  spdH: S.spdH,
+  gopt: S.gopt
 });
 export function loadPace(d) {
   if (!d) return;

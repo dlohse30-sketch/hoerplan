@@ -188,6 +188,21 @@ export const GUIDE = [
     ]
   },
   {
+    t: 'Wunschliste',
+    k: 'Hörbuch-Wünsche sammeln und an die Familie schicken.',
+    go: {tab: 'wish', wm: 'gift'},
+    s: [
+      'Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast, im Plan oder auf der Merkliste.',
+      'Unter 🔖 → „🎁 Wünsche“ siehst du alle Wünsche.',
+      '„Wunschliste teilen“ zeigt Bild und Text; die Reihenfolge änderst du dort mit ↑ ↓. „Teilen“ öffnet z. B. WhatsApp.',
+      'Bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen und auf Wunsch eintragen, von wem.'
+    ],
+    tip: [
+      'Im Text stehen Sprecher·in, Länge und ein Suchlink zu Audible bzw. Spotify – so findet man genau deine Ausgabe. Der Hinweis „Bitte genau diese Ausgabe“ lässt sich abschalten.',
+      'Die Reihenfolge fürs Teilen merkt sich die App; „Automatisch ordnen“ stellt die Grundordnung wieder her (erst Merkliste, dann nach Monat).'
+    ]
+  },
+  {
     t: 'Statistik und Hörkalender',
     k: 'Überblick, Verlauf, Verteilung und deine Hörtage.',
     go: {tab: 'stats'},
@@ -269,6 +284,7 @@ export function renderGuide() {
 /* „Zeigen“: an die passende Stelle springen und sie kurz hervorheben */
 export function guideGo(go) {
   V.tab = go.tab;
+  if (go.wm) V.wmode = go.wm;
   if (go.ssub) setStatSub(go.ssub);
   setTab();
   render();

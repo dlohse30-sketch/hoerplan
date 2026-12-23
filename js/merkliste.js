@@ -1,5 +1,6 @@
 /* Hörplan – merkliste: Bücher ohne Monat („irgendwann hören“).
    Sie liegen im Platzhalter-Monat WK, sind fest (pinned) und zählen nirgends als geplant. */
+import {giftList, giftShare, giftWhere} from './wunsch.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -86,8 +87,16 @@ export function renderWish() {
     tot = sum(L, b => b.min),
     d = paceDay().d || 60,
     mo = tot / (d * 30.44);
-  const cur = curK();
-  el.innerHTML = `<h2>Merkliste</h2>
+  const cur = curK(),
+    G = giftList();
+  const seg = `<div class="seg" id="wmode"><button type="button" class="chip" data-wm="list" aria-pressed="${V.wmode !== 'gift'}">Merkliste</button><button type="button" class="chip" data-wm="gift" aria-pressed="${V.wmode === 'gift'}">🎁 Wünsche (${G.length})</button></div>`;
+  if (V.wmode === 'gift') {
+    el.innerHTML = `<h2>Wunschliste</h2>${seg}
+    <p class="meta">${G.length ? `${G.length} ${G.length === 1 ? 'Buch' : 'Bücher'}, die du dir wünschst – aus der Merkliste und aus dem Plan.` : 'Noch keine Wünsche. Im Buch „🎁 Auf meiner Wunschliste“ anhaken – das geht bei jedem Buch, das du noch nicht hast.'}</p>
+    ${G.length ? `<div class="acts"><button class="btn pri" id="gopen">Wunschliste teilen</button></div><div class="wl">${G.map((b, i) => `<div class="row wrow" data-wid="${esc(b.id)}"><span class="wn" aria-hidden="true">${i + 1}</span><button class="rb" data-wopen><b>🎁 ${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, giftWhere(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div>` : ''}`;
+    return;
+  }
+  el.innerHTML = `<h2>Merkliste</h2>${seg}
   <p class="meta">${L.length ? `${L.length} ${L.length === 1 ? 'Buch' : 'Bücher'} · ${hrs(tot)} · bei deinem Tempo etwa ${mo < 1 ? 'ein Monat oder weniger' : mo.toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' Monate'}` : 'Bücher, die du irgendwann hören möchtest – ohne festen Monat. Sie zählen nicht im Plan, in der Statistik und bei den Erfolgen.'}</p>
   <div class="acts"><button class="btn pri" id="wadd">＋ Buch auf die Merkliste</button></div>
   ${L.length ? `<div class="wl" id="wlist">${L.map(wishRow).join('')}</div><p class="meta">Oben steht, was du am liebsten als Nächstes hören möchtest. „Lücken füllen“ beim Umplanen nimmt Bücher von oben.</p>` : ''}
@@ -132,6 +141,16 @@ export function wishMove(id, to) {
 export function init() {
   const el = $('#vwish');
   el.addEventListener('click', async e => {
+    const wm = e.target.closest('[data-wm]');
+    if (wm) {
+      V.wmode = wm.dataset.wm;
+      renderWish();
+      return;
+    }
+    if (e.target.id === 'gopen') {
+      giftShare();
+      return;
+    }
     if (e.target.id === 'wadd') {
       openSheet(null, {year: WY, month: WM});
       return;

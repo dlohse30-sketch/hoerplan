@@ -1,4 +1,6 @@
 /* Hörplan – bearbeiten */
+import {fdate} from './grundlagen.js';
+import {giftedSheet} from './wunsch.js';
 import {speedLog} from './verlauf.js';
 import {toWish, wishPlanSheet} from './merkliste.js';
 import {WM, WY, isWish} from './grundlagen.js';
@@ -132,6 +134,8 @@ export function openSheet(id, preset) {
   <span class="lbl">Quelle</span><div class="seg" id="f_src">${SRC.map(([k, l]) => `<button type="button" class="chip" data-src="${k}" aria-pressed="${k === d.src}">${l}</button>`).join('')}</div>
   <div id="f_spw"${d.src === 'spo' ? '' : ' class="hide"'}><span class="lbl">Bei Spotify als</span><div class="seg" id="f_spt">${SPT.map(([k, l]) => `<button type="button" class="chip" data-spt="${k}" aria-pressed="${k === sptOf(d)}">${l}</button>`).join('')}</div><p class="meta">Nur Hörbuch+ zählt ins monatliche Spotify-Kontingent.</p></div>
   <label class="chk${d.src === 'spo' ? ' hide' : ''}" id="f_ow"><input type="checkbox" id="f_o"${d.owned ? ' checked' : ''}> Gekauft bzw. in der Bibliothek</label>
+  <label class="chk${d.owned ? ' hide' : ''}" id="f_gw"><input type="checkbox" id="f_gift"${d.gift ? ' checked' : ''}> 🎁 Auf meiner Wunschliste</label>
+  ${d.giftFrom || d.giftAt ? `<p class="meta">🎁 Geschenk${d.giftFrom ? ' von ' + esc(d.giftFrom) : ''}${d.giftAt ? ', ' + fdate(d.giftAt) : ''}</p>` : ''}
   <label class="chk"><input type="checkbox" id="f_en"${d.lang === 'en' ? ' checked' : ''}> Englische Ausgabe</label>
   <label class="chk"><input type="checkbox" id="f_pin"${d.pinned ? ' checked' : ''}> Fest in diesem Monat (beim Umplanen nicht verschieben)</label>
   <span class="lbl">Bewertung</span><div class="stars" id="f_r">${[1, 2, 3, 4, 5].map(i => `<button type="button" aria-label="${i} von 5 Sternen">★</button>`).join('')}</div>
@@ -142,8 +146,8 @@ export function openSheet(id, preset) {
   ${
     b
       ? isWish(b)
-        ? `<div class="acts sep"><button class="btn pri" data-a="plan">Einplanen …</button><button class="btn del" data-a="del">Löschen</button></div>`
-        : `<div class="acts sep">${b.status === 'open' && !b.heard ? '<button class="btn" data-a="wish">🔖 Auf die Merkliste</button>' : ''}<button class="btn" data-a="before">+ Neues davor</button><button class="btn" data-a="after">+ Neues danach</button><button class="btn" data-a="up">↑ Nach oben</button><button class="btn" data-a="down">↓ Nach unten</button><button class="btn del" data-a="del">Löschen</button></div>${b.status === 'done' ? '<div class="acts"><button class="btn pri" data-a="again">↻ Nochmal hören</button></div>' : ''}
+        ? `<div class="acts sep">${b.gift ? '<button class="btn" data-a="gifted">🎁 Geschenkt bekommen</button>' : ''}<button class="btn pri" data-a="plan">Einplanen …</button><button class="btn del" data-a="del">Löschen</button></div>`
+        : `<div class="acts sep">${b.gift ? '<button class="btn pri" data-a="gifted">🎁 Geschenkt bekommen</button>' : ''}${b.status === 'open' && !b.heard ? '<button class="btn" data-a="wish">🔖 Auf die Merkliste</button>' : ''}<button class="btn" data-a="before">+ Neues davor</button><button class="btn" data-a="after">+ Neues danach</button><button class="btn" data-a="up">↑ Nach oben</button><button class="btn" data-a="down">↓ Nach unten</button><button class="btn del" data-a="del">Löschen</button></div>${b.status === 'done' ? '<div class="acts"><button class="btn pri" data-a="again">↻ Nochmal hören</button></div>' : ''}
   ${b.cid ? `<div class="box colinfo"><b>Buch ${b.ci} von ${b.cn}</b> aus dem Sammelband „${esc(b.ct)}“<p class="meta">Die Restzeit aus Audible gilt für den ganzen Band – beim Hörstand „Rest im Sammelband“ wählen. Gekauft wird der Band nur einmal.</p><div class="acts"><button class="btn" data-a="join">Wieder zu einem Hörbuch zusammenfügen</button></div></div>` : b.reOf ? '' : `<div class="acts"><button class="btn" data-a="split">${colKnown(b.title) ? 'Sammelband: in die enthaltenen Bücher aufteilen' : 'Enthält mehrere Bücher? Aufteilen'}</button></div>`}`
       : ''
   }`;
@@ -185,6 +189,7 @@ export async function saveSheet() {
     d.owned = t === 'own';
     d.spoT = t === 'album' ? 'album' : '';
   } else d.owned = $('#f_o').checked;
+  d.gift = !d.owned && $('#f_gift').checked;
   d.thought = $('#f_th').value.trim();
   d.lang = $('#f_en').checked ? 'en' : '';
   d.pinned = $('#f_pin').checked;
@@ -665,6 +670,7 @@ export function init() {
       draft.owned = spt.dataset.spt === 'own';
       draft.spoT = spt.dataset.spt === 'album' ? 'album' : '';
       $('#f_o').checked = draft.owned;
+      $('#f_gw').classList.toggle('hide', draft.owned);
       for (const c of document.querySelectorAll('#f_spt [data-spt]'))
         c.setAttribute('aria-pressed', c.dataset.spt === sptOf(draft));
       return;
@@ -706,6 +712,7 @@ export function init() {
     else if (act === 'split') openSplit(b);
     else if (act === 'wish') change(() => toWish(b), `„${b.title}“ auf der Merkliste`);
     else if (act === 'plan') wishPlanSheet(b);
+    else if (act === 'gifted') giftedSheet(b);
     else if (act === 'join') colJoin(b);
   });
   $('#shc').addEventListener('input', e => {
@@ -719,6 +726,7 @@ export function init() {
   $('#shc').addEventListener('change', e => {
     if (e.target.id === 'f_q') fillMonths(+e.target.value, 0);
     if (e.target.id === 'f_y') wishUI();
+    if (e.target.id === 'f_o') $('#f_gw').classList.toggle('hide', e.target.checked);
   });
   $('#ov').addEventListener('click', e => {
     if (e.target.id === 'ov') closeSheet();

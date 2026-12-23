@@ -6,6 +6,23 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-13',
+    d: '2026-12-23',
+    p: [
+      {
+        t: '🎁 Wunschliste: Im Buch „Auf meiner Wunschliste“ anhaken – bei jedem Buch, das du noch nicht hast. Unter 🔖 → „🎁 Wünsche“ siehst du alle.',
+        go: {tab: 'wish', wm: 'gift'}
+      },
+      {
+        t: '„Wunschliste teilen“ schickt Bild und Text z. B. per WhatsApp – mit Sprecher, Länge, Links und dem Hinweis „bitte genau diese Ausgabe“. Die Reihenfolge kannst du vorher ändern.',
+        go: {tab: 'wish', wm: 'gift'}
+      },
+      {
+        t: 'Geschenk bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen – das Buch gilt dann als vorhanden, auf Wunsch mit „von wem“.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-12',
     d: '2026-12-23',
     p: [
@@ -125,6 +142,10 @@ export function newsCheck() {
     seenSet(cur);
     return;
   }
+  setTimeout(() => newsTry(L, cur)(0), 1500);
+}
+/* öffnen, sobald kein anderes Fenster offen ist */
+export const newsTry = (L, cur) => {
   const tryOpen = n => {
     if (['#ov', '#ov2', '#cf'].some(x => !$(x).classList.contains('hide'))) {
       if (n < 120) setTimeout(() => tryOpen(n + 1), 1000);
@@ -133,8 +154,8 @@ export function newsCheck() {
     seenSet(cur);
     openNews(L, 'Neu in dieser Version');
   };
-  tryOpen(0);
-}
+  return tryOpen;
+};
 
 export function init() {
   document.addEventListener('click', e => {
@@ -150,5 +171,6 @@ export function init() {
     closeSheet2();
     guideGo(go);
   });
-  window.addEventListener('load', () => setTimeout(newsCheck, 1500));
+  /* sofort beim Laden entscheiden (erster Start = noch keine Bücher), geöffnet wird etwas später */
+  window.addEventListener('load', newsCheck);
 }

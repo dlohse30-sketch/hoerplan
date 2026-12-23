@@ -202,6 +202,7 @@ export function rowHTML(b) {
       : '') +
     (b.pinned ? '<span class="tag">fest</span>' : '') +
     (b.owned ? '<span class="tag">vorhanden</span>' : '') +
+    (b.gift && !b.owned ? '<span class="tag" title="auf der Wunschliste">🎁</span>' : '') +
     (b.src === 'spo' && b.spoT === 'album' && !b.owned ? '<span class="tag">Album</span>' : '') +
     (st === 'run' ? '<span class="tag">läuft</span>' : '') +
     (st === 'pause' ? '<span class="tag">pausiert</span>' : '') +

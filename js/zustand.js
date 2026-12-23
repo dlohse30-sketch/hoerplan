@@ -21,5 +21,8 @@ export const V = {
   colQueue: [],
   full: false,
   wplan: null,
-  rpX: null
+  rpX: null,
+  gsh: false,
+  gid: null,
+  wmode: 'list'
 };

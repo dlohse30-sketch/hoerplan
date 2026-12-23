@@ -1,5 +1,6 @@
 /* Hörplan – testzugang: Zugang für die automatischen Tests (tests/) und zur Fehlersuche in der Konsole.
    Die App selbst benutzt dieses Objekt nicht. */
+import {giftList, giftShare, giftText} from './wunsch.js';
 import {computePlan} from './tempo.js';
 import {fromWish, toWish} from './merkliste.js';
 import {WK, isWish, spoNeed, wishList} from './grundlagen.js';
@@ -101,6 +102,9 @@ export function init() {
     spoNeed,
     seriesList,
     serSet,
-    WK
+    WK,
+    giftList,
+    giftText,
+    giftShare
   };
 }

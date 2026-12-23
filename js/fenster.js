@@ -20,6 +20,7 @@ export function sheetOnly(k) {
     V.card = null;
   }
   if (k !== 'stand') V.stand = null;
+  if (k !== 'gsh') V.gsh = false;
   if (k !== 'rp' && V.rp) {
     V.rp = false;
     V.rpD = null;
