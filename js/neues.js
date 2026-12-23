@@ -6,6 +6,19 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-14',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Wunschliste: Lange Titel werden im Bild umbrochen statt abgeschnitten, Autor·in, Sprecher·in und Länge stehen immer vollständig da. Bis zu etwa 8 Bücher passen auf ein Bild.',
+        go: {tab: 'wish', wm: 'gift'}
+      },
+      {
+        t: 'Beim Teilen zeigt die App, welchen Wünschen Sprecher·in oder Länge fehlt – antippen öffnet das Buch zum Ergänzen.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-13',
     d: '2026-12-23',
     p: [

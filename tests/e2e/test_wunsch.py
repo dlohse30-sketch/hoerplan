@@ -50,7 +50,7 @@ def test_markieren_ansicht_teilen(app):
 
 def test_mehrere_bilder(app):
     pg = app(); pg.ev('hp.S.gam=false')
-    add_books(pg, [{'id': f'g{i}', 'title': f'Wunsch {i}', 'min': 300, 'gift': True, **ym(pg, 1)} for i in range(11)])
+    add_books(pg, [{'id': f'g{i}', 'title': f'Wunsch {i}', 'min': 300, 'gift': True, **ym(pg, 1)} for i in range(14)])
     pg.ev('hp.giftShare()'); pg.wait_for_timeout(1200)
     assert pg.ev("document.querySelectorAll('#gimgs img').length") == 2
 
@@ -68,3 +68,16 @@ def test_geschenkt_bekommen(app):
     assert pg.ev('hp.giftList().map(b=>b.id)') == ['w2']
     pg.ev("hp.openSheet('w3')"); pg.wait_for_timeout(100)
     assert 'Geschenk von Christina' in pg.ev("document.querySelector('#shc').textContent")
+
+
+def test_lange_titel_und_fehlende_angaben(app):
+    pg = app(); pg.ev('hp.S.gam=false')
+    add_books(pg, [{'id': 'l1', 'title': 'Die Worte des Lichts (Sturmlicht-Chroniken 2)', 'author': 'Brandon Sanderson', 'narrator': 'Detlef Bierstedt', 'min': 1560, 'src': 'aud', 'gift': True, **ym(pg, 1)},
+                   {'id': 'l2', 'title': 'Elantris', 'author': 'Brandon Sanderson', 'min': 1680, 'src': 'aud', 'gift': True, **ym(pg, 1)}])
+    t = pg.ev('hp.giftText(hp.giftList(),hp.S.gopt)')
+    assert 'keywords=Die+Worte+des+Lichts+Brandon+Sanderson' in t            # Suchlink ohne Klammerzusatz
+    pg.ev('hp.giftShare()'); pg.wait_for_timeout(800)
+    m = pg.ev("document.querySelector('#gmiss').textContent")
+    assert 'ohne Sprecher' in m and 'Elantris' in m and 'Worte' not in m
+    pg.click('#gmiss [data-gfix="l2"]'); pg.wait_for_timeout(150)
+    assert pg.ev("document.querySelector('#f_t').value") == 'Elantris'

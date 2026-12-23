@@ -1,5 +1,6 @@
 /* Hörplan – wunsch: Wunschliste (🎁) aus allen noch nicht vorhandenen Büchern, Teilen als Bild und Text,
    „Geschenkt bekommen“. Die Reihenfolge fürs Teilen (giftOrd) gilt nur hier, Plan und Merkliste bleiben unberührt. */
+import {openSheet} from './bearbeiten.js';
 import {V} from './zustand.js';
 import {$, MN, S, esc, fdate, find, isWish, kOf, persist, today} from './grundlagen.js';
 import {change} from './speichern.js';
@@ -23,7 +24,14 @@ export const giftWhere = b => (isWish(b) ? 'Merkliste' : `${MN[b.month - 1]} ${b
 
 /* ---------- Text ---------- */
 export function giftLink(b) {
-  const q = [b.title, b.author].filter(Boolean).join(' ');
+  const q = [
+    String(b.title)
+      .replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ')
+      .trim(),
+    b.author
+  ]
+    .filter(Boolean)
+    .join(' ');
   if (b.src === 'aud') return 'https://www.audible.de/search?keywords=' + encodeURIComponent(q).replace(/%20/g, '+');
   if (b.src === 'spo') return 'https://open.spotify.com/search/' + encodeURIComponent(q);
   return '';
@@ -54,27 +62,84 @@ export function giftText(L, o) {
 }
 
 /* ---------- Bild ---------- */
-export const PER = 8;
+/* Zeilenumbruch statt Abschneiden: höchstens max Zeilen, erst die letzte wird gekürzt */
+export function wrap(x, t, w, max) {
+  const words = String(t).split(/\s+/).filter(Boolean),
+    out = [];
+  let line = '';
+  for (const wd of words) {
+    const tr = line ? line + ' ' + wd : wd;
+    if (x.measureText(tr).width <= w || !line) line = tr;
+    else {
+      out.push(line);
+      line = wd;
+    }
+  }
+  if (line) out.push(line);
+  if (out.length > max) {
+    const keep = out.slice(0, max);
+    let l = out.slice(max - 1).join(' ');
+    while (l.length > 1 && x.measureText(l + '…').width > w) l = l.slice(0, -1);
+    keep[max - 1] = l + '…';
+    return keep;
+  }
+  return out;
+}
+const F = 'Manrope, system-ui, sans-serif',
+  W = 1080,
+  HMAX = 1920 /* Hochformat wie ein Handy-Bildschirm */,
+  TXW = W - 240;
+/* Zeilen eines Eintrags: Titel (fett, bis 3 Zeilen), Autor·in, Details (bis 2 Zeilen) */
+export function giftRows(x, b, o) {
+  x.font = `800 38px ${F}`;
+  const t = wrap(x, b.title, TXW, 3);
+  x.font = `600 30px ${F}`;
+  const a = b.author ? wrap(x, b.author, TXW, 1) : [];
+  x.font = `600 28px ${F}`;
+  const d = wrap(x, giftDetails(b, o).join(' · '), TXW, 2);
+  return {t, a, d, h: 34 + t.length * 46 + a.length * 38 + d.length * 36 + 22};
+}
 export async function giftImages(L, o) {
   try {
     await document.fonts.ready;
   } catch (e) {}
-  const pages = [];
-  for (let i = 0; i < L.length; i += PER) pages.push(L.slice(i, i + PER));
-  if (!pages.length) pages.push([]);
+  const m = document.createElement('canvas').getContext('2d'),
+    R = L.map(b => giftRows(m, b, o)),
+    foot = o.ed ? 190 : 120,
+    pages = [];
+  /* Seiten nach Platz füllen */
+  let cur = [],
+    h = 300;
+  R.forEach((r, i) => {
+    if (cur.length && h + r.h + 14 > HMAX - foot) {
+      pages.push(cur);
+      cur = [];
+      h = 300;
+    }
+    cur.push(i);
+    h += r.h + 14;
+  });
+  if (cur.length || !pages.length) pages.push(cur);
   const out = [];
-  for (let p = 0; p < pages.length; p++) out.push(await giftPage(pages[p], p, pages.length, p * PER, o, L.length));
+  for (let p = 0; p < pages.length; p++)
+    out.push(
+      await giftPage(
+        pages[p].map(i => [L[i], R[i], i]),
+        p,
+        pages.length,
+        o,
+        L.length,
+        foot
+      )
+    );
   return out;
 }
-export function giftPage(B, p, np, off, o, n) {
-  /* Höhe passt sich der Zahl der Bücher an (voll: 8 Bücher ≈ 1350 px) */
-  const W = 1080,
-    H = Math.max(760, 300 + B.length * 128 + (o.ed ? 170 : 110)),
+export function giftPage(B, p, np, o, n, foot) {
+  const H = Math.max(760, 300 + B.reduce((s, [, r]) => s + r.h + 14, 0) + foot),
     c = document.createElement('canvas');
   c.width = W;
   c.height = H;
-  const x = c.getContext('2d'),
-    F = 'Manrope, system-ui, sans-serif';
+  const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#2b2d7c');
   g.addColorStop(1, '#17183f');
@@ -86,12 +151,6 @@ export function giftPage(B, p, np, off, o, n) {
   x.arc(W - 90, 110, 240, 0, Math.PI * 2);
   x.fill();
   x.globalAlpha = 1;
-  const fit = (t, max) => {
-    t = String(t);
-    if (x.measureText(t).width <= max) return t;
-    while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1);
-    return t + '…';
-  };
   x.fillStyle = '#ff6a4d';
   x.font = `800 34px ${F}`;
   x.fillText('HÖRPLAN', 72, 110);
@@ -105,23 +164,36 @@ export function giftPage(B, p, np, off, o, n) {
     72,
     262
   );
-  let y = 340;
-  B.forEach((b, i) => {
+  let y = 300;
+  for (const [, r, i] of B) {
     x.fillStyle = 'rgba(255,255,255,.1)';
     x.beginPath();
-    x.roundRect(60, y - 52, W - 120, 112, 22);
+    x.roundRect(60, y, W - 120, r.h, 22);
     x.fill();
+    let ly = y + 34 + 18;
     x.fillStyle = '#ff6a4d';
     x.font = `800 34px ${F}`;
-    x.fillText(String(off + i + 1), 88, y);
+    x.fillText(String(i + 1), 88, ly);
     x.fillStyle = '#fff';
     x.font = `800 38px ${F}`;
-    x.fillText(fit(b.title + (b.author ? ' – ' + b.author : ''), W - 240), 150, y);
-    x.fillStyle = 'rgba(255,255,255,.75)';
+    for (const l of r.t) {
+      x.fillText(l, 150, ly);
+      ly += 46;
+    }
+    x.fillStyle = 'rgba(255,255,255,.9)';
+    x.font = `600 30px ${F}`;
+    for (const l of r.a) {
+      x.fillText(l, 150, ly - 4);
+      ly += 38;
+    }
+    x.fillStyle = 'rgba(255,255,255,.7)';
     x.font = `600 28px ${F}`;
-    x.fillText(fit(giftDetails(b, o).join(' · '), W - 240), 150, y + 42);
-    y += 128;
-  });
+    for (const l of r.d) {
+      x.fillText(l, 150, ly - 4);
+      ly += 36;
+    }
+    y += r.h + 14;
+  }
   if (o.ed) {
     x.fillStyle = '#ff6a4d';
     x.font = `700 30px ${F}`;
@@ -148,6 +220,7 @@ export function giftShare() {
   <label class="chk"><input type="checkbox" id="go_len"${S.gopt.len ? ' checked' : ''}> Längen anzeigen</label>
   <label class="chk"><input type="checkbox" id="go_link"${S.gopt.link ? ' checked' : ''}> Links zu Audible/Spotify mitschicken (im Text)</label>
   <label class="chk"><input type="checkbox" id="go_ed"${S.gopt.ed ? ' checked' : ''}> „Bitte genau diese Ausgabe“</label>
+  <p class="meta w1" id="gmiss"></p>
   <span class="lbl">Reihenfolge</span><ol class="gord" id="gord"></ol>
   <div class="acts"><button class="btn" id="gauto">Automatisch ordnen</button></div>
   <div class="acts"><button class="btn pri" id="gshare">Teilen</button><button class="btn" id="gcopy">Nur Text kopieren</button><button class="btn" id="gsave">Bild speichern</button><button class="btn" data-close>Schließen</button></div>
@@ -162,18 +235,25 @@ export function giftRefresh() {
     (b, i) =>
       `<li data-gid="${esc(b.id)}"><span><b>${esc(b.title)}</b><small class="meta">${esc(giftWhere(b))}</small></span><button type="button" class="ib2" data-gup aria-label="„${esc(b.title)}“ nach oben"${i ? '' : ' disabled'}>↑</button><button type="button" class="ib2" data-gdn aria-label="„${esc(b.title)}“ nach unten"${i < L.length - 1 ? '' : ' disabled'}>↓</button></li>`
   ).join('');
+  {
+    const nn = L.filter(b => !b.narrator.trim()),
+      nl = L.filter(b => !b.min);
+    $('#gmiss').innerHTML =
+      nn.length || nl.length
+        ? `Fehlende Angaben – im Buch ergänzen, damit die richtige Ausgabe gefunden wird:${nn.length ? `<br>ohne Sprecher·in: ${nn.map(b => `<button type="button" class="lnk" data-gfix="${esc(b.id)}">${esc(b.title)}</button>`).join(', ')}` : ''}${nl.length ? `<br>ohne Länge: ${nl.map(b => `<button type="button" class="lnk" data-gfix="${esc(b.id)}">${esc(b.title)}</button>`).join(', ')}` : ''}`
+        : '';
+    $('#gmiss').classList.toggle('hide', !nn.length && !nl.length);
+  }
   clearTimeout(gTimer);
   gTimer = setTimeout(async () => {
     const bl = await giftImages(L, S.gopt);
     if (!V.gsh) return;
     for (const u of gimg) URL.revokeObjectURL(u.url);
-    gimg = bl
-      .filter(Boolean)
-      .map((b, i) => ({
-        blob: b,
-        url: URL.createObjectURL(b),
-        file: `wunschliste${bl.length > 1 ? '-' + (i + 1) : ''}.png`
-      }));
+    gimg = bl.filter(Boolean).map((b, i) => ({
+      blob: b,
+      url: URL.createObjectURL(b),
+      file: `wunschliste${bl.length > 1 ? '-' + (i + 1) : ''}.png`
+    }));
     $('#gimgs').innerHTML = gimg
       .map(
         (g, i) =>
@@ -232,6 +312,12 @@ export function init() {
     const li = e.target.closest('[data-gid]');
     if (li && e.target.closest('[data-gup]')) return giftMove(li.dataset.gid, -1);
     if (li && e.target.closest('[data-gdn]')) return giftMove(li.dataset.gid, 1);
+    const fx = e.target.closest('[data-gfix]');
+    if (fx) {
+      closeSheet2();
+      openSheet(fx.dataset.gfix);
+      return;
+    }
     if (e.target.id === 'gauto') {
       change(() => S.books.forEach(b => (b.giftOrd = 0)), 'Wünsche automatisch geordnet');
       giftRefresh();
