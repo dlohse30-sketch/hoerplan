@@ -256,6 +256,14 @@ export function applyImport() {
   const where = ($('#impwhere') || {}).value || 'end';
   const cur = curK();
   let n = 0;
+  /* „Fertig“ im Screenshot sagt nicht, wann gehört wurde: nicht in den Hörkalender (auch nicht Längenkorrekturen gehörter Bücher) */
+  V.nolog = new Set(
+    V.imp.rows
+      .filter(
+        (r, i) => on.has(i) && r.kind === 'upd' && (r.p.status === 'done' || (r.p.min != null && r.b.status === 'done'))
+      )
+      .map(r => r.b.id)
+  );
   change(() => {
     V.imp.rows.forEach((r, i) => {
       if (!on.has(i)) return;
@@ -298,6 +306,7 @@ export function applyImport() {
       }
     });
   }, '');
+  V.nolog = null;
   /* Cover speichern (ausgewählt und angehakt) */
   V.imp.rows.forEach((r, i) => {
     if (!on.has(i) || !r.cov) return;

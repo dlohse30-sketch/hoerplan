@@ -136,7 +136,8 @@ export const S = {
   gopt: {len: true, link: true, ed: true} /* Wunschliste teilen: Längen, Links, „genau diese Ausgabe“ */,
   gl: {} /* benannte Wunschlisten: {id: {n: Name, o: [Reihenfolge], x: [nicht dabei], t, del}} */,
   glCur: 'std',
-  pcov: true /* Cover im Plan zeigen */
+  pcov: true /* Cover im Plan zeigen */,
+  logFix: {} /* von Hand korrigierte Hörtage: {Datum: {v: Minuten, t}} – haben beim Abgleich Vorrang */
 };
 export function loadExtra(d) {
   if (!d) return;
@@ -185,6 +186,7 @@ export function loadExtra(d) {
     S.gl = o;
   }
   if (typeof d.pcov === 'boolean') S.pcov = d.pcov;
+  logFixMerge(d.logFix);
   if (typeof d.glCur === 'string' && /^[a-z0-9]{1,20}$/.test(d.glCur)) S.glCur = d.glCur;
   if (d.gopt && typeof d.gopt === 'object')
     S.gopt = {len: d.gopt.len !== false, link: d.gopt.link !== false, ed: d.gopt.ed !== false};
@@ -210,6 +212,26 @@ export function loadExtra(d) {
     S.spdH = [...m].sort((a, b) => a[0].localeCompare(b[0])).slice(-400);
   }
 }
+/* Korrigierte Tage überschreiben den Hörkalender (auch nach dem Zusammenführen mit anderen Geräten) */
+export function logFixMerge(f) {
+  if (f && typeof f === 'object' && !Array.isArray(f)) {
+    const o = {...S.logFix};
+    for (const k in f) {
+      const v = f[k];
+      if (!/^\d{4}-\d\d-\d\d$/.test(k) || !v || typeof v !== 'object') continue;
+      if (!o[k] || (+v.t || 0) > (o[k].t || 0)) o[k] = {v: int(v.v, 0, 1440, 0), t: +v.t || 0};
+    }
+    S.logFix = o;
+  }
+  logFixApply();
+}
+export function logFixApply() {
+  for (const k in S.logFix) {
+    const v = S.logFix[k].v;
+    if (v > 0) S.log[k] = v;
+    else delete S.log[k];
+  }
+}
 /* Reihen-Status lesen: '' (aktiv), 'pause' oder 'end' */
 export const serState = k => (S.serSt[k] && S.serSt[k].st) || '';
 export const extraOut = () => ({
@@ -233,7 +255,8 @@ export const extraOut = () => ({
   gopt: S.gopt,
   gl: S.gl,
   glCur: S.glCur,
-  pcov: S.pcov
+  pcov: S.pcov,
+  logFix: S.logFix
 });
 export function loadPace(d) {
   if (!d) return;

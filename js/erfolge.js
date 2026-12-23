@@ -106,6 +106,8 @@ export function logDelta(d, k) {
   if (!d) return;
   if (!okLogDay(k)) k = today();
   S.log[k] = Math.max(0, (S.log[k] || 0) + Math.round(d));
+  /* korrigierter Tag: die Korrektur wächst mit, damit spätere Hörstände nicht verloren gehen */
+  if (S.logFix[k]) S.logFix[k] = {v: S.log[k], t: Date.now()};
   if (!S.log[k]) delete S.log[k];
   const ks = Object.keys(S.log).sort();
   while (ks.length > 420) delete S.log[ks.shift()];

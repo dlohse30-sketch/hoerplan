@@ -1,6 +1,8 @@
 /* Hörplan – drive: Abgleich über Google Drive (versteckter App-Ordner).
    Die Daten liegen als eine Datei „hoerplan.json“ im App-Ordner des eigenen Drive.
    Jedes Gerät liest die Datei, führt sie mit seinen eigenen Änderungen zusammen und schreibt sie zurück. */
+import {logFixMerge} from './grundlagen.js';
+import {logFixApply} from './grundlagen.js';
 import {covClean, covCount, covDirty, covMerge, covOut} from './cover.js';
 import {V} from './zustand.js';
 import {loadScript} from './ocr.js';
@@ -231,6 +233,8 @@ export function driveMerge(rem) {
   const R = S.log;
   S.log = logMax(R, L)[0];
   if (st.log && typeof st.log === 'object') S.log = logMax(S.log, st.log)[0];
+  /* Korrekturen immer zusammenführen (auch wenn hier gerade Einstellungen ungespeichert sind) */
+  logFixMerge(st.logFix);
 }
 
 /* Ein anderes Gerät hat zurückgesetzt: dessen Stand vollständig übernehmen, nichts zusammenführen */

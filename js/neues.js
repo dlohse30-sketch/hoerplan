@@ -6,6 +6,19 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-22',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Hörkalender: Einen Tag antippen und „Korrigieren“ – dort trägst du ein, wie viel du wirklich gehört hast (letzte 60 Tage). Die Korrektur gilt auch auf deinen anderen Geräten.',
+        go: {tab: 'stats', ssub: 'ov'}
+      },
+      {
+        t: 'Behoben: Steht in einem Screenshot „Fertig“, zählte die App das ganze Buch als heute gehört. Jetzt wird es nur abgehakt, ohne den Hörkalender zu verändern.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-21',
     d: '2026-12-23',
     p: [

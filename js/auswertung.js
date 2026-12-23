@@ -1,4 +1,9 @@
 /* Hörplan – auswertung */
+import {logFixApply} from './grundlagen.js';
+import {okLogDay} from './erfolge.js';
+import {persist} from './grundlagen.js';
+import {closeSheet2} from './fenster.js';
+import {render} from './ansichten.js';
 import {V} from './zustand.js';
 import {LOCAL_DL} from './geraet.js';
 import {$, MN, MS, S, dayNum, dimK, esc, facK, fdate, hm, hrs, kOf, planOf, serKey, today, ymi} from './grundlagen.js';
@@ -12,6 +17,22 @@ export const dnLabel = d => {
   const x = dnDate(d);
   return `${['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][x.getUTCDay()]} ${x.getUTCDate()}.${x.getUTCMonth() + 1}.${x.getUTCFullYear()}`;
 };
+/* Ein Tag im Hörkalender: Wert und – für die letzten 60 Tage – „Korrigieren“ */
+export const dnKey = d => dnDate(d).toISOString().slice(0, 10);
+export function dayLine(d, v) {
+  const k = dnKey(d);
+  return `${esc(dnLabel(d))}: ${v ? hm(v) + ' Std.' : 'nichts gehört'}${okLogDay(k) ? ` <button type="button" class="lnk" data-dayfix="${d}">Korrigieren</button>` : ''}`;
+}
+export function dayFixSheet(d) {
+  const k = dnKey(d),
+    v = S.log[k] || 0;
+  sheetOnly('');
+  V.dayFix = d;
+  openSheet2(`<h3>${esc(dnLabel(d))} korrigieren</h3>
+  <p class="meta">Wie viel hast du an diesem Tag wirklich gehört (Buchzeit)? Das ändert nur den Hörkalender, die Wochen-Serie und die Statistik – nicht den Fortschritt der Bücher.</p>
+  <div class="hm"><input type="number" id="dfh" min="0" max="24" inputmode="numeric" value="${Math.floor(v / 60)}" aria-label="Stunden"> Std. <input type="number" id="dfm" min="0" max="59" inputmode="numeric" value="${v % 60}" aria-label="Minuten"> Min.</div>
+  <div class="acts"><button class="btn pri" id="dfok">Speichern</button><button class="btn" data-close>Abbrechen</button></div>`);
+}
 export function dayMap() {
   const lk = Object.keys(S.log).sort(),
     first = lk.length ? dayNum(lk[0]) : Infinity,
@@ -415,17 +436,36 @@ export function init() {
       openCal();
       return;
     }
+    if (e.target.closest('[data-dayfix]')) {
+      dayFixSheet(+e.target.closest('[data-dayfix]').dataset.dayfix);
+      return;
+    }
     const c = e.target.closest('[data-hd]');
     if (!c) return;
-    $('#hmsel').textContent =
-      `${dnLabel(+c.dataset.hd)}: ${+c.dataset.hv ? hm(+c.dataset.hv) + ' Std.' : 'nichts gehört'}`;
+    $('#hmsel').innerHTML = dayLine(+c.dataset.hd, +c.dataset.hv);
   });
   $('#sh2').addEventListener('click', e => {
     if (!V.calOpen) return;
+    if (e.target.closest('[data-dayfix]')) {
+      dayFixSheet(+e.target.closest('[data-dayfix]').dataset.dayfix);
+      return;
+    }
     const c = e.target.closest('[data-cd]');
     if (!c) return;
-    $('#calsel').textContent =
-      `${dnLabel(+c.dataset.cd)}: ${+c.dataset.hv ? hm(+c.dataset.hv) + ' Std.' : 'nichts gehört'}`;
+    $('#calsel').innerHTML = dayLine(+c.dataset.cd, +c.dataset.hv);
+  });
+  $('#sh2').addEventListener('click', e => {
+    if (e.target.id !== 'dfok' || V.dayFix == null) return;
+    const d = V.dayFix,
+      k = dnKey(d),
+      v = Math.max(0, (Math.floor(+$('#dfh').value) || 0) * 60 + (Math.floor(+$('#dfm').value) || 0));
+    V.dayFix = null;
+    S.logFix[k] = {v, t: Date.now()};
+    logFixApply();
+    persist();
+    closeSheet2();
+    render();
+    toast(`${dnLabel(d)}: ${v ? hm(v) + ' Std.' : 'nichts gehört'} gespeichert`);
   });
   for (const id of ['#vstats', '#sh2'])
     $(id).addEventListener('keydown', e => {

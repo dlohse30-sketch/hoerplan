@@ -27,5 +27,7 @@ export const V = {
   wmode: 'list',
   fcov: null,
   fcovD: null,
-  glEdit: null
+  glEdit: null,
+  nolog: null,
+  dayFix: null
 };

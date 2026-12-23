@@ -213,7 +213,7 @@ export const GUIDE = [
     s: [
       'Im Tab Statistik zwischen Überblick, Verlauf und Verteilung wechseln.',
       'Den Zeitraum wählen: Monat, Quartal, Jahr, Gesamt oder eigener Zeitraum.',
-      'Im Hörkalender auf einen Tag tippen, um zu sehen, wie viel du gehört hast.',
+      'Im Hörkalender auf einen Tag tippen, um zu sehen, wie viel du gehört hast. Stimmt der Wert nicht, tippe auf „Korrigieren“ (letzte 60 Tage).',
       'Unter Verlauf auf eine Säule tippen: Dann stehen geplante und gehörte Stunden darunter, mit „Im Plan zeigen“ springst du zum Monat.',
       'Unter Verlauf zeigt „Hörtempo“ deine Buchstunden pro Tag über die letzten 12 Monate; unter Verteilung siehst du, an welchen Wochentagen du am meisten hörst.',
       'Unter Highlights stehen deine Bücher mit 4 und 5 Sternen samt deinen Gedanken – für ein Jahr auch als Bestenliste zum Teilen.'

@@ -126,7 +126,7 @@ export function change(fn, msg) {
       b.pausedAt = '';
     }
     {
-      const dh = heardOf(b) - heardOf(ob);
+      const dh = V.nolog && V.nolog.has(b.id) ? 0 : heardOf(b) - heardOf(ob);
       if (dh) {
         let k = null;
         if (b.status === 'done' && b.done && (ob.status !== 'done' || b.done !== ob.done)) k = b.done;
