@@ -31,4 +31,4 @@ function undo(){const s=undoStack.pop();if(!s)return;const before=new Map(S.book
 function schedule(){clearTimeout(ftimer);ftimer=setTimeout(flush,600)}
 /* Gespeichert wird immer lokal (saveLocal); mit Google Drive wird zusätzlich abgeglichen */
 function flush(){if(typeof DRV!=='undefined'&&DRV.on){DRV.gen=(DRV.gen||0)+1;driveSchedule()}}
-function start(){store.mode='local';render()}
+function start(){store.mode='local';{const v=String(self.HP_VERSION||'').match(/^(\d{4})-(\d\d)-(\d\d)-(\d+)$/),e=$('#vno');if(e)e.textContent=v?`${v[3]}.${v[2]}.${v[1]}-${v[4]}`:''}render()}

@@ -228,7 +228,7 @@ const LOCAL_DL=typeof window==='undefined'?null:{
 /* ---------- App installierbar und offline; Hinweis auf neue Version ---------- */
 if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.protocol==='https:'){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js').then(reg=>{
+    navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(self.HP_VERSION||'')).then(reg=>{
       const offer=w=>{if(!w)return;const show=()=>{const b=document.createElement('div');b.className='upd';b.innerHTML='<span>Neue Version verfügbar</span><button>Aktualisieren</button>';b.querySelector('button').onclick=()=>{w.postMessage('skip')};document.body.appendChild(b)};
         if(navigator.serviceWorker.controller)show()};
       if(reg.waiting)offer(reg.waiting);
