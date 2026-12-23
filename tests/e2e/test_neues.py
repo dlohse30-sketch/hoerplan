@@ -14,7 +14,9 @@ def test_neu_nach_update(app):
     pg.ev("hp.S.gam=false;hp.change(()=>{},'');localStorage.removeItem('hoerplan.seen')")
     pg.reload(); pg.wait_for_function('window.hp && hp.S')
     t = popup(pg)
-    assert t and 'Neu in dieser Version' in t and 'Merkliste' in t and '23.12.2026-11' in t
+    assert t and 'Neu in dieser Version' in t
+    assert t.count('Version 23.12.') == min(10, pg.ev("hp.NEWS_N"))          # höchstens 10 Versionen
+    assert pg.ev("'Version '+hp.vName(self.HP_VERSION)") in t                 # die neueste ist dabei
     pg.ev("document.querySelector('#sh2 [data-ngo]').click()"); pg.wait_for_timeout(300)
     assert pg.ev("document.querySelector('#ov2').classList.contains('hide')")
     pg.reload(); pg.wait_for_function('window.hp && hp.S')
@@ -23,11 +25,11 @@ def test_neu_nach_update(app):
     pg.ev("localStorage.setItem('hoerplan.seen','2026-12-23-11')")
     pg.reload(); pg.wait_for_function('window.hp && hp.S')
     t = popup(pg)
-    assert t and 'Merkliste: Bücher für irgendwann' not in t
+    assert t and 'Merkliste: Bücher für irgendwann' not in t and 'Version 23.12.2026-11' not in t
     pg.ev('hp.closeSheet2()')
     # Nachlesen in der Anleitung
     pg.ev("hp.showTab('set');document.querySelector('#setguide').open=true;document.querySelector('#newsb').click()"); pg.wait_for_timeout(200)
     t = pg.ev("document.querySelector('#sh2').innerText")
     assert 'Was ist neu' in t and 'Merkliste' in t
-    pg.ev("[...document.querySelectorAll('#sh2 [data-ngo]')].find(b=>b.closest('li').textContent.includes('Hörtempo')).click()"); pg.wait_for_timeout(300)
-    assert pg.ev('hp.tab') == 'stats' and pg.ev("!!document.querySelector('.hl, [data-ssub=hl].on')")
+    pg.ev("[...document.querySelectorAll('#sh2 [data-ngo]')].find(b=>b.closest('li').textContent.includes('Cover jetzt auch im Plan')).click()"); pg.wait_for_timeout(300)
+    assert pg.ev('hp.tab') == 'set' and pg.ev("document.querySelector('#ov2').classList.contains('hide')")
