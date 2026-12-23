@@ -78,7 +78,7 @@ def test_verschieben_wird_angesagt(app):
 def test_reiter_mit_pfeiltasten(app):
     pg = app()
     pg.focus('#tab-plan'); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(150)
-    assert pg.ev('hp.tab') == 'stats' and pg.ev('document.activeElement.id') == 'tab-stats'
+    assert pg.ev('hp.tab') == 'wish' and pg.ev('document.activeElement.id') == 'tab-wish'
     pg.keyboard.press('ArrowLeft'); pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(150)
     assert pg.ev('hp.tab') == 'set'
 

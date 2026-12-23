@@ -1,4 +1,6 @@
 /* Hörplan – speichern */
+import {speedLog} from './verlauf.js';
+import {curK, isWish} from './grundlagen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -87,11 +89,28 @@ export function saveLocal() {
     return false;
   }
 }
+/* Merkliste-Bücher sind immer offen und fest; wird eins begonnen oder abgehakt, wandert es in den laufenden Monat */
+export function wishFix() {
+  const k = curK();
+  for (const b of S.books) {
+    if (!isWish(b)) continue;
+    if (b.status !== 'open' || b.heard > 0) {
+      const y = Math.floor(k / 12),
+        m = (k % 12) + 1,
+        o = S.books.filter(x => x.year === y && x.month === m).map(x => x.order);
+      b.year = y;
+      b.month = m;
+      b.order = (o.length ? Math.max(...o) : 0) + 1000;
+      b.pinned = false;
+    } else b.pinned = true;
+  }
+}
 export function change(fn, msg) {
-  undoStack.push(JSON.stringify({b: S.books, p: paceOut(), l: S.log}));
+  undoStack.push(JSON.stringify({b: S.books, p: paceOut(), l: S.log, s: S.serSt}));
   if (undoStack.length > 40) undoStack.shift();
   const before = new Map(S.books.map(b => [b.id, JSON.stringify(b)]));
   fn();
+  wishFix();
   const td = today(),
     newIds = [];
   let dl = 0;
@@ -181,6 +200,17 @@ export function undo() {
     loadPace(o.p);
     if (JSON.stringify(paceOut()) !== p0) V.setDirty = true;
   }
+  if (o && o.s && typeof o.s === 'object' && !Array.isArray(o)) {
+    if (JSON.stringify(o.s) !== JSON.stringify(S.serSt)) {
+      const t = Date.now(),
+        n = {};
+      /* zurückgenommene Reihen-Änderungen mit neuer Zeit, damit der Abgleich sie übernimmt */
+      for (const k of new Set([...Object.keys(o.s), ...Object.keys(S.serSt)]))
+        n[k] = {st: (o.s[k] && o.s[k].st) || '', t};
+      S.serSt = n;
+      V.setDirty = true;
+    }
+  }
   if (o && o.l && typeof o.l === 'object' && !Array.isArray(o)) {
     if (JSON.stringify(o.l) !== JSON.stringify(S.log)) {
       S.log = o.l;
@@ -212,6 +242,7 @@ export function start() {
       e = $('#vno');
     if (e) e.textContent = v ? `${v[3]}.${v[2]}.${v[1]}-${v[4]}` : '';
   }
+  if (!S.spdH.length) speedLog(); /* Ausgangswert für den Geschwindigkeitsverlauf */
   render();
 }
 

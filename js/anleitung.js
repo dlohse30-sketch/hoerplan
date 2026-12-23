@@ -44,7 +44,7 @@ export const RULES = [
   {
     t: 'Monats-Aufgaben',
     p: [
-      'Drei Aufgaben pro Monat: zwei legt die App fest, die dritte wählst du aus drei Karten (normal, schwer, extrem). Du hast {wahl} Tage Zeit, sonst nimmt die App „normal“. Erledigte Aufgaben bleiben erledigt. Zum Monatsende wird das Ergebnis eingefroren: Spätere Änderungen an Büchern wirken sich nicht mehr auf Aufgaben, Ziehung und Joker aus.'
+      'Drei Aufgaben pro Monat: zwei legt die App fest, die dritte wählst du aus drei Karten (normal, schwer, extrem). Du hast {wahl} Tage Zeit, sonst nimmt die App „normal“. Erledigte Aufgaben bleiben erledigt. Zum Monatsende wird das Ergebnis eingefroren: Spätere Änderungen an Büchern wirken sich nicht mehr auf Aufgaben, Ziehung und Joker aus. Bücher auf der Merkliste zählen nicht – auch nicht, wenn du eins mitten im Monat einplanst: Die Aufgabe „Monatsplan schaffen“ bleibt bei den Büchern, die zu Monatsbeginn geplant waren.'
     ]
   },
   {
@@ -134,7 +134,8 @@ export const GUIDE = [
     ],
     tip: [
       'Klappt die Erkennung nicht: in ⚙ → Import per Screenshot „Text einfügen“ nutzen, etwa mit Text aus Google Lens.',
-      'Bücher bearbeiten: auf ein Buch tippen. Dort gibt es auch Reihe, Genre, Sprecher, Bewertung, Notiz und „Englische Ausgabe“.',
+      'Bücher bearbeiten: auf ein Buch tippen. Dort gibt es auch Reihe, Genre, Sprecher, Bewertung, Gedanken, Notiz und „Englische Ausgabe“.',
+      'Spotify-Bücher: im Buch „Hörbuch+“, „Album“ oder „Gekauft“ wählen. Nur Hörbuch+ zählt ins monatliche Kontingent. Steht auf dem Screenshot „Album“, wählt der Import das schon vor.',
       'Viele Bücher auf einmal ändern: ⚙ → Plan ausgeben → als Tabelle, in Excel bearbeiten und mit „Tabelle laden“ zurückholen.'
     ]
   },
@@ -163,10 +164,26 @@ export const GUIDE = [
     ],
     tip: [
       'Bücher mit „Fest in diesem Monat“ bleiben beim Umplanen, wo sie sind.',
+      'In der Vorschau kannst du einen Abstand zwischen Bänden einer Reihe verlangen (1 oder 2 andere Bücher dazwischen) und Lücken aus der Merkliste füllen lassen.',
       'Mit ⋮⋮ ziehst du ein Buch an eine andere Stelle; mit ‹ › blätterst du durch die Monate.',
       'Ein Sammelband mit mehreren Büchern? Beim Import „Sammelband – aufteilen“ anhaken oder im Buch „Aufteilen“ tippen. Die Liste der Bücher mit Längen kannst du per Screenshot oder als Text übernehmen (z. B. von einer Webseite). Jedes Buch wird einzeln geplant, die Restzeit aus Audible verteilt die App automatisch.',
-      'Hörgeschwindigkeit, Audible-Guthaben und Spotify-Stunden stellst du in ⚙ ein.',
+      'Hörgeschwindigkeit, Audible-Guthaben (auch eine Abo-Pause), Spotify-Stunden und den Tag, an dem sie sich erneuern, stellst du in ⚙ ein.',
       '↶ oben macht die letzte Änderung rückgängig.'
+    ]
+  },
+  {
+    t: 'Merkliste',
+    k: 'Bücher für irgendwann – ohne festen Monat.',
+    go: {tab: 'wish'},
+    s: [
+      'Im Reiter 🔖 sammelst du Bücher, die du irgendwann hören möchtest.',
+      'Die Reihenfolge änderst du mit ⋮⋮: Oben steht, was du am liebsten als Nächstes hörst.',
+      '„Einplanen …“ holt ein Buch in einen Monat; im Buch selbst gibt es „Auf die Merkliste“.'
+    ],
+    tip: [
+      'Merkliste-Bücher zählen nicht im Plan, in der Statistik, bei Guthaben und Kontingent und nicht bei den Erfolgen. In den Reihen zählen sie mit.',
+      'Viele Bücher auf einmal: unten in der Merkliste „Bücher aus dem Plan hierher verschieben“ – etwa alles ab einem bestimmten Monat.',
+      'Beim Umplanen füllt „Lücken aus der Merkliste füllen“ freie Zeit ab 3 Stunden mit dem obersten passenden Buch.'
     ]
   },
   {
@@ -177,7 +194,9 @@ export const GUIDE = [
       'Im Tab Statistik zwischen Überblick, Verlauf und Verteilung wechseln.',
       'Den Zeitraum wählen: Monat, Quartal, Jahr, Gesamt oder eigener Zeitraum.',
       'Im Hörkalender auf einen Tag tippen, um zu sehen, wie viel du gehört hast.',
-      'Unter Verlauf auf eine Säule tippen: Dann stehen geplante und gehörte Stunden darunter, mit „Im Plan zeigen“ springst du zum Monat.'
+      'Unter Verlauf auf eine Säule tippen: Dann stehen geplante und gehörte Stunden darunter, mit „Im Plan zeigen“ springst du zum Monat.',
+      'Unter Verlauf zeigt „Hörtempo“ deine Buchstunden pro Tag über die letzten 12 Monate; unter Verteilung siehst du, an welchen Wochentagen du am meisten hörst.',
+      'Unter Highlights stehen deine Bücher mit 4 und 5 Sternen samt deinen Gedanken – für ein Jahr auch als Bestenliste zum Teilen.'
     ],
     tip: [
       'Zum Monatsanfang gibt es einen Rückblick auf den Vormonat – auch als Bild zum Teilen.',
@@ -186,14 +205,17 @@ export const GUIDE = [
   },
   {
     t: 'Reihen',
-    k: 'Fortschritt jeder Reihe, gefiltert nach laufend, geplant oder fertig.',
+    k: 'Fortschritt jeder Reihe, gefiltert nach laufend, geplant, pausiert oder abgeschlossen.',
     go: {tab: 'series'},
     s: [
       'Beim Buch die Reihe mit Band eintragen, etwa „Tintenwelt 3“.',
       'Im Tab Reihen siehst du, wie weit du in jeder Reihe bist.',
-      'Mit den Filtern Laufend, Geplant und Fertig behältst du den Überblick.'
+      'Mit den Filtern Laufend, Geplant, Pausiert und Abgeschlossen behältst du den Überblick.'
     ],
-    tip: ['Fehlt ein Band in deinem Plan, steht bei der Reihe „fehlt im Plan“.']
+    tip: [
+      'Fehlt ein Band in deinem Plan, steht bei der Reihe „fehlt im Plan“. Bände auf der Merkliste gelten nicht als fehlend.',
+      'Keine Lust mehr auf eine Reihe? In der Reihe „Pausieren“ oder „Beenden“ tippen – dann gibt es keine Hinweise mehr. Noch eingeplante Bände kannst du dabei auf die Merkliste schieben.'
+    ]
   },
   {
     t: 'Erfolge',

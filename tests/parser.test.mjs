@@ -109,7 +109,15 @@ const cases = [
       .join('|'),
     'Winnetou I=920|Winnetou II=845|Winnetou III=750'
   ],
-  ['Dauer 71h 57m', P.hpDur('Hörbuch · 71h 57m'), 4317]
+  ['Dauer 71h 57m', P.hpDur('Hörbuch · 71h 57m'), 4317],
+  [
+    'Spotify: Album und Hörbuch unterscheiden',
+    P.parseBooksText(
+      'Der Process\nAlbum • Franz Kafka\n6h 12m\nDie Verwandlung des Gregor\nHörbuch • Franz Kafka\n2h 40m\nSpotify',
+      []
+    ).map(x => [x.title, x.album === true ? 'Album' : x.album === false ? 'Hörbuch' : '?', x.author, x.app].join(':')),
+    ['Der Process:Album:Franz Kafka:spotify', 'Die Verwandlung des Gregor:Hörbuch:Franz Kafka:spotify']
+  ]
 ];
 for (const [name, a, b] of cases) {
   const pass = JSON.stringify(a) === JSON.stringify(b);

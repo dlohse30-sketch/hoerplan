@@ -323,6 +323,20 @@ export function parseBooksText(text, books) {
     if (/titel holen|\d+,\d{2}\s*€/i.test(l)) {
       if (cur && cur.owned == null) cur.owned = false;
     }
+    /* Spotify: „Album • Autor“ bzw. „Hörbuch • Autor“ unter dem Titel */
+    if (/^album\b(\s*[•·|-]|$)/i.test(l) || /\balbum\s*[•·]/i.test(l)) {
+      if (cur && cur.album == null) cur.album = true;
+    } else if (/^hörbuch\b(\s*[•·|-]|$)/i.test(l) || /\bhörbuch\s*[•·]/i.test(l)) {
+      if (cur && cur.album == null) cur.album = false;
+    }
+    {
+      /* Autor hinter „Album • “ / „Hörbuch • “ (Spotify) */
+      const am = l.match(/^(?:album|hörbuch)\s*[•·]\s*(.+)$/i);
+      if (am && d === null) {
+        if (cur && !cur.author && hpIsName(am[1])) cur.author = hpName(am[1]);
+        continue;
+      }
+    }
     if (/weiterhören|weiterhoren|abspielen|in bibliothek anzeigen/i.test(low)) {
       if (cur && cur.owned == null) cur.owned = true;
     }
@@ -441,6 +455,7 @@ export function hpFinish(items, text, books, L) {
       finished: !!it.finished,
       app: /spotify/i.test(text) ? 'spotify' : /audible|guthaben/i.test(text) ? 'audible' : null,
       owned: typeof it.owned === 'boolean' ? it.owned : null,
+      ...(typeof it.album === 'boolean' ? {album: it.album} : {}),
       matchId: b ? b.id : null
     };
     byT.set(key, o);

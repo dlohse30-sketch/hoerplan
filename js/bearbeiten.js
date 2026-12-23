@@ -1,4 +1,7 @@
 /* Hörplan – bearbeiten */
+import {speedLog} from './verlauf.js';
+import {toWish, wishPlanSheet} from './merkliste.js';
+import {WM, WY, isWish} from './grundlagen.js';
 import {V} from './zustand.js';
 import {LOCAL_DL} from './geraet.js';
 import {
@@ -41,12 +44,25 @@ export let draft = null;
 export let ins = null;
 export function yearRange(y) {
   const t = new Date().getFullYear(),
-    ys = S.books.map(b => b.year);
+    ys = S.books.filter(b => !isWish(b)).map(b => b.year);
+  if (y === WY) y = t;
   const lo = Math.min(t, y, ...ys),
     hi = Math.max(t + 3, y, ...ys) + 1;
   const a = [];
   for (let i = lo; i <= hi; i++) a.push(i);
   return a;
+}
+/* Spotify: Hörbuch+ (zählt ins Kontingent), Album (frei) oder gekauft */
+export const SPT = [
+  ['plus', 'Hörbuch+'],
+  ['album', 'Album'],
+  ['own', 'Gekauft']
+];
+export const sptOf = d => (d.owned ? 'own' : d.spoT === 'album' ? 'album' : 'plus');
+/* Merkliste gewählt: Quartal und Monat ausgrauen */
+export function wishUI() {
+  const w = +$('#f_y').value === WY;
+  for (const id of ['#f_q', '#f_m']) $(id).disabled = w;
 }
 export function fillMonths(q, sel) {
   const o = [];
@@ -108,26 +124,31 @@ export function openSheet(id, preset) {
     .map(y => `<option${y === d.year ? ' selected' : ''}>${y}</option>`)
     .join(
       ''
-    )}</select></div><div><label class="f" for="f_q">Quartal</label><select id="f_q">${[1, 2, 3, 4].map(q => `<option value="${q}"${q === qn ? ' selected' : ''}>Q${q}</option>`).join('')}</select></div><div><label class="f" for="f_m">Monat</label><select id="f_m"></select></div></div>
+    )}<option value="${WY}"${d.year === WY ? ' selected' : ''}>🔖 Merkliste</option></select></div><div><label class="f" for="f_q">Quartal</label><select id="f_q">${[1, 2, 3, 4].map(q => `<option value="${q}"${q === qn ? ' selected' : ''}>Q${q}</option>`).join('')}</select></div><div><label class="f" for="f_m">Monat</label><select id="f_m"></select></div></div>
   <span class="lbl">Status</span><div class="seg" id="f_st">${ST.map(([k, l]) => `<button type="button" class="chip" data-st="${k}">${l}</button>`).join('')}</div>
   <span class="lbl">Fortschritt</span>
   <div class="g2"><div><span class="meta">Gehört (Std. : Min.)</span><div class="hm"><input type="number" id="f_hh" min="0" inputmode="numeric" aria-label="Gehört Stunden"> : <input type="number" id="f_hm" min="0" max="59" inputmode="numeric" aria-label="Gehört Minuten"></div></div><div><span class="meta">Restzeit laut Hörbuch-App</span><div class="hm"><input type="number" id="f_rh" min="0" inputmode="numeric" aria-label="Rest Stunden"> : <input type="number" id="f_rm" min="0" max="59" inputmode="numeric" aria-label="Rest Minuten"></div></div></div>
   <input type="range" id="f_p" min="0" max="100" step="1" aria-label="Fortschritt in Prozent"><span class="meta" id="f_pt" aria-live="polite"></span>
   <span class="lbl">Quelle</span><div class="seg" id="f_src">${SRC.map(([k, l]) => `<button type="button" class="chip" data-src="${k}" aria-pressed="${k === d.src}">${l}</button>`).join('')}</div>
-  <label class="chk"><input type="checkbox" id="f_o"${d.owned ? ' checked' : ''}> Gekauft bzw. in der Bibliothek</label>
+  <div id="f_spw"${d.src === 'spo' ? '' : ' class="hide"'}><span class="lbl">Bei Spotify als</span><div class="seg" id="f_spt">${SPT.map(([k, l]) => `<button type="button" class="chip" data-spt="${k}" aria-pressed="${k === sptOf(d)}">${l}</button>`).join('')}</div><p class="meta">Nur Hörbuch+ zählt ins monatliche Spotify-Kontingent.</p></div>
+  <label class="chk${d.src === 'spo' ? ' hide' : ''}" id="f_ow"><input type="checkbox" id="f_o"${d.owned ? ' checked' : ''}> Gekauft bzw. in der Bibliothek</label>
   <label class="chk"><input type="checkbox" id="f_en"${d.lang === 'en' ? ' checked' : ''}> Englische Ausgabe</label>
   <label class="chk"><input type="checkbox" id="f_pin"${d.pinned ? ' checked' : ''}> Fest in diesem Monat (beim Umplanen nicht verschieben)</label>
   <span class="lbl">Bewertung</span><div class="stars" id="f_r">${[1, 2, 3, 4, 5].map(i => `<button type="button" aria-label="${i} von 5 Sternen">★</button>`).join('')}</div>
   <label class="f" for="f_d">Fertig gehört am</label><input type="date" id="f_d" value="${esc(d.done)}">
+  <label class="f" for="f_th">Gedanken / Lieblingsstelle</label><textarea id="f_th" placeholder="Erscheint bei den Highlights (ab 4 Sternen)">${esc(d.thought)}</textarea>
   <label class="f" for="f_x">Notiz</label><textarea id="f_x">${esc(d.note)}</textarea>
   <div class="acts"><button class="btn pri" id="f_save">Speichern</button><button class="btn" id="f_cancel">Abbrechen</button></div>
   ${
     b
-      ? `<div class="acts sep"><button class="btn" data-a="before">+ Neues davor</button><button class="btn" data-a="after">+ Neues danach</button><button class="btn" data-a="up">↑ Nach oben</button><button class="btn" data-a="down">↓ Nach unten</button><button class="btn del" data-a="del">Löschen</button></div>${b.status === 'done' ? '<div class="acts"><button class="btn pri" data-a="again">↻ Nochmal hören</button></div>' : ''}
+      ? isWish(b)
+        ? `<div class="acts sep"><button class="btn pri" data-a="plan">Einplanen …</button><button class="btn del" data-a="del">Löschen</button></div>`
+        : `<div class="acts sep">${b.status === 'open' && !b.heard ? '<button class="btn" data-a="wish">🔖 Auf die Merkliste</button>' : ''}<button class="btn" data-a="before">+ Neues davor</button><button class="btn" data-a="after">+ Neues danach</button><button class="btn" data-a="up">↑ Nach oben</button><button class="btn" data-a="down">↓ Nach unten</button><button class="btn del" data-a="del">Löschen</button></div>${b.status === 'done' ? '<div class="acts"><button class="btn pri" data-a="again">↻ Nochmal hören</button></div>' : ''}
   ${b.cid ? `<div class="box colinfo"><b>Buch ${b.ci} von ${b.cn}</b> aus dem Sammelband „${esc(b.ct)}“<p class="meta">Die Restzeit aus Audible gilt für den ganzen Band – beim Hörstand „Rest im Sammelband“ wählen. Gekauft wird der Band nur einmal.</p><div class="acts"><button class="btn" data-a="join">Wieder zu einem Hörbuch zusammenfügen</button></div></div>` : b.reOf ? '' : `<div class="acts"><button class="btn" data-a="split">${colKnown(b.title) ? 'Sammelband: in die enthaltenen Bücher aufteilen' : 'Enthält mehrere Bücher? Aufteilen'}</button></div>`}`
       : ''
   }`;
   fillMonths(qn, d.month);
+  wishUI();
   syncProg();
   $('#ov').classList.remove('hide');
   document.body.style.overflow = 'hidden';
@@ -153,8 +174,18 @@ export async function saveSheet() {
   d.genre = $('#f_g').value.trim().slice(0, 60);
   syncProg();
   d.year = +$('#f_y').value;
-  d.month = +$('#f_m').value;
-  d.owned = $('#f_o').checked;
+  d.month = d.year === WY ? WM : +$('#f_m').value;
+  if (d.year === WY && d.status !== 'open') {
+    /* begonnene oder fertige Bücher gehören in einen Monat */
+    toast('Auf die Merkliste kommen nur Bücher, die du noch nicht begonnen hast');
+    return;
+  }
+  if (d.src === 'spo') {
+    const t = sptOf(d);
+    d.owned = t === 'own';
+    d.spoT = t === 'album' ? 'album' : '';
+  } else d.owned = $('#f_o').checked;
+  d.thought = $('#f_th').value.trim();
   d.lang = $('#f_en').checked ? 'en' : '';
   d.pinned = $('#f_pin').checked;
   d.note = $('#f_x').value.trim();
@@ -255,6 +286,7 @@ export function setTab() {
   for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === V.tab);
   $('#vplan').classList.toggle('hide', V.tab !== 'plan');
   $('#vstats').classList.toggle('hide', V.tab !== 'stats');
+  $('#vwish').classList.toggle('hide', V.tab !== 'wish');
   $('#vset').classList.toggle('hide', V.tab !== 'set');
   $('#vser').classList.toggle('hide', V.tab !== 'series');
   $('#vach').classList.toggle('hide', V.tab !== 'ach');
@@ -355,12 +387,12 @@ export function outList() {
       y = b.year;
       m = 0;
       const yb = bs.filter(x => x.year === y);
-      h += `<h2>${y} <small>${yb.length} ${yb.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(yb.reduce((s, x) => s + x.min, 0) / 60)} Std.</small></h2>`;
+      h += `<h2>${y === WY ? 'Merkliste' : y} <small>${yb.length} ${yb.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(yb.reduce((s, x) => s + x.min, 0) / 60)} Std.</small></h2>`;
     }
     if (b.month !== m) {
       if (m) h += '</ul>';
       m = b.month;
-      h += `<h3>${MN[m - 1]}</h3><ul>`;
+      h += y === WY ? '<ul>' : `<h3>${MN[m - 1]}</h3><ul>`;
     }
     const sub = [b.author, b.series].filter(Boolean).join(' · ');
     h += `<li class="${b.status}"><span class="i">${STI[b.status]}</span><span class="t"><b>${esc(b.title)}</b>${sub ? `<br><small>${esc(sub)}</small>` : ''}</span><span class="l">${hm(b.min)}${b.rating ? `<br><small>${'★'.repeat(b.rating)}</small>` : ''}</span></li>`;
@@ -624,6 +656,17 @@ export function init() {
       draft.src = draft.src === sr.dataset.src ? '' : sr.dataset.src;
       for (const c of document.querySelectorAll('#f_src [data-src]'))
         c.setAttribute('aria-pressed', c.dataset.src === draft.src);
+      $('#f_spw').classList.toggle('hide', draft.src !== 'spo');
+      $('#f_ow').classList.toggle('hide', draft.src === 'spo');
+      return;
+    }
+    const spt = e.target.closest('[data-spt]');
+    if (spt) {
+      draft.owned = spt.dataset.spt === 'own';
+      draft.spoT = spt.dataset.spt === 'album' ? 'album' : '';
+      $('#f_o').checked = draft.owned;
+      for (const c of document.querySelectorAll('#f_spt [data-spt]'))
+        c.setAttribute('aria-pressed', c.dataset.spt === sptOf(draft));
       return;
     }
     const st = e.target.closest('[data-st]');
@@ -661,6 +704,8 @@ export function init() {
         S.books = S.books.filter(x => x.id !== b.id);
       }, `„${b.title}“ gelöscht`);
     else if (act === 'split') openSplit(b);
+    else if (act === 'wish') change(() => toWish(b), `„${b.title}“ auf der Merkliste`);
+    else if (act === 'plan') wishPlanSheet(b);
     else if (act === 'join') colJoin(b);
   });
   $('#shc').addEventListener('input', e => {
@@ -673,6 +718,7 @@ export function init() {
   });
   $('#shc').addEventListener('change', e => {
     if (e.target.id === 'f_q') fillMonths(+e.target.value, 0);
+    if (e.target.id === 'f_y') wishUI();
   });
   $('#ov').addEventListener('click', e => {
     if (e.target.id === 'ov') closeSheet();
@@ -841,6 +887,7 @@ export function init() {
   });
   $('#spd').addEventListener('input', e => {
     S.speed = Math.round(+e.target.value * 100) / 100;
+    speedLog();
     $('#spdv').textContent = spT();
     persist();
     renderHero();

@@ -1,4 +1,5 @@
 /* Hörplan – hoerstand */
+import {isOpenW, isWish} from './grundlagen.js';
 import {V} from './zustand.js';
 import {ocrStand} from './ocr.js';
 import {
@@ -39,6 +40,7 @@ export function standCands() {
   const run = open.filter(b => b.status === 'run').sort((a, b) => k(a) - k(b) || a.order - b.order);
   const now = open.filter(b => b.status === 'open' && k(b) <= cur).sort((a, b) => k(a) - k(b) || a.order - b.order);
   const rest = open
+    .concat(S.books.filter(b => isWish(b) && b.status === 'open'))
     .filter(b => !run.includes(b) && !now.includes(b))
     .sort((a, b) => a.title.localeCompare(b.title, 'de'));
   return {run, now, rest};
@@ -241,10 +243,10 @@ export async function standShot(file) {
     }
   }
   let b = d.matchId && find(String(d.matchId));
-  if (b && !isOpen(b)) b = null;
+  if (b && !isOpenW(b)) b = null;
   if (!b) {
     const n = norm(d.title),
-      open = S.books.filter(isOpen);
+      open = S.books.filter(isOpenW);
     b = open.find(x => norm(x.title) === n || norm(x.title).startsWith(n) || n.startsWith(norm(x.title))) || null;
   }
   const R =

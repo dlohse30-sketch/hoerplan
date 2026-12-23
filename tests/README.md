@@ -8,6 +8,8 @@
   - **test_zeitreise.py** – stellt die Uhr vor (Dezember → Januar): Einfrieren des Vormonats, Ziehung, Rückblick, Aufgabenwahl, Frist, Pause.
   - **test_offline.py** – Service Worker: alle Dateien im Speicher, Start ohne Netz, Hinweis und Wechsel bei neuer Version.
   - **test_fehlerfaelle.py** – Drive 500/429/Drosselung, beschädigte Drive-Datei, kaputte Sicherungen, voller Gerätespeicher.
+  - **test_merkliste.py** – Merkliste (zählt nirgends, Reihenfolge, Einplanen, ab Monat verschieben), Lücken füllen, Reihe pausieren/beenden, Reihen-Abstand, Spotify-Art, Audible-Pause, Monatsaufgabe.
+  - **test_statistik.py** – Hörtempo-Verlauf, Wochentage, Highlights mit Bestenliste, Geschwindigkeitsverlauf.
   - **test_barrierefrei.py** – axe-core über alle Ansichten (braucht `npm install` in tests/), Fokus in Fenstern, Escape, Ansage beim Verschieben, Reiter per Pfeiltaste, Säulenwerte.
 
 Im Browser ist für Tests und Fehlersuche alles Nötige unter `hp` erreichbar (js/testzugang.js).

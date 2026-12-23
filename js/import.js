@@ -1,4 +1,5 @@
 /* Hörplan – import */
+import {isOpenW} from './grundlagen.js';
 import {V} from './zustand.js';
 import {parseBooksText} from './text.js';
 import {OCR_MAX, ocrBooks} from './ocr.js';
@@ -93,7 +94,7 @@ export function buildImport(items) {
     let b = it.matchId && find(String(it.matchId));
     if (!b) {
       const n = norm(title);
-      b = S.books.find(x => norm(x.title) === n && isOpen(x)) || S.books.find(x => norm(x.title) === n);
+      b = S.books.find(x => norm(x.title) === n && isOpenW(x)) || S.books.find(x => norm(x.title) === n);
     }
     if (!b) b = findDup({title, author: str(it.author), series: str(it.series)});
     b = preferOpen(b);
@@ -160,6 +161,7 @@ export function buildImport(items) {
         note: L ? '' : 'Länge fehlt',
         src: it.app === 'spotify' ? 'spo' : it.app === 'audible' ? 'aud' : S.defSrc
       };
+      if (n.src === 'spo' && it.album) n.spoT = 'album';
       if (fin) {
         n.status = 'done';
         n.heard = n.min;

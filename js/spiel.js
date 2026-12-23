@@ -1,4 +1,5 @@
 /* Hörplan – spiel: Hörer-Stufen, Abzeichen, Mammut-Reihen, Erfolge-Tab */
+import {isWish} from './grundlagen.js';
 import {V} from './zustand.js';
 import {$, S, esc, hm, kOf, persist, serKey, store, today} from './grundlagen.js';
 import {saveLocal, schedule} from './speichern.js';
@@ -43,7 +44,7 @@ export const fmtN = n => n.toLocaleString('de-DE');
 export function seriesHours() {
   const o = {};
   for (const b of S.books) {
-    if (b.reOf || !b.series) continue;
+    if (b.reOf || !b.series || isWish(b)) continue;
     const k = serKey(b);
     if (!k) continue;
     const x = o[k] || (o[k] = {k, total: 0, done: 0, n: 0, nd: 0});
@@ -116,7 +117,7 @@ export function achAll() {
   /* Plan-Treue */
   const byK = {};
   for (const b of S.books) {
-    if (b.reOf) continue;
+    if (b.reOf || isWish(b)) continue;
     const k = kOf(b);
     (byK[k] = byK[k] || []).push(b);
   }

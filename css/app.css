@@ -370,3 +370,26 @@ nav.tabs button.tgear{flex:0 0 52px;font-size:20px}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .col.on em,.col.on small{color:inherit;font-weight:800}.col.on .cb{background:var(--soft);border-radius:6px}
 .colsel{font-size:13px;margin:6px 0 2px;min-height:1.4em}.colsel .lnk{margin-left:4px}
+/* Merkliste */
+.wl{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.wrow{padding-right:6px;border:1px solid var(--line)}
+.wrow .wn{flex:none;width:22px;text-align:center;font-size:12px;font-weight:800;color:var(--mute)}
+.wrow .rb{flex:1;min-width:0;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:8px 4px;cursor:pointer}
+.wrow .rb b{display:block;font-size:15px;line-height:1.3}.wrow .rb small{display:block;color:var(--mute);font-size:12.5px}
+.btn.sm{padding:6px 10px;font-size:13px;min-height:36px;flex:none}
+.acts.col{flex-direction:column;align-items:stretch}
+/* Hörtempo */
+.tline{width:100%;height:auto;display:block;margin:6px 0 0;overflow:visible}
+.tline .tl{fill:none;stroke:var(--barc);stroke-width:2.5;stroke-linejoin:round}
+.tline .tr{fill:none;stroke:var(--acc);stroke-width:2;stroke-dasharray:5 4}
+.tline .tx{stroke:var(--mute);stroke-width:1}.tline .tc{fill:var(--acc)}
+.tline rect{cursor:pointer}
+.tax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+/* Highlights */
+.hl{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.hli{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--soft);color:inherit;font:inherit;border-radius:14px;padding:12px 14px;cursor:pointer}
+.hli .hls{color:var(--acc);letter-spacing:2px;font-size:14px}.hli b{font-size:16px;line-height:1.3}.hli small{color:var(--mute);font-size:12.5px}
+.hli q{display:block;margin-top:4px;font-style:italic;font-size:14px;white-space:pre-wrap}
+.hli q::before{content:'„'}.hli q::after{content:'“'}
+nav.tabs .wrap{gap:2px}nav.tabs button{font-size:14px}nav.tabs button.tgear{flex:0 0 42px;font-size:19px}
+@media (min-width:430px){nav.tabs button{font-size:15px}nav.tabs button.tgear{flex:0 0 52px}}

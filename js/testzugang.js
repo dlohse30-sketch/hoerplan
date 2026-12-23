@@ -1,5 +1,9 @@
 /* Hörplan – testzugang: Zugang für die automatischen Tests (tests/) und zur Fehlersuche in der Konsole.
    Die App selbst benutzt dieses Objekt nicht. */
+import {computePlan} from './tempo.js';
+import {fromWish, toWish} from './merkliste.js';
+import {WK, isWish, spoNeed, wishList} from './grundlagen.js';
+import {serSet, seriesList} from './reihen.js';
 import {pauseText, qState, setPause} from './aufgaben.js';
 import {importCsv, outCsv} from './bearbeiten.js';
 import {weekInfo} from './erfolge.js';
@@ -87,6 +91,16 @@ export function init() {
     qState,
     importCsv,
     weekInfo,
-    previewReplan
+    previewReplan,
+    computePlan,
+    toWish,
+    fromWish,
+    wishList,
+    isWish,
+    credPlan,
+    spoNeed,
+    seriesList,
+    serSet,
+    WK
   };
 }

@@ -74,7 +74,9 @@ export function mk(o) {
     pausedAt: /^\d{4}-\d\d-\d\d$/.test(o.pausedAt || '') ? o.pausedAt : '',
     pauseDays: int(o.pauseDays, 0, 5000, 0),
     owned: !!o.owned,
+    spoT: o.spoT === 'album' ? 'album' : '',
     pinned: !!o.pinned,
+    thought: str(o.thought).slice(0, 2000),
     rating: int(o.rating, 0, 5, 0),
     note: str(o.note),
     done: /^\d{4}-\d\d-\d\d$/.test(o.done || '') ? o.done : '',
@@ -120,7 +122,13 @@ export const S = {
   ach: null,
   gam: true,
   qst: {},
-  gpz: {on: false, at: 0, t: 0}
+  gpz: {on: false, at: 0, t: 0},
+  spoDay: 0 /* Tag, an dem sich das Spotify-Kontingent erneuert (0 = nicht angegeben) */,
+  serSt: {} /* Reihe pausiert/beendet: {Reihe: {st: 'pause'|'end'|'', t}} */,
+  gap: 0 /* Umplanen: mindestens so viele andere Bücher zwischen zwei Bänden einer Reihe */,
+  fill: false /* Umplanen: Lücken aus der Merkliste füllen */,
+  cpz: {a: -1, b: -1} /* Audible-Abo pausiert von Monat a bis b */,
+  spdH: [] /* Verlauf der Hörgeschwindigkeit: [[Datum, Wert], …] */
 };
 export function loadExtra(d) {
   if (!d) return;
@@ -153,7 +161,32 @@ export function loadExtra(d) {
     } catch (e) {}
   if (d.gpz && typeof d.gpz === 'object' && Number.isInteger(d.gpz.at) && (+d.gpz.t || 0) >= (S.gpz.t || 0))
     S.gpz = {on: !!d.gpz.on, at: d.gpz.at, t: +d.gpz.t || 0};
+  if (d.spoDay != null) S.spoDay = int(d.spoDay, 0, 31, 0);
+  if (d.gap != null) S.gap = int(d.gap, 0, 2, 0);
+  if (typeof d.fill === 'boolean') S.fill = d.fill;
+  if (d.cpz && typeof d.cpz === 'object') S.cpz = {a: int(d.cpz.a, -1, 1e6, -1), b: int(d.cpz.b, -1, 1e6, -1)};
+  /* Reihen-Status: je Reihe gilt die jüngere Änderung */
+  if (d.serSt && typeof d.serSt === 'object' && !Array.isArray(d.serSt)) {
+    const o = {...S.serSt};
+    for (const k in d.serSt) {
+      const v = d.serSt[k];
+      if (!v || typeof v !== 'object' || k.length > 200) continue;
+      const st = ['pause', 'end'].includes(v.st) ? v.st : '',
+        t = +v.t || 0;
+      if (!o[k] || t >= (o[k].t || 0)) o[k] = {st, t};
+    }
+    S.serSt = o;
+  }
+  /* Geschwindigkeitsverlauf: Einträge beider Seiten zusammenführen */
+  if (Array.isArray(d.spdH)) {
+    const m = new Map(S.spdH.map(x => [x[0], x[1]]));
+    for (const x of d.spdH)
+      if (Array.isArray(x) && /^\d{4}-\d\d-\d\d$/.test(x[0]) && +x[1] >= 0.5 && +x[1] <= 4) m.set(x[0], +x[1]);
+    S.spdH = [...m].sort((a, b) => a[0].localeCompare(b[0])).slice(-400);
+  }
 }
+/* Reihen-Status lesen: '' (aktiv), 'pause' oder 'end' */
+export const serState = k => (S.serSt[k] && S.serSt[k].st) || '';
 export const extraOut = () => ({
   log: S.log,
   recap: S.recap,
@@ -165,7 +198,13 @@ export const extraOut = () => ({
   ach: S.ach,
   gam: S.gam,
   qst: S.qst,
-  gpz: S.gpz
+  gpz: S.gpz,
+  spoDay: S.spoDay,
+  serSt: S.serSt,
+  gap: S.gap,
+  fill: S.fill,
+  cpz: S.cpz,
+  spdH: S.spdH
 });
 export function loadPace(d) {
   if (!d) return;
@@ -243,16 +282,28 @@ export const preferOpen = b => {
   const r = rootOf(b);
   return S.books.find(x => isOpen(x) && rootOf(x) === r) || b;
 };
-export const isOpen = b => b.status === 'open' || b.status === 'run' || b.status === 'pause';
+/* Merkliste: Bücher ohne Monat. Gespeichert im Platzhalter-Monat Dezember 2199 und fest (pinned) –
+   so schiebt auch eine ältere App-Version sie nie in einen echten Monat. Sie zählen nirgends als geplant. */
+export const WY = 2199,
+  WM = 12,
+  WK = WY * 12 + WM - 1;
+export const isWish = b => !!b && b.year === WY && b.month === WM;
+export const isOpen = b =>
+  (b.status === 'open' || b.status === 'run' || b.status === 'pause') && !(b.year === WY && b.month === WM);
+/* offen im Plan oder auf der Merkliste (z. B. für Hörstand und Import) */
+export const isOpenW = b => isOpen(b) || (isWish(b) && b.status === 'open');
+export const wishList = () => S.books.filter(isWish).sort((a, b) => a.order - b.order);
 export const SRC = [
   ['aud', 'Audible', 'AUD'],
   ['spo', 'Spotify', 'SPO'],
   ['oth', 'Andere', 'AND']
 ];
 export const srcName = k => (SRC.find(x => x[0] === k) || [, ''])[1];
+/* Spotify-Kontingent: zählt nur Hörbuch+ (nicht Album, nicht gekauft) */
+export const spoPlus = b => b.src === 'spo' && !b.owned && b.spoT !== 'album';
 export const spoNeed = k =>
   sum(
-    S.books.filter(b => kOf(b) === k && b.src === 'spo' && !b.owned && b.status !== 'dnf'),
+    S.books.filter(b => kOf(b) === k && spoPlus(b) && b.status !== 'dnf'),
     planOf
   );
 /* Sammelband: nur einmal kaufen – beim ersten offenen Teil, solange keiner gekauft ist */
@@ -305,6 +356,7 @@ export function seqIssue(b) {
   if (!(n >= 1) || b.reOf || !isOpen(b)) return null;
   const s = serKey(b),
     k = kOf(b);
+  if (serState(s)) return null; /* pausierte oder beendete Reihe: keine Hinweise */
   let w = null;
   for (const x of S.books) {
     if (x === b || x.reOf || !isOpen(x) || serKey(x) !== s) continue;

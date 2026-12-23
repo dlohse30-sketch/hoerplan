@@ -1,4 +1,5 @@
 /* Hörplan – erfolge */
+import {isWish} from './grundlagen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -36,7 +37,7 @@ export function serStats() {
   const o = {};
   for (const b of S.books) {
     const s = serKey(b);
-    if (!s || b.reOf) continue;
+    if (!s || b.reOf || isWish(b)) continue;
     const x = o[s] || (o[s] = {total: 0, done: 0});
     x.total++;
     if (b.status === 'done') x.done++;

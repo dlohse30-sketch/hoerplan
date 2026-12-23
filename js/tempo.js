@@ -1,4 +1,6 @@
 /* Hörplan – tempo */
+import {WK, audBuy, find, isWish, spoPlus, wishList} from './grundlagen.js';
+import {credPaused} from './quellen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -78,7 +80,55 @@ export function paceDay0() {
     measured: mp.measured
   };
 }
-export function computePlan(dIn) {
+/* Reihen-Abstand: mindestens G andere Bücher zwischen zwei Bänden derselben Reihe (Reihenfolge bleibt) */
+export function gapOrder(queue, G) {
+  const out = [],
+    wait = [],
+    last = {};
+  let miss = 0;
+  const sk = b => (b.reOf || b.status === 'run' || !(serNum(b) >= 1) ? '' : serKey(b));
+  const take = b => {
+    out.push(b);
+    const s = sk(b);
+    if (s) last[s] = out.length - 1;
+  };
+  const ok = s => last[s] == null || out.length - 1 - last[s] >= G;
+  const flush = () => {
+    let again = true;
+    while (again) {
+      again = false;
+      const seen = new Set();
+      for (let i = 0; i < wait.length; i++) {
+        const s = sk(wait[i]);
+        if (seen.has(s)) continue;
+        seen.add(s);
+        if (ok(s)) {
+          take(wait.splice(i, 1)[0]);
+          again = true;
+          break;
+        }
+      }
+    }
+  };
+  for (const b of queue) {
+    flush();
+    const s = sk(b);
+    if (s && (!ok(s) || wait.some(w => sk(w) === s))) wait.push(b);
+    else take(b);
+  }
+  flush();
+  /* was nicht aufgeht, kommt ans Ende (in Reihenfolge) */
+  for (const b of wait) {
+    miss++;
+    out.push(b);
+  }
+  return {out, miss};
+}
+/* Merkliste-Buch braucht ein Audible-Guthaben? (Sammelband nur, wenn noch kein Teil im Plan steht) */
+export const wishCred = b =>
+  b.src === 'aud' && !b.owned && !(b.cid && S.books.some(x => x.cid === b.cid && x !== b && !isWish(x)));
+
+export function computePlan(dIn, opt) {
   const t = new Date(),
     cur = curK(),
     dim = dimK(cur),
@@ -114,6 +164,13 @@ export function computePlan(dIn) {
       ix.forEach((i, j) => (queue[i] = bs[j]));
     }
   }
+  let gapMiss = 0;
+  const G = +C().gap || 0;
+  if (G > 0) {
+    const g = gapOrder(queue, G);
+    queue.splice(0, queue.length, ...g.out);
+    gapMiss = g.miss;
+  }
   const cap = k => d * facK(k) * (k === cur ? left : dimK(k)) - (pinRem[k] || 0);
   const res = [];
   let k = cur,
@@ -146,7 +203,75 @@ export function computePlan(dIn) {
     S.books.filter(b => isOpen(b) && kOf(b) < cur),
     rem
   );
-  return {P: d * 30.44, d, moved, endOld, endNew, backlog, cur, res};
+  const fill = opt && opt.fill ? fillGaps(res, cap, cur, Math.max(endNew, endOld), (opt && opt.skip) || new Set()) : [];
+  for (const f of fill) moved.push({b: f.b, from: WK, to: f.k, fill: true});
+  return {P: d * 30.44, d, moved, endOld, endNew, backlog, cur, res, gapMiss, fill};
+}
+/* Lücken füllen: freie Zeit je Monat (ab nächstem Monat bis Planende) mit Büchern von oben aus der Merkliste */
+export const FILL_MIN = 180,
+  FILL_TOL = 1.1;
+export function fillGaps(res, cap, cur, last, skip) {
+  const used = {},
+    spo = {},
+    buy = {};
+  const at = new Map(); /* Buch → Monat nach dem Umplanen */
+  for (const x of res) at.set(x.b, x.k);
+  for (const b of S.books) if (!isWish(b) && !at.has(b)) at.set(b, kOf(b));
+  for (const x of res) used[x.k] = (used[x.k] || 0) + Math.max(rem(x.b), 1);
+  for (const [b, k] of at) {
+    if (b.status === 'dnf') continue;
+    if (spoPlus(b) && k >= cur) spo[k] = (spo[k] || 0) + planOf(b);
+    if (k >= cur && audBuy(b)) buy[k] = (buy[k] || 0) + 1;
+  }
+  /* Guthaben-Stand je Monat nach dem neuen Plan */
+  const credOk = k => {
+    const c = S.cred,
+      k0 = c.k >= 0 ? c.k : cur;
+    let bal = c.n;
+    for (let j = k0; j <= last; j++) {
+      if (j > k0 && !credPaused(j)) bal += c.per;
+      bal -= (buy[j] || 0) + (j === k ? 1 : 0);
+      if (j >= k && bal < 0) return false;
+    }
+    return true;
+  };
+  /* Reihe: alle früheren Bände gehört oder spätestens in Monat k eingeplant */
+  const serOk = (b, k) => {
+    const n = serNum(b);
+    if (!(n >= 1) || !b.series) return true;
+    const s = serKey(b);
+    for (const x of S.books) {
+      if (x === b || x.reOf || serKey(x) !== s) continue;
+      const m = serNum(x);
+      if (!(m >= 1 && m < n) || x.status === 'done' || x.status === 'dnf') continue;
+      if (!at.has(x) || at.get(x) > k) return false;
+    }
+    return true;
+  };
+  const out = [],
+    W = wishList().filter(b => !skip.has(b.id));
+  for (let k = cur + 1; k <= last; k++) {
+    let free = cap(k) - (used[k] || 0);
+    while (free >= FILL_MIN) {
+      const b = W.find(
+        x =>
+          !at.has(x) &&
+          x.min > 0 &&
+          x.min <= free * FILL_TOL &&
+          serOk(x, k) &&
+          (!spoPlus(x) || (spo[k] || 0) + x.min <= S.spoQ * 60) &&
+          (!wishCred(x) || credOk(k))
+      );
+      if (!b) break;
+      at.set(b, k);
+      out.push({b, k});
+      free -= b.min;
+      used[k] = (used[k] || 0) + b.min;
+      if (spoPlus(b)) spo[k] = (spo[k] || 0) + b.min;
+      if (wishCred(b)) buy[k] = (buy[k] || 0) + 1;
+    }
+  }
+  return out;
 }
 export function renderHint() {
   try {
@@ -188,7 +313,8 @@ export const fx = v => '×' + String(v).replace('.', ',');
 export function previewReplan() {
   sheetOnly('rp');
   const cur = curK();
-  V.rpD = JSON.parse(JSON.stringify(paceOut()));
+  V.rpD = JSON.parse(JSON.stringify({...paceOut(), gap: S.gap, fill: S.fill}));
+  V.rpX = new Set();
   V.rp0 = JSON.stringify(V.rpD);
   V.rp = true;
   if (!(V.rpD.goal > cur)) {
@@ -220,11 +346,15 @@ export function previewReplan() {
   <details class="box sd"><summary>Monatsfaktoren (z. B. Ferien) <span id="rpsn" class="meta"></span></summary>
     <p class="meta">In Monaten mit ×1,5 planst du anderthalbmal so viel, mit ×0,5 halb so viel.</p>
     <div class="sg">${seas}</div></details>
+  <label class="f" for="rpgap">Abstand zwischen Bänden einer Reihe</label>
+  <select id="rpgap" class="sel"><option value="0">kein Abstand nötig</option><option value="1">mindestens 1 anderes Buch dazwischen</option><option value="2">mindestens 2 andere Bücher dazwischen</option></select>
+  ${wishList().length ? `<label class="chk"><input type="checkbox" id="rpfill"${C().fill ? ' checked' : ''}> Lücken aus der Merkliste füllen</label><p class="meta">Hat ein Monat ab dem nächsten noch mindestens 3 Std. frei, kommt das oberste passende Buch der Merkliste dazu – unter Beachtung von Reihenfolge, Audible-Guthaben und Spotify-Kontingent.</p>` : ''}
   <div id="rpout"></div>
   <div class="acts"><button class="btn pri" id="rpgo">Übernehmen</button><button class="btn" data-close>Abbrechen</button></div>`);
   $('#rpw').value = String(C().paceWin);
   $('#rpc').value = C().corr;
   $('#rpo').value = C().perDay;
+  $('#rpgap').value = String(C().gap || 0);
   rpUpdate();
 }
 export function rpUpdate() {
@@ -238,7 +368,7 @@ export function rpUpdate() {
   const ns = Object.values(C().seas).filter(v => +v !== 1).length;
   $('#rpsn').textContent = ns ? `(${ns} gesetzt)` : '';
   const pd = paceDay(),
-    p = computePlan(pd.d);
+    p = computePlan(pd.d, {fill: !!C().fill && wishList().length > 0, skip: V.rpX});
   let head = `<p class="meta">Tempo: <b>${hm(pd.d / S.speed)} Std. pro Tag</b> ≈ ${hrs(pd.d * 30.44)} pro Monat · ${esc(pd.label)}</p>`;
   if (C().pm === 'meas' && mp.measured && C().corr)
     head += `<p class="meta">Ohne Korrektur: ${hm(mp.d / S.speed)} Std. pro Tag</p>`;
@@ -249,26 +379,51 @@ export function rpUpdate() {
   const ch = rpChanged(),
     go = $('#rpgo');
   const ro = p.res.some((x, i) => x.b.order !== (i + 1) * 10);
+  const gapNote = p.gapMiss
+    ? `<p class="meta w1">Der Abstand zwischen Bänden ließ sich bei ${p.gapMiss} ${p.gapMiss === 1 ? 'Buch' : 'Büchern'} nicht einhalten – es gibt zu wenige andere Bücher. Sie stehen am Ende.</p>`
+    : '';
+  const fillHTML =
+    C().fill && wishList().length
+      ? p.fill.length || V.rpX.size
+        ? `<h4>Aus der Merkliste</h4><ul class="chg fill">${p.fill.map(f => `<li><label class="chk"><input type="checkbox" checked data-rpx="${esc(f.b.id)}"> <span><b>${esc(f.b.title)}</b><span class="meta">Merkliste → ${mShort(f.k)}</span></span></label></li>`).join('')}${[
+            ...V.rpX
+          ]
+            .map(id => find(id))
+            .filter(Boolean)
+            .map(
+              b =>
+                `<li><label class="chk"><input type="checkbox" data-rpx="${esc(b.id)}"> <span><b>${esc(b.title)}</b><span class="meta">bleibt auf der Merkliste</span></span></label></li>`
+            )
+            .join('')}</ul>`
+        : '<p class="meta">Keine Lücke ab 3 Std., in die ein Buch der Merkliste passt.</p>'
+      : '';
+  head += gapNote;
   if (!p.moved.length) {
     $('#rpout').innerHTML =
-      head + `<div class="big2">Dein Plan passt schon</div><p>Planende: <b>${mLabel(p.endOld)}</b></p>`;
+      head + `<div class="big2">Dein Plan passt schon</div><p>Planende: <b>${mLabel(p.endOld)}</b></p>` + fillHTML;
     go.disabled = !ch && !ro;
     go.textContent = ch ? 'Nur Tempo speichern' : 'Übernehmen';
     return;
   }
   go.disabled = false;
   go.textContent = 'Übernehmen';
-  const list = p.moved
-    .slice(0, 12)
-    .map(
-      x => `<li><span><b>${esc(x.b.title)}</b><span class="meta">${mShort(x.from)} → ${mShort(x.to)}</span></span></li>`
-    )
-    .join('');
+  const mv = p.moved.filter(x => !x.fill),
+    list = mv
+      .slice(0, 12)
+      .map(
+        x =>
+          `<li><span><b>${esc(x.b.title)}</b><span class="meta">${mShort(x.from)} → ${mShort(x.to)}</span></span></li>`
+      )
+      .join('');
   $('#rpout').innerHTML =
     head +
-    `<div class="big2">${p.moved.length} Bücher verschieben sich</div>
+    (mv.length
+      ? `<div class="big2">${mv.length} ${mv.length === 1 ? 'Buch verschiebt' : 'Bücher verschieben'} sich</div>
   <p>Planende: <b>${mLabel(p.endOld)}</b> → <b>${mLabel(p.endNew)}</b></p>
-  <ul class="chg">${list}</ul>${p.moved.length > 12 ? `<p class="meta">… und ${p.moved.length - 12} weitere.</p>` : ''}
+  <ul class="chg">${list}</ul>${mv.length > 12 ? `<p class="meta">… und ${mv.length - 12} weitere.</p>` : ''}`
+      : `<div class="big2">Dein Plan passt schon</div><p>Planende: <b>${mLabel(p.endOld)}</b></p>`) +
+    fillHTML +
+    `
   <p class="meta">Gehörte und als „fest“ markierte Bücher bleiben. Mit ↶ kannst du alles rückgängig machen.</p>`;
 }
 export function rpSave() {
@@ -303,7 +458,7 @@ export function init() {
       return;
     }
     if (e.target.id === 'rpgo') {
-      const q = computePlan(),
+      const q = computePlan(undefined, {fill: !!C().fill && wishList().length > 0, skip: V.rpX}),
         nd = JSON.parse(JSON.stringify(V.rpD));
       if (!q.moved.length && !rpChanged() && !q.res.some((x, i) => x.b.order !== (i + 1) * 10)) return;
       V.rp = false;
@@ -319,8 +474,16 @@ export function init() {
             if (x.b.month !== m) x.b.month = m;
             if (x.b.order !== o) x.b.order = o;
           });
+          q.fill.forEach((f, i) => {
+            f.b.year = Math.floor(f.k / 12);
+            f.b.month = (f.k % 12) + 1;
+            f.b.order = (q.res.length + i + 1) * 10;
+            f.b.pinned = false;
+          });
         },
-        q.moved.length ? `Plan angepasst: ${q.moved.length} Bücher verschoben` : 'Tempo gespeichert'
+        q.moved.length
+          ? `Plan angepasst: ${q.moved.length - q.fill.length} Bücher verschoben${q.fill.length ? ` · ${q.fill.length} aus der Merkliste` : ''}`
+          : 'Tempo gespeichert'
       );
       S.dismissed = -1;
       persist();
@@ -343,6 +506,19 @@ export function init() {
   $('#sh2').addEventListener('change', e => {
     if (!V.rp) return;
     const id = e.target.id;
+    if (id === 'rpgap') {
+      C().gap = +e.target.value;
+      rpSave();
+    }
+    if (id === 'rpfill') {
+      C().fill = e.target.checked;
+      rpSave();
+    }
+    if (e.target.dataset.rpx) {
+      if (e.target.checked) V.rpX.delete(e.target.dataset.rpx);
+      else V.rpX.add(e.target.dataset.rpx);
+      rpSave();
+    }
     if (id === 'rpw') {
       C().paceWin = +e.target.value;
       rpSave();

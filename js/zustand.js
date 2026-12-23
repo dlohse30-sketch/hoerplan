@@ -19,5 +19,7 @@ export const V = {
   ob: null,
   stand: null,
   colQueue: [],
-  full: false
+  full: false,
+  wplan: null,
+  rpX: null
 };

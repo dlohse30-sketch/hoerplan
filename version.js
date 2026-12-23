@@ -1,7 +1,7 @@
 /* Hörplan – die eine Stelle für Versionsnummer und Dateiliste.
    Bei jedem Update hier die Version erhöhen (Datum-laufende Nummer). Neue Dateien in „files“ eintragen,
    damit sie offline verfügbar sind. Gelesen von sw.js (Offline-Speicher) und von der App (Anzeige in ⚙). */
-self.HP_VERSION = '2026-12-23-10';
+self.HP_VERSION = '2026-12-23-11';
 self.HP_FILES = [
   './',
   'index.html',
@@ -35,6 +35,8 @@ self.HP_FILES = [
   'js/drive.js',
   'js/probe.js',
   'js/sammelband.js',
+  'js/merkliste.js',
+  'js/verlauf.js',
   'js/testzugang.js',
   'js/start.js',
   'icons/icon-192.png',

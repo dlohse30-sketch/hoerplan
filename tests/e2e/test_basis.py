@@ -74,7 +74,7 @@ def test_anleitung_zeigen_springt_an_die_stelle(app):
     pg = app()
     pg.ev("hp.showTab('set');document.querySelector('#setguide').open=true"); pg.wait_for_timeout(100)
     assert not pg.ev(r"/\{\w+\}/.test(document.querySelector('#guide').innerText)")   # alle Platzhalter ersetzt
-    for i, tab in [(1, 'set'), (2, 'plan'), (5, 'stats'), (7, 'ach')]:
+    for i, tab in [(1, 'set'), (2, 'plan'), (5, 'wish'), (6, 'stats'), (7, 'series'), (8, 'ach')]:
         pg.ev("hp.showTab('set');document.querySelector('#setguide').open=true")
         pg.ev(f"document.querySelectorAll('#guide [data-ggo]')[{i-1}].click()"); pg.wait_for_timeout(150)
         assert pg.ev('hp.tab') == tab

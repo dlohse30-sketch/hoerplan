@@ -1,4 +1,5 @@
 /* Hörplan – ocr: Texterkennung auf dem Gerät (Tesseract) für Import und Hörstand */
+import {isOpenW} from './grundlagen.js';
 import {parseBooksText, parseStandText} from './text.js';
 import {S, isOpen} from './grundlagen.js';
 import {colPseudo} from './sammelband.js';
@@ -58,7 +59,7 @@ export async function ocrFiles(files, signal) {
 /* Sammelbände: deren Bücher stehen nicht einzeln in Audible, dafür der Band (und im Player die Kapitelnamen) */
 export const ocrPlan = stand =>
   S.books
-    .filter(b => (!stand || isOpen(b)) && !b.cid)
+    .filter(b => (!stand || isOpenW(b)) && !b.cid)
     .concat(typeof colPseudo === 'function' ? colPseudo(!!stand) : []);
 export const ocrBooks = async (files, signal) => parseBooksText(await ocrFiles(files, signal), ocrPlan(false));
 export const ocrStand = async file => parseStandText(await ocrFiles([file]), ocrPlan(true));

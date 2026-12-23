@@ -1,4 +1,5 @@
 /* Hörplan – aufgaben: Monats-Aufgaben mit Stufen, Wahl, Joker (Bronze/Silber/Gold) und Ziehung */
+import {isWish} from './grundlagen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -625,7 +626,7 @@ export function qPlanBooks(q, k) {
     };
   const res = (id, d) => {
     const b = find(id);
-    if (b) return [b];
+    if (b && !isWish(b)) return [b];
     const rp = S.books.find(x => x.rpl === id);
     if (rp) return [rp];
     const kids = S.books.filter(x => x.cof === id).sort((a, c) => a.ci - c.ci);
@@ -654,7 +655,9 @@ export function qPlanBooks(q, k) {
       r.forEach(add);
       continue;
     }
-    out.push({id, b: null, t: (q.nm && q.nm[id]) || ''});
+    /* gelöscht oder auf die Merkliste geschoben: zählt nicht mehr für die Aufgabe */
+    const w = find(id);
+    out.push({id, b: null, t: (w && w.title) || (q.nm && q.nm[id]) || '', wish: !!w});
   }
   return out;
 }
@@ -687,9 +690,9 @@ export const qPlanSet = () => {
 export function qPlanList(q, k) {
   const L = qPlanBooks(q, k);
   if (!L.length) return '';
-  return `<details class="qpl"><summary>Welche Bücher? (${L.length})</summary><ul>${L.map(({id, b, t}) => {
+  return `<details class="qpl"><summary>Welche Bücher? (${L.length})</summary><ul>${L.map(({id, b, t, wish}) => {
     if (!b)
-      return `<li class="gone"><span aria-hidden="true">–</span> ${esc(t || 'Ein Buch')} <span class="meta">gelöscht – zählt nicht mehr</span>${k === curK() && !q.fz ? ` <button type="button" class="lnk" data-qrep="${esc(id)}">Ersetzen</button>` : ''}</li>`;
+      return `<li class="gone"><span aria-hidden="true">–</span> ${esc(t || 'Ein Buch')} <span class="meta">${wish ? 'auf der Merkliste' : 'gelöscht'} – zählt nicht mehr</span>${k === curK() && !q.fz ? ` <button type="button" class="lnk" data-qrep="${esc(id)}">Ersetzen</button>` : ''}</li>`;
     const ok = b.status === 'done' || b.status === 'dnf',
       mv = kOf(b) !== k;
     return `<li${ok ? ' class="ok"' : ''}><span aria-hidden="true">${ok ? '✓' : '○'}</span> <button type="button" class="lnk" data-qbook="${b.id}">${esc(b.title)}</button>${ok ? '' : mv ? ` <span class="meta">inzwischen ${MS[kOf(b) % 12]} ${Math.floor(kOf(b) / 12) !== Math.floor(k / 12) ? Math.floor(kOf(b) / 12) : ''} geplant – zählt weiter</span>` : b.status === 'run' ? ` <span class="meta">${b.min ? Math.round((b.heard / b.min) * 100) : 0} % gehört</span>` : ''}</li>`;
@@ -767,7 +770,7 @@ export function questPopup() {
     /* Ist gerade ein anderes Fenster offen (z. B. der Monatsrückblick), warten, bis es geschlossen ist */
     const tryOpen = n => {
       if (!S.qst || S.qst[curK()] !== q || q.pop || q.ch != null) return;
-      if (!$('#ov2').classList.contains('hide')) {
+      if (['#ov', '#ov2', '#cf'].some(x => !$(x).classList.contains('hide'))) {
         if (n < 120) setTimeout(() => tryOpen(n + 1), 1000);
         return;
       }
