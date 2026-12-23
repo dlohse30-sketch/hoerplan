@@ -6,6 +6,15 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-23',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Cover-Dateien: Unter ⚙ → Sicherung → „Sicherung laden“ kannst du jetzt auch eine Datei laden, die nur Cover enthält. Sie ergänzt fehlende Cover und ändert sonst nichts an deinem Plan.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-22',
     d: '2026-12-23',
     p: [

@@ -337,6 +337,41 @@ export async function importText(txt) {
     toast('Das ist keine gültige Sicherung');
     return;
   }
+  /* Cover-Datei (nur Cover, keine Bücher): ergänzt Cover, ändert nichts am Plan */
+  if (d && !Array.isArray(d) && !Array.isArray(d.books) && d.covers && typeof d.covers === 'object') {
+    const ids = new Set(S.books.map(b => b.id)),
+      c = {};
+    let skip = 0;
+    for (const id in d.covers) {
+      if (!ids.has(id)) continue;
+      if (covOf(id) && !d.replace) {
+        skip++;
+        continue;
+      }
+      c[id] = {d: String(d.covers[id].d || d.covers[id] || ''), t: Date.now()};
+    }
+    const n = Object.keys(c).length;
+    if (!n) {
+      toast(
+        skip ? 'Diese Bücher haben schon Cover – nichts geändert' : 'Keine passenden Bücher für diese Cover gefunden'
+      );
+      return;
+    }
+    if (
+      !(await ask(
+        'Cover übernehmen?',
+        `${n} ${n === 1 ? 'Cover wird' : 'Cover werden'} ergänzt${skip ? `, ${skip} vorhandene bleiben unverändert` : ''}. Dein Plan bleibt sonst unberührt.`,
+        'Übernehmen'
+      ))
+    )
+      return;
+    await covMerge(c);
+    covDirtySet();
+    persist();
+    render();
+    toast(`${n} Cover übernommen`);
+    return;
+  }
   const arr = Array.isArray(d) ? d : d && Array.isArray(d.books) ? d.books : null;
   if (!arr) {
     toast('Keine Bücher in der Sicherung gefunden');

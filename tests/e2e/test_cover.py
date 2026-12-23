@@ -126,3 +126,18 @@ def test_cover_im_plan(app):
     pg.click('#f_cancel')
     pg.ev("hp.showTab('set');document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.uncheck('#pcov'); pg.ev("hp.showTab('plan')"); pg.wait_for_timeout(100)
     assert not pg.ev("!!document.querySelector('#list .cvp')")
+
+
+def test_cover_datei_laden(app):
+    pg = app(); pg.ev('hp.S.gam=false')
+    add_books(pg, [{'id': 'k1', 'title': 'Eins', 'min': 300, **ym(pg, 1)},
+                   {'id': 'k2', 'title': 'Zwei', 'min': 300, **ym(pg, 1)}])
+    pg.ev("hp.covSet('k2','data:image/jpeg;base64,BBBB')"); pg.wait_for_timeout(100)
+    n0 = pg.ev('hp.S.books.length')
+    f = '{"app":"hoerplan","covers":{"k1":{"d":"data:image/jpeg;base64,AAAA"},"k2":{"d":"data:image/jpeg;base64,CCCC"},"xx":{"d":"data:image/jpeg;base64,DDDD"}}}'
+    pg.ev('t=>{hp.importText(t)}', f); pg.wait_for_timeout(150)
+    assert '1 Cover wird ergänzt, 1 vorhandene bleiben' in pg.ev("document.querySelector('#cfm').textContent")
+    pg.click('#cfok'); pg.wait_for_timeout(200)
+    assert pg.ev("hp.covOf('k1')") == 'data:image/jpeg;base64,AAAA'
+    assert pg.ev("hp.covOf('k2')") == 'data:image/jpeg;base64,BBBB'               # vorhandenes bleibt
+    assert pg.ev('hp.S.books.length') == n0                                        # Plan unverändert
