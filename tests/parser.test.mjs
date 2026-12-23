@@ -1,0 +1,46 @@
+// Tests der Screenshot-Auswertung ohne Browser: node tests/parser.test.mjs  (--update schreibt die Erwartungen neu)
+// Die Texte in fixtures/ocr sind die Ausgabe der Texterkennung für echte Screenshots.
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+const here=path.dirname(fileURLToPath(import.meta.url));
+const require=createRequire(import.meta.url);
+const P=require(path.join(here,'..','js','00-lokal.js'));
+
+// Ein typischer Plan: laufendes Buch, Sammelbände (als „col:“-Einträge wie in der App)
+const PLAN=[
+  {id:'h',title:'Held aller Zeiten',author:'Brandon Sanderson',series:'Die Nebelgeborenen 3',min:1800,heard:400,status:'run'},
+  {id:'w1',title:'Winnetou I',author:'Karl May',series:'Winnetou 1',min:928,heard:0,status:'open'},
+  {id:'col:N',title:'The Chronicles of Narnia Complete Audio Collection',author:'C. S. Lewis',series:'',min:2025,heard:0,status:'open'},
+  {id:'col:N',title:"The Magician's Nephew",author:'C. S. Lewis',series:'',min:236,heard:236,status:'open'},
+  {id:'col:N',title:'The Lion, the Witch and the Wardrobe',author:'C. S. Lewis',series:'',min:262,heard:0,status:'run'},
+];
+const dir=path.join(here,'fixtures','ocr'),expFile=path.join(here,'fixtures','expected.json');
+const got={};
+for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.txt')).sort()){
+  const t=fs.readFileSync(path.join(dir,f),'utf8');
+  got[f]=f.startsWith('player-')?P.parseStandText(t,PLAN):f.startsWith('col-')?P.parseColText(t):P.parseBooksText(t,PLAN.filter(b=>!/^col:/.test(b.id)||b.title.length>30));
+}
+// Feste Einzelfälle, die früher Fehler hatten
+const must=[
+  ['Player Narnia: Kapitel mit einem Titelwort','player-narnia-3.txt',r=>r.matchId==='col:N'&&r.remainingMin===1744],
+  ['Player Narnia: abgeschnittenes Wort','player-narnia-2.txt',r=>r.matchId==='col:N'&&r.remainingMin===1983],
+  ['Player Held aller Zeiten','player-held.txt',r=>r.matchId==='h'],
+  ['Detailseite Sherlock: zweizeiliger Titel, Autor ohne Einleitung','detail-sherlock.txt',r=>r[0]&&/Definitive Collection$/.test(r[0].title)&&r[0].author==='Arthur Conan Doyle'&&r[0].narrator==='Stephen Fry'],
+  ['Gemini-Liste Sherlock: 9 Bücher mit Längen','col-gemini-sherlock.txt',r=>r.length===9&&r.every(x=>x.m>200)],
+];
+let fail=0;
+for(const [name,f,ok] of must){let r=got[f];let pass=false;try{pass=!!ok(r)}catch(e){}console.log((pass?'ok  ':'FAIL')+'  '+name);if(!pass){fail++;console.log('      '+JSON.stringify(r).slice(0,300))}}
+// Zusätzliche einfache Fälle
+const cases=[
+  ['Liste mit Uhrzeiten',P.parseColText('Winnetou I – 15:20\nWinnetou II – 14:05\nWinnetou III: 12h 30m').map(x=>x.t+'='+x.m).join('|'),'Winnetou I=920|Winnetou II=845|Winnetou III=750'],
+  ['Dauer 71h 57m',P.hpDur('Hörbuch · 71h 57m'),4317],
+];
+for(const [name,a,b] of cases){const pass=JSON.stringify(a)===JSON.stringify(b);console.log((pass?'ok  ':'FAIL')+'  '+name);if(!pass){fail++;console.log('      '+JSON.stringify(a)+' ≠ '+JSON.stringify(b))}}
+// Alle übrigen Screenshots dürfen sich nicht unbemerkt ändern
+if(process.argv.includes('--update')){fs.writeFileSync(expFile,JSON.stringify(got,null,1));console.log('Erwartungen neu geschrieben')}
+else{const exp=JSON.parse(fs.readFileSync(expFile,'utf8'));
+  for(const f of Object.keys(got)){const pass=JSON.stringify(got[f])===JSON.stringify(exp[f]);if(!pass){fail++;console.log('FAIL  unverändert: '+f+'\n      erwartet '+JSON.stringify(exp[f]).slice(0,200)+'\n      erhalten '+JSON.stringify(got[f]).slice(0,200))}}
+  console.log(`ok    ${Object.keys(got).length} Screenshots unverändert ausgewertet`)}
+process.exit(fail?1:0);

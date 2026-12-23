@@ -8,7 +8,7 @@ function ocrWorker(){
   if(!ocrWorkerP)ocrWorkerP=(async()=>{if(!window.Tesseract)await loadScript(OCR_LIB);const base=new URL('vendor/ocr/',location.href).href;return Tesseract.createWorker(['deu','eng'],1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',workerBlobURL:false})})().catch(e=>{ocrWorkerP=null;throw e});
   return ocrWorkerP;
 }
-async function ocrImage(file,onStep){const w=await ocrWorker();if(onStep)onStep();const r=await w.recognize(file);return r.data.text||''}
+async function ocrImage(file,onStep){/* Tests: vorgegebener Text statt Texterkennung */if(typeof window!=='undefined'&&Array.isArray(window.__ocrStub)&&window.__ocrStub.length)return window.__ocrStub.shift();const w=await ocrWorker();if(onStep)onStep();const r=await w.recognize(file);return r.data.text||''}
 
 /* ---------- Text auswerten ---------- */
 const HP_STOP=/^(start|bibliothek|stöbern|stobern|profil|titel|empfehlungen|info|merkzettel|reinhören|reinhoren|weiterhören|weiterhoren|abspielen|in bibliothek anzeigen|titel holen|fertig|inhaltsangabe|mehr optionen|mehr|beschreibung|details|kapitel|hörbuch|horbuch|gesprochen von|von gesprochen von|von|erster teil der serie|listen|hörbücher|podcasts|sortieren|filter|alle titel|verfügbare guthaben.*|regulärer preis.*|um .* reduziert.*|\d+\. titel|\d+ titel)$/i;

@@ -1,0 +1,594 @@
+{
+ "col-gemini-sherlock.txt": [
+  {
+   "t": "A Study in Scarlet",
+   "m": 299
+  },
+  {
+   "t": "The Sign of Four",
+   "m": 286
+  },
+  {
+   "t": "The Adventures of Sherlock Holmes",
+   "m": 676
+  },
+  {
+   "t": "The Memoirs of Sherlock Holmes",
+   "m": 610
+  },
+  {
+   "t": "The Hound of the Baskervilles",
+   "m": 396
+  },
+  {
+   "t": "The Return of Sherlock Holmes",
+   "m": 716
+  },
+  {
+   "t": "The Valley of Fear",
+   "m": 398
+  },
+  {
+   "t": "His Last Bow",
+   "m": 459
+  },
+  {
+   "t": "The Casebook of Sherlock Holmes",
+   "m": 550
+  }
+ ],
+ "detail-held.txt": [
+  {
+   "title": "Held aller Zeiten",
+   "author": "Brandon Sanderson",
+   "narrator": "Detlef Bierstedt",
+   "series": "Die Nebelgeborenen 3",
+   "lengthMin": 1806,
+   "remainingMin": 1446,
+   "finished": false,
+   "app": null,
+   "owned": true,
+   "matchId": "h"
+  }
+ ],
+ "detail-sherlock.txt": [
+  {
+   "title": "Sherlock Holmes: The Definitive Collection",
+   "author": "Arthur Conan Doyle",
+   "narrator": "Stephen Fry",
+   "series": null,
+   "lengthMin": 4317,
+   "remainingMin": null,
+   "finished": false,
+   "app": "audible",
+   "owned": false,
+   "matchId": null
+  },
+  {
+   "title": "Held aller Zeiten",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": 589,
+   "finished": false,
+   "app": "audible",
+   "owned": null,
+   "matchId": "h"
+  }
+ ],
+ "lib-0949840b.txt": [
+  {
+   "title": "Winnetou I",
+   "author": "Karl May",
+   "narrator": null,
+   "series": null,
+   "lengthMin": 928,
+   "remainingMin": 47,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": "w1"
+  },
+  {
+   "title": "Winnetou II",
+   "author": "Karl May",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Winnetou III",
+   "author": "Karl May",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "lib-0c599b90.txt": [
+  {
+   "title": "Eragon - Das Erbe der Macht",
+   "author": "Christopher Paolini",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Eragon - Die Weisheit des Feuers",
+   "author": "Christopher Paolini",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Eragon - Der Auftrag des Altesten",
+   "author": "Christopher Paolini",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Eragon - Das Vermächtnis der Drachenreiter",
+   "author": "Christopher Paolini",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "lib-2ed4a252.txt": [
+  {
+   "title": "Harry Potter and the Deathly Hallows, Book 7",
+   "author": "J.K. Rowling",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Harry Potter and the Half-Blood A Prince, Book 6",
+   "author": "J.K. Rowling",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Lio gy rere",
+   "author": "J.K. Rowling",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Harry Potter and the Goblet of Fire, Book 4",
+   "author": "JK Rowling",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Poth Harry Potter and the Prisoner of Azkaban, Book 3",
+   "author": "JK Rowling",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Jal ul) Harry Potter and the Chamber of Secrets, Book 2",
+   "author": "JK. Rowling",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Harry Potter and the Pipe Philosopher's Stone, Book 1",
+   "author": "J.K. Rowling",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": true,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "lib-33dcffad.txt": [
+  {
+   "title": "Die Säulen der Erde",
+   "author": "Ken Follett",
+   "narrator": "Tobias Kluckert",
+   "series": "Kingsbridge 1",
+   "lengthMin": 2928,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": false,
+   "matchId": null
+  },
+  {
+   "title": "Krieger des Feuers",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": 49,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "lib-50bd0cac.txt": [
+  {
+   "title": "Orientzyklus",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": 952,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Durch die Wiiste",
+   "author": "Karl May",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Durchs wilde Kurdistan",
+   "author": "Karl May",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Von Bagdad nach Stambul",
+   "author": "Karl May pe",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Krieger des Feuers",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": 47,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "lib-6272efac.txt": [
+  {
+   "title": "Die Chroniken von Narnia",
+   "author": "C. S. Lewis",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Der König von Narnia",
+   "author": "C. S. Lewis",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Der Ritt nach Narnia",
+   "author": "C. S. Lewis",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Prinz Kaspian von Narnia",
+   "author": "C. S. Lewis",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Die Reise auf der Morgenrote",
+   "author": "C. S. Lewis",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Der silberne Sessel",
+   "author": "C. S. Lewis",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Der letzte Kampf",
+   "author": "C. S. Lewis",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Krieger des Feuers",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": 16,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "lib-7b1173e1.txt": [
+  {
+   "title": "Die Tribute von Panem",
+   "author": "Suzanne Collins",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Todliche Spiele",
+   "author": "Suzanne Collins",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Gefährliche Liebe",
+   "author": "Suzanne Collins",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Bitter",
+   "author": "Suzanne Collins",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Das Lied von Vogel und Schlange 5",
+   "author": "Suzanne Collins",
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  },
+  {
+   "title": "Krieger des Feuers",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": 48,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "lib-a26995f6.txt": [
+  {
+   "title": "Krieger des Feuers",
+   "author": "Brandon Sanderson",
+   "narrator": "Detlef Bierstedt",
+   "series": null,
+   "lengthMin": 1924,
+   "remainingMin": null,
+   "finished": false,
+   "app": null,
+   "owned": true,
+   "matchId": null
+  },
+  {
+   "title": "Held aller Zeiten",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": 1806,
+   "finished": false,
+   "app": null,
+   "owned": null,
+   "matchId": "h"
+  }
+ ],
+ "lib-f10e8212.txt": [
+  {
+   "title": "Von Bagdad nach Stambul",
+   "author": "Karl May",
+   "narrator": "Bert Stevens",
+   "series": null,
+   "lengthMin": 1122,
+   "remainingMin": null,
+   "finished": false,
+   "app": "audible",
+   "owned": false,
+   "matchId": null
+  },
+  {
+   "title": "Krieger des Feuers",
+   "author": null,
+   "narrator": null,
+   "series": null,
+   "lengthMin": null,
+   "remainingMin": 44,
+   "finished": false,
+   "app": "audible",
+   "owned": null,
+   "matchId": null
+  }
+ ],
+ "player-held.txt": {
+  "title": "Held aller Zeiten",
+  "author": null,
+  "lengthMin": null,
+  "remainingMin": 1446,
+  "matchId": "h"
+ },
+ "player-narnia-1.txt": {
+  "title": "The Magician's Nephew",
+  "author": null,
+  "lengthMin": null,
+  "remainingMin": 2002,
+  "matchId": "col:N"
+ },
+ "player-narnia-2.txt": {
+  "title": "The Magician's Nephew",
+  "author": null,
+  "lengthMin": null,
+  "remainingMin": 1983,
+  "matchId": "col:N"
+ },
+ "player-narnia-3.txt": {
+  "title": "The Lion, the Witch and the Wardrobe",
+  "author": null,
+  "lengthMin": null,
+  "remainingMin": 1744,
+  "matchId": "col:N"
+ }
+}
