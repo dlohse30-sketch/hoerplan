@@ -1,4 +1,4 @@
-/* Hörplan – 02-speichern (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – speichern */
 /* ---------- Speichern ---------- */
 const S_DEF=JSON.parse(JSON.stringify(S));
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&Array.isArray(d.books)){S.books=d.books.map(mk);S.speed=+d.speed||1;loadPace(d);loadExtra(d);S.dismissed=Number.isFinite(+d.dismissed)?+d.dismissed:-1;S.col=d.col&&typeof d.col==='object'?d.col:{};

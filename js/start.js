@@ -1,0 +1,2 @@
+/* Hörplan – start */
+start();

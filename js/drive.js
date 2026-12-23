@@ -1,4 +1,4 @@
-/* Hörplan – 16-drive: Abgleich über Google Drive (versteckter App-Ordner).
+/* Hörplan – drive: Abgleich über Google Drive (versteckter App-Ordner).
    Die Daten liegen als eine Datei „hoerplan.json“ im App-Ordner des eigenen Drive.
    Jedes Gerät liest die Datei, führt sie mit seinen eigenen Änderungen zusammen und schreibt sie zurück. */
 const GCID='535487701591-t4bm2dkoacmr5o3a8kpo2ur1td3tcq6c.apps.googleusercontent.com';

@@ -1,4 +1,4 @@
-/* Hörplan – 08-auswertung (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – auswertung */
 /* ---------- Hörkalender ---------- */
 const dnDate=d=>new Date(d*864e5);
 const dnLabel=d=>{const x=dnDate(d);return`${['So','Mo','Di','Mi','Do','Fr','Sa'][x.getUTCDay()]} ${x.getUTCDate()}.${x.getUTCMonth()+1}.${x.getUTCFullYear()}`};

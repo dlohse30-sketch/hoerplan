@@ -1,4 +1,4 @@
-/* Hörplan – 12-reihen (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – reihen */
 /* ---------- Sprecher-Statistik ---------- */
 const splitNar=s=>String(s||'').split(/\s*(?:,|;|&|\bund\b|\/)\s*/).map(x=>x.trim()).filter(x=>x&&x.length>1);
 function narHTML(B){

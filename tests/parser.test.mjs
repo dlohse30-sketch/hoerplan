@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const here=path.dirname(fileURLToPath(import.meta.url));
 const require=createRequire(import.meta.url);
-const P=require(path.join(here,'..','js','00-lokal.js'));
+const P=require(path.join(here,'..','js','text.js'));
 
 // Ein typischer Plan: laufendes Buch, Sammelbände (als „col:“-Einträge wie in der App)
 const PLAN=[

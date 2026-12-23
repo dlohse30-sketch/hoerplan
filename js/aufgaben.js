@@ -1,4 +1,4 @@
-/* Hörplan – 14-aufgaben: Monats-Aufgaben mit Stufen, Wahl, Joker (Bronze/Silber/Gold) und Ziehung */
+/* Hörplan – aufgaben: Monats-Aufgaben mit Stufen, Wahl, Joker (Bronze/Silber/Gold) und Ziehung */
 const QT={
   plan:{t:'Monatsplan schaffen',x:'Alle Bücher hören, die zu Beginn für diesen Monat geplant waren'},
   hrs:{t:'Stundenziel',x:'So viele Stunden in diesem Monat hören',m:1},

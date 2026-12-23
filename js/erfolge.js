@@ -1,4 +1,4 @@
-/* Hörplan – 07-erfolge (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – erfolge */
 /* ---------- Erfolge ---------- */
 const MILES=[25,50,100,250,500,750,1000,1500,2000,3000,4000,5000];
 function serStats(){

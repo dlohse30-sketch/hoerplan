@@ -1,16 +1,5 @@
-/* Hörplan – 00-lokal: eigenständige Version ohne Claude.
-   Texterkennung auf dem Gerät (Tesseract.js) und Auswertung des erkannten Textes,
-   Dateien speichern über den Browser. */
-const OCR_LIB='vendor/ocr/tesseract.min.js';
-let ocrWorkerP=null;
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load'));document.head.appendChild(s)})}
-function ocrWorker(){
-  if(!ocrWorkerP)ocrWorkerP=(async()=>{if(!window.Tesseract)await loadScript(OCR_LIB);const base=new URL('vendor/ocr/',location.href).href;return Tesseract.createWorker(['deu','eng'],1,{workerPath:base+'worker.min.js',corePath:base,langPath:base+'lang',workerBlobURL:false})})().catch(e=>{ocrWorkerP=null;throw e});
-  return ocrWorkerP;
-}
-async function ocrImage(file,onStep){/* Tests: vorgegebener Text statt Texterkennung */if(typeof window!=='undefined'&&Array.isArray(window.__ocrStub)&&window.__ocrStub.length)return window.__ocrStub.shift();const w=await ocrWorker();if(onStep)onStep();const r=await w.recognize(file);return r.data.text||''}
-
-/* ---------- Text auswerten ---------- */
+/* Hörplan – text: Screenshot-Text auswerten (Bibliothek, Detailseite, Player, Sammelband-Listen).
+   Reine Regeln ohne Browser – deshalb auch direkt testbar (tests/parser.test.mjs). */
 const HP_STOP=/^(start|bibliothek|stöbern|stobern|profil|titel|empfehlungen|info|merkzettel|reinhören|reinhoren|weiterhören|weiterhoren|abspielen|in bibliothek anzeigen|titel holen|fertig|inhaltsangabe|mehr optionen|mehr|beschreibung|details|kapitel|hörbuch|horbuch|gesprochen von|von gesprochen von|von|erster teil der serie|listen|hörbücher|podcasts|sortieren|filter|alle titel|verfügbare guthaben.*|regulärer preis.*|um .* reduziert.*|\d+\. titel|\d+ titel)$/i;
 function hpFixDigits(s){return s.replace(/(\d)[Tt](?=\s*min)/g,'$17').replace(/(\d)[oO](?=\s*(h|min|std))/gi,'$10').replace(/(\d)[lI|](?=\s*(h|min|std))/gi,'$11').replace(/\b[lI](\d)(?=\s*(h|min|std))/gi,'1$1')}
 function hpDur(s){
@@ -207,34 +196,3 @@ function parseColText(text){
   return r.length>=2?r:[];
 }
 if(typeof module!=='undefined')module.exports={parseBooksText,parseStandText,hpDur,hpClean,parseColText};
-
-/* ---------- Texterkennung auf dem Gerät: Bücher (Import) und Hörstand (Player) ---------- */
-const OCR_MAX=8;
-async function ocrFiles(files,signal){let text='';for(const f of files){if(signal&&signal.aborted)throw{code:'cancelled'};text+='\n'+await ocrImage(f)}
-  if(signal&&signal.aborted)throw{code:'cancelled'};window.lastOcrText=text;return text}
-/* Sammelbände: deren Bücher stehen nicht einzeln in Audible, dafür der Band (und im Player die Kapitelnamen) */
-const ocrPlan=stand=>S.books.filter(b=>(!stand||isOpen(b))&&!b.cid).concat(typeof colPseudo==='function'?colPseudo(!!stand):[]);
-const ocrBooks=async(files,signal)=>parseBooksText(await ocrFiles(files,signal),ocrPlan(false));
-const ocrStand=async file=>parseStandText(await ocrFiles([file]),ocrPlan(true));
-/* ---------- Dateien speichern ---------- */
-const LOCAL_DL=typeof window==='undefined'?null:{
-  async save({filename,data}){
-    const blob=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(filename)?'application/json':/\.csv$/.test(filename)?'text/csv':/\.html?$/.test(filename)?'text/html':'text/plain'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
-    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
-  }
-};
-
-/* ---------- App installierbar und offline; Hinweis auf neue Version ---------- */
-if(typeof window!=='undefined'&&'serviceWorker' in navigator&&location.protocol==='https:'){
-  window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(self.HP_VERSION||'')).then(reg=>{
-      const offer=w=>{if(!w)return;const show=()=>{const b=document.createElement('div');b.className='upd';b.innerHTML='<span>Neue Version verfügbar</span><button>Aktualisieren</button>';b.querySelector('button').onclick=()=>{w.postMessage('skip')};document.body.appendChild(b)};
-        if(navigator.serviceWorker.controller)show()};
-      if(reg.waiting)offer(reg.waiting);
-      reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')offer(w)})});
-      setInterval(()=>reg.update().catch(()=>{}),60*60*1000);
-    }).catch(()=>{});
-    let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()});
-  });
-}

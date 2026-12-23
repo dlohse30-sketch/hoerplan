@@ -1,4 +1,4 @@
-/* Hörplan – 15-anleitung: alle Erklärtexte an einer Stelle.
+/* Hörplan – anleitung: alle Erklärtexte an einer Stelle.
    Die Anleitung (⚙ → Anleitung) und die Spielregeln (Erfolge, Aufgabenwahl) lesen beide von hier.
    Zahlen stehen nicht im Text, sondern als {Platzhalter}: Die App setzt die Werte ein, mit denen sie auch rechnet. */
 

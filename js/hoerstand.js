@@ -1,4 +1,4 @@
-/* Hörplan – 10-hoerstand (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – hoerstand */
 /* ---------- Hörstand ---------- */
 let stand=null;
 function standCands(){

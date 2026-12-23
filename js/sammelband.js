@@ -1,4 +1,4 @@
-/* Hörplan – 18-sammelband: ein Hörbuch, das mehrere Bücher enthält.
+/* Hörplan – sammelband: ein Hörbuch, das mehrere Bücher enthält.
    Jedes enthaltene Buch ist ein eigenes Buch im Plan (zählt in Statistik und Erfolgen),
    verbunden über cid (Sammelband), ct (Titel des Sammelbands), ci (Nummer), cn (Anzahl).
    Audible kennt nur den ganzen Band – Restzeit und Kauf werden deshalb über alle Teile gerechnet. */

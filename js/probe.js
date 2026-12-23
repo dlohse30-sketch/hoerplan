@@ -1,4 +1,4 @@
-/* Hörplan – 17-probe: Probemodus mit Beispieldaten und Zurücksetzen */
+/* Hörplan – probe: Probemodus mit Beispieldaten und Zurücksetzen */
 
 /* ---------- Probemodus ---------- */
 async function demoStart(){

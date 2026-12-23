@@ -1,4 +1,4 @@
-/* Hörplan – 03-ansichten (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – ansichten */
 /* ---------- Kopfbereich ---------- */
 function renderHero(){
   const t=new Date(),cur=curK(),v=ymi(view.y,view.m),sp=S.speed;
@@ -207,8 +207,6 @@ function render(){migrateSrc();pdCache=null;serStats.c=null;try{QPS=typeof qPlan
 
 /* ---------- Kleine Helfer ---------- */
 let tt=0;
-function toast(msg,canUndo){$('#tmsg').textContent=msg;$('#tundo').classList.toggle('hide',!canUndo);$('#toast').classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.add('hide'),5000)}
-function ask(t,m,ok){return new Promise(r=>{$('#cft').textContent=t;$('#cfm').textContent=m;$('#cfok').textContent=ok;$('#cf').classList.remove('hide');const done=v=>{$('#cf').classList.add('hide');$('#cfok').onclick=$('#cfno').onclick=null;r(v)};$('#cfok').onclick=()=>done(true);$('#cfno').onclick=()=>done(false);$('#cfok').focus()})}
 function goMonth(k){view.y=Math.floor(k/12);view.m=k%12+1;render()}
 function showMonth(){tab='plan';setTab();S.col[view.y+'-'+Math.ceil(view.m/3)]=false;saveLocal();render();const el=document.getElementById(`m-${view.y}-${view.m}`);if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
 function placeNear(b,t,after){const mb=inMonth(t.year,t.month).filter(x=>x.id!==b.id);const i=mb.indexOf(t),nb=after?mb[i+1]:mb[i-1];b.year=t.year;b.month=t.month;b.order=nb?(t.order+nb.order)/2:t.order+(after?1000:-1000);

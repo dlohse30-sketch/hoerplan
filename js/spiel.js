@@ -1,4 +1,4 @@
-/* Hörplan – 13-spiel: Hörer-Stufen, Abzeichen, Mammut-Reihen, Erfolge-Tab */
+/* Hörplan – spiel: Hörer-Stufen, Abzeichen, Mammut-Reihen, Erfolge-Tab */
 const LEVELS=[[0,'Neugieriger Zuhörer'],[25,'Gelegenheitshörer'],[50,'Kapitelsammler'],[100,'Kopfhörer-Stammgast'],[200,'Geschichtenfreund'],[350,'Bücherwurm'],[500,'Geschichtensammler'],[750,'Weltenbummler'],[1000,'Sagenkenner'],[1500,'Chronist'],[2000,'Weltenwanderer'],[3000,'Bibliothekar'],[4000,'Hüter der Geschichten'],[5000,'Meister der Epen'],[6500,'Legende']];
 const MAMMUT_MIN=100*60;
 function levelOf(h){let i=0;for(let j=0;j<LEVELS.length;j++)if(h>=LEVELS[j][0])i=j;const nx=LEVELS[i+1];return{n:i+1,name:LEVELS[i][1],from:LEVELS[i][0],to:nx?nx[0]:null,nextName:nx?nx[1]:null,p:nx?(h-LEVELS[i][0])/(nx[0]-LEVELS[i][0]):1}}

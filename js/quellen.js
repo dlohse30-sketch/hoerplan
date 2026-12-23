@@ -1,4 +1,4 @@
-/* Hörplan – 09-quellen (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – quellen */
 /* ---------- Quellen: Audible & Spotify ---------- */
 function credPlan(n){
   const c=S.cred,cur=curK(),k0=c.k>=0?c.k:cur,out=[];let bal=c.n;

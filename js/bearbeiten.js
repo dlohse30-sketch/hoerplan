@@ -1,4 +1,4 @@
-/* Hörplan – 04-bearbeiten (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – bearbeiten */
 /* ---------- Bearbeiten ---------- */
 let draft=null,ins=null;
 function yearRange(y){const t=new Date().getFullYear(),ys=S.books.map(b=>b.year);const lo=Math.min(t,y,...ys),hi=Math.max(t+3,y,...ys)+1;const a=[];for(let i=lo;i<=hi;i++)a.push(i);return a}

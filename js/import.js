@@ -1,4 +1,4 @@
-/* Hörplan – 06-import (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – import */
 /* ---------- Import per Screenshot ---------- */
 let imp=null;
 const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();

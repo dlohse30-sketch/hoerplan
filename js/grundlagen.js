@@ -1,4 +1,4 @@
-/* Hörplan – 01-grundlagen (Teil der App, wird in dieser Reihenfolge geladen) */
+/* Hörplan – grundlagen */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
