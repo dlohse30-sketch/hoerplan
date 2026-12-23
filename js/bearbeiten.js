@@ -2,10 +2,10 @@
 import {covDirtySet, covMerge, covOut} from './cover.js';
 import {covCut, covFromFile, covOf, covSet, covSliders} from './cover.js';
 import {fdate} from './grundlagen.js';
-import {giftedSheet} from './wunsch.js';
+import {giftDetails, giftList, giftOpen, glGet, glLists, glTouch, giftedSheet} from './wunsch.js';
 import {speedLog} from './verlauf.js';
-import {toWish, wishPlanSheet} from './merkliste.js';
-import {WM, WY, isWish} from './grundlagen.js';
+import {toWish, wishEnd, wishPlanSheet} from './merkliste.js';
+import {WM, WY, isWish, wishList} from './grundlagen.js';
 import {V} from './zustand.js';
 import {LOCAL_DL} from './geraet.js';
 import {
@@ -424,11 +424,43 @@ export async function importText(txt) {
   }
 }
 
-/* ---------- Plan ausgeben ---------- */
+/* ---------- Ausgeben: Plan, Merkliste, Wunschliste oder alles ---------- */
 export const STN = {open: 'offen', run: 'läuft', pause: 'pausiert', done: 'gehört', dnf: 'abgebrochen'};
 export const STI = {open: '☐', run: '▶', pause: '⏸', done: '✓', dnf: '✗'};
-export const outBooks = () => S.books.slice().sort((a, b) => a.year - b.year || a.month - b.month || a.order - b.order);
-export function outList() {
+export const outBooks = () =>
+  S.books.filter(b => !isWish(b)).sort((a, b) => a.year - b.year || a.month - b.month || a.order - b.order);
+/* aktuelle Auswahl im Bereich „Ausgeben“ */
+export function outSel() {
+  const w = (document.querySelector('#outw [aria-pressed="true"]') || {}).dataset;
+  return {
+    w: (w && w.ow) || 'plan',
+    gl: ($('#outgl') && $('#outgl').value) || 'std',
+    cov: !!($('#outcov') && $('#outcov').checked)
+  };
+}
+export function outUI() {
+  const o = outSel(),
+    L = glLists();
+  const sel = $('#outgl');
+  if (sel) {
+    const cur = sel.value || 'std';
+    sel.innerHTML = L.map(([id, l]) => `<option value="${id}">${esc(l.n)}</option>`).join('');
+    sel.value = L.some(([id]) => id === cur) ? cur : 'std';
+    $('#outglw').classList.toggle('hide', !(o.w === 'gift' || o.w === 'all') || L.length < 2);
+  }
+}
+const covTag = (b, o) => {
+  if (!o.cov) return '';
+  const d = covOf(b.id);
+  return d ? `<img class="cv" src="${d}" alt="">` : '<span class="cv"></span>';
+};
+const liRow = (b, o, pre = '') => {
+  const sub = [b.author, b.series].filter(Boolean).join(' · ');
+  return `<li class="${b.status}">${pre || `<span class="i">${STI[b.status]}</span>`}${covTag(b, o)}<span class="t"><b>${esc(b.title)}</b>${sub ? `<br><small>${esc(sub)}</small>` : ''}</span><span class="l">${hm(b.min)}${b.rating ? `<br><small>${'★'.repeat(b.rating)}</small>` : ''}</span></li>`;
+};
+const sumH = L =>
+  `${L.length} ${L.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(L.reduce((s, x) => s + x.min, 0) / 60)} Std.`;
+function outPlanHTML(o) {
   const bs = outBooks();
   let h = '',
     y = 0,
@@ -438,37 +470,94 @@ export function outList() {
       if (y) h += '</ul>';
       y = b.year;
       m = 0;
-      const yb = bs.filter(x => x.year === y);
-      h += `<h2>${y === WY ? 'Merkliste' : y} <small>${yb.length} ${yb.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(yb.reduce((s, x) => s + x.min, 0) / 60)} Std.</small></h2>`;
+      h += `<h2>${y} <small>${sumH(bs.filter(x => x.year === y))}</small></h2>`;
     }
     if (b.month !== m) {
       if (m) h += '</ul>';
       m = b.month;
-      h += y === WY ? '<ul>' : `<h3>${MN[m - 1]}</h3><ul>`;
+      h += `<h3>${MN[m - 1]}</h3><ul>`;
     }
-    const sub = [b.author, b.series].filter(Boolean).join(' · ');
-    h += `<li class="${b.status}"><span class="i">${STI[b.status]}</span><span class="t"><b>${esc(b.title)}</b>${sub ? `<br><small>${esc(sub)}</small>` : ''}</span><span class="l">${hm(b.min)}${b.rating ? `<br><small>${'★'.repeat(b.rating)}</small>` : ''}</span></li>`;
+    h += liRow(b, o);
   }
   if (y) h += '</ul>';
-  const open = bs.filter(b => b.status === 'open' || b.status === 'run' || b.status === 'pause');
-  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hörplan ${today()}</title><style>
+  return h || '<p class="meta">Keine Bücher im Plan.</p>';
+}
+/* Merkliste: in ihrer Reihenfolge, nach Reihen gruppiert (Einzelbücher zuletzt) */
+function outWishHTML(o, top = 'h2') {
+  const L = wishList();
+  if (!L.length) return `<${top}>Merkliste</${top}><p class="meta">Die Merkliste ist leer.</p>`;
+  const g = new Map();
+  for (const b of L) {
+    const k = String(b.series || '')
+      .replace(/\s*[\d.]+$/, '')
+      .trim();
+    if (!g.has(k)) g.set(k, []);
+    g.get(k).push(b);
+  }
+  const keys = [...g.keys()].filter(Boolean);
+  if (g.has('')) keys.push('');
+  let h = `<${top}>Merkliste <small>${sumH(L)}</small></${top}>`;
+  for (const k of keys)
+    h += `<h3>${k ? esc(k) : 'Einzelbücher'}</h3><ul>${g
+      .get(k)
+      .map(b => liRow(b, o))
+      .join('')}</ul>`;
+  return h;
+}
+function outGiftHTML(o, top = 'h2') {
+  const L = giftList(o.gl),
+    n = glGet(o.gl).n;
+  let h = `<${top}>🎁 Wunschliste${n && n !== 'Standard' ? ' „' + esc(n) + '“' : ''} <small>${sumH(L)}</small></${top}>`;
+  if (!L.length) return h + '<p class="meta">Keine Wünsche.</p>';
+  h += '<ul>';
+  L.forEach((b, i) => {
+    const d = giftDetails(b, {len: false}),
+      x = [b.author, b.series, ...d].filter(Boolean).join(' · ');
+    h += `<li class="open"><span class="i">${i + 1}.</span>${covTag(b, o)}<span class="t"><b>${esc(b.title)}</b>${x ? `<br><small>${esc(x)}</small>` : ''}</span><span class="l">${b.min ? hm(b.min) : ''}</span></li>`;
+  });
+  return h + '</ul>';
+}
+export function outList(sel) {
+  const o = {w: 'plan', gl: 'std', cov: false, ...(sel || {})};
+  const T = {plan: 'Hörplan', wish: 'Merkliste', gift: 'Wunschliste', all: 'Hörplan – alles'}[o.w] || 'Hörplan';
+  let h = '';
+  if (o.w === 'plan') h = outPlanHTML(o);
+  else if (o.w === 'wish') h = outWishHTML(o);
+  else if (o.w === 'gift') h = outGiftHTML(o);
+  else
+    h = `<h1 class="sec">Plan</h1>${outPlanHTML(o)}<h1 class="sec">Merkliste</h1>${outWishHTML(o, 'h2')}<h1 class="sec">Wünsche</h1>${glLists()
+      .map(([id]) => outGiftHTML({...o, gl: id}, 'h2'))
+      .join('')}`;
+  const open = S.books.filter(b => !isWish(b) && (b.status === 'open' || b.status === 'run' || b.status === 'pause'));
+  const meta =
+    o.w === 'plan' || o.w === 'all'
+      ? `${open.length} Bücher im Plan offen, noch ${Math.round(open.reduce((s, b) => s + Math.max(0, b.min - b.heard), 0) / 60)} Std. · ☐ offen ▶ läuft ✓ gehört ✗ abgebrochen`
+      : o.w === 'gift'
+        ? 'Bitte genau diese Ausgabe (gleiche Sprecherin bzw. gleicher Sprecher).'
+        : '☐ offen ▶ läuft ✓ gehört ✗ abgebrochen';
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${T} ${today()}</title><style>
 body{font:15px/1.4 system-ui,sans-serif;color:#1d1a2e;max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:19px;margin:26px 0 4px;border-bottom:2px solid #4b3fd6;padding-bottom:3px;break-after:avoid}h2 small{font-weight:400;color:#666;font-size:13px}
+h1{font-size:22px;margin:0 0 4px}h1.sec{margin-top:34px;font-size:24px;break-before:page}h1.sec:first-of-type{break-before:auto}
+h2{font-size:19px;margin:26px 0 4px;border-bottom:2px solid #4b3fd6;padding-bottom:3px;break-after:avoid}h2 small{font-weight:400;color:#666;font-size:13px}
 h3{font-size:14px;margin:12px 0 2px;color:#4b3fd6;text-transform:uppercase;letter-spacing:.04em;break-after:avoid}
-ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #eee;break-inside:avoid}
-.i{width:18px;flex:none}.t{flex:1}.l{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}small{color:#666}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #eee;break-inside:avoid}
+.i{width:22px;flex:none}.t{flex:1}.l{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}small{color:#666}
+.cv{width:44px;height:44px;flex:none;border-radius:6px;object-fit:cover;background:#eee}
 li.done .t,li.dnf .t{color:#777}li.dnf b{text-decoration:line-through}.meta{color:#666;font-size:13px}
 button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#4b3fd6;color:#fff;margin:10px 0}
-@media print{button{display:none}body{padding:0;font-size:12px}}
-</style></head><body><h1>Hörplan</h1><p class="meta">Stand ${today().split('-').reverse().join('.')} · ${open.length} Bücher offen, noch ${Math.round(open.reduce((s, b) => s + Math.max(0, b.min - b.heard), 0) / 60)} Std. · ☐ offen ▶ läuft ✓ gehört ✗ abgebrochen</p><button onclick="print()">Drucken / als PDF</button>${h}</body></html>`;
+@media print{button{display:none}body{padding:0;font-size:12px}.cv{width:34px;height:34px}}
+</style></head><body><h1>${T}</h1><p class="meta">Stand ${today().split('-').reverse().join('.')} · ${meta}</p><button onclick="print()">Drucken / als PDF</button>${h}</body></html>`;
 }
-export function outCsv() {
+export function outCsv(sel) {
+  const o = {w: 'plan', gl: 'std', ...(sel || {})};
   const q = v => {
     v = String(v ?? '');
     return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   };
   const rows = [
     [
+      'Bereich',
+      'Liste',
       'Jahr',
       'Monat',
       'Titel',
@@ -484,10 +573,12 @@ export function outCsv() {
       'Notiz'
     ]
   ];
-  for (const b of outBooks())
+  const row = (area, list, b) =>
     rows.push([
-      b.year,
-      MN[b.month - 1],
+      area,
+      list,
+      isWish(b) ? '' : b.year,
+      isWish(b) ? '' : MN[b.month - 1],
       b.title,
       b.author,
       b.narrator,
@@ -500,6 +591,11 @@ export function outCsv() {
       b.done ? b.done.split('-').reverse().join('.') : '',
       b.note
     ]);
+  if (o.w === 'plan' || o.w === 'all') outBooks().forEach(b => row('Plan', '', b));
+  if (o.w === 'wish' || o.w === 'all') wishList().forEach(b => row('Merkliste', '', b));
+  if (o.w === 'gift' || o.w === 'all')
+    for (const [id, l] of o.w === 'all' ? glLists() : [[o.gl, glGet(o.gl)]])
+      giftList(id).forEach(b => row('Wunsch', l.n, b));
   return '\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n');
 }
 export async function outSave(name, data) {
@@ -573,7 +669,9 @@ export async function importCsv(txt) {
     o: col('vorhanden'),
     r: col('bewertung'),
     d: col('fertig'),
-    no: col('notiz')
+    no: col('notiz'),
+    ar: col('bereich'),
+    li: col('liste')
   };
   if (c.t < 0) {
     toast('Spalte „Titel“ fehlt – ist das eine Hörplan-Tabelle?');
@@ -597,6 +695,9 @@ export async function importCsv(txt) {
     const title = g(c.t);
     if (!title) continue;
     const it = {title};
+    const ar = g(c.ar).toLowerCase();
+    it.area = ar.startsWith('wunsch') ? 'gift' : ar.startsWith('merk') ? 'wish' : ar.startsWith('plan') ? 'plan' : '';
+    if (it.area === 'gift') it.list = g(c.li) || 'Standard';
     const y = parseInt(g(c.y), 10);
     if (y >= 2000 && y <= 2200) it.year = y;
     const mv = g(c.m);
@@ -644,8 +745,17 @@ export async function importCsv(txt) {
     return;
   }
   const used = new Set(),
-    plan = [];
+    plan = [],
+    gifts = [];
   for (const it of items) {
+    if (it.area === 'gift') {
+      const b =
+        S.books.find(
+          x => norm(x.title) === norm(it.title) && (!it.author || !x.author || norm(x.author) === norm(it.author))
+        ) || S.books.find(x => norm(x.title) === norm(it.title));
+      gifts.push({it, b});
+      continue;
+    }
     let b = S.books.find(
       x =>
         !used.has(x.id) &&
@@ -657,11 +767,12 @@ export async function importCsv(txt) {
     plan.push({it, b});
   }
   const nUpd = plan.filter(p => p.b).length,
-    nNew = plan.length - nUpd;
+    nNew = plan.length - nUpd,
+    gNames = [...new Set(gifts.map(g => g.it.list))];
   if (
     !(await ask(
       'Tabelle laden?',
-      `${nUpd} Bücher werden aktualisiert${nNew ? `, ${nNew} neu angelegt` : ''}. Die Reihenfolge der Zeilen wird übernommen. Bücher, die nicht in der Tabelle stehen, bleiben unverändert. Mit ↶ kannst du das rückgängig machen.`,
+      `${plan.length ? `${nUpd} Bücher werden aktualisiert${nNew ? `, ${nNew} neu angelegt` : ''}. ` : ''}${gifts.length ? `${gNames.length === 1 ? 'Wunschliste' : gNames.length + ' Wunschlisten'} (${gNames.join(', ')}): ${gifts.length} Wünsche${gifts.some(g => !g.b) ? `, davon ${gifts.filter(g => !g.b).length} neu auf der Merkliste` : ''}. ` : ''}Die Reihenfolge der Zeilen wird übernommen. Bücher, die nicht in der Tabelle stehen, bleiben unverändert. Mit ↶ kannst du das rückgängig machen.`,
       'Übernehmen'
     ))
   )
@@ -670,13 +781,27 @@ export async function importCsv(txt) {
   change(() => {
     plan.forEach(({it, b}, i) => {
       const o = (i + 1) * 10;
+      const toW = it.area === 'wish' || (!it.area && it.year === WY);
       if (!b) {
         const t = new Date();
         S.books.push(
-          mk({...it, year: it.year || t.getFullYear(), month: it.month || t.getMonth() + 1, order: o, src: S.defSrc})
+          toW
+            ? mk({...it, year: WY, month: WM, order: o, pinned: true, src: S.defSrc})
+            : mk({
+                ...it,
+                year: it.year || t.getFullYear(),
+                month: it.month || t.getMonth() + 1,
+                order: o,
+                src: S.defSrc
+              })
         );
         return;
       }
+      if (toW) {
+        if (!isWish(b)) toWish(b);
+        delete it.year;
+        delete it.month;
+      } else if (isWish(b) && it.year && it.year !== WY) b.pinned = false;
       for (const k of ['year', 'month', 'author', 'narrator', 'series', 'note', 'status', 'owned', 'rating', 'done'])
         if (it[k] !== undefined) b[k] = it[k];
       if (it.min !== undefined && Math.abs(it.min - b.min) > (it.minRough ? 6 : 1)) b.min = it.min;
@@ -685,6 +810,37 @@ export async function importCsv(txt) {
       if (b.status === 'done' && b.min) b.heard = b.min;
       b.order = o;
     });
+    /* Wunschlisten: Reihenfolge und Auswahl aus der Tabelle; fehlende Wünsche sind in dieser Liste nicht dabei */
+    const inPlan = new Set(plan.filter(p => p.b).map(p => p.b.id)),
+      LS2 = [];
+    for (const name of gNames) {
+      let id = (glLists().find(([, l]) => l.n.toLowerCase() === name.toLowerCase()) || [])[0];
+      if (!id) {
+        id = 'gl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        S.gl[id] = {n: name, o: [], x: [], t: Date.now()};
+      }
+      const ids = [];
+      for (const g of gifts.filter(g => g.it.list === name)) {
+        let b = g.b;
+        if (!b) {
+          b = g.b = mk({...g.it, year: WY, month: WM, order: wishEnd(), pinned: true, owned: false, src: S.defSrc});
+          S.books.push(b);
+        } else if (!inPlan.has(b.id))
+          for (const k of ['author', 'narrator', 'series', 'note'])
+            if (g.it[k] !== undefined && g.it[k] !== '') b[k] = g.it[k];
+        b.gift = true;
+        b.owned = false;
+        if (!ids.includes(b.id)) ids.push(b.id);
+      }
+      LS2.push([id, ids]);
+    }
+    /* erst nach allen neuen Wünschen: nicht genannte Wünsche sind in den genannten Listen nicht dabei */
+    for (const [id, ids] of LS2) {
+      const l = glGet(id);
+      l.o = ids;
+      l.x = S.books.filter(b => giftOpen(b) && !ids.includes(b.id)).map(b => b.id);
+      glTouch(l);
+    }
   }, 'Tabelle übernommen');
   if (JSON.stringify(S.log) !== L0) {
     S.log = JSON.parse(L0);
@@ -1007,8 +1163,20 @@ export function init() {
     }
     importText(t.value);
   });
-  $('#outl').addEventListener('click', () => outSave(`hoerplan-liste-${today()}.html`, outList()));
-  $('#outc').addEventListener('click', () => outSave(`hoerplan-tabelle-${today()}.csv`, outCsv()));
+  const OWN = {plan: 'plan', wish: 'merkliste', gift: 'wuensche', all: 'alles'};
+  $('#outw').addEventListener('click', e => {
+    const x = e.target.closest('[data-ow]');
+    if (!x) return;
+    for (const c of document.querySelectorAll('#outw [data-ow]')) c.setAttribute('aria-pressed', c === x);
+    outUI();
+  });
+  $('#outd').addEventListener('toggle', outUI);
+  $('#outl').addEventListener('click', () =>
+    outSave(`hoerplan-${OWN[outSel().w]}-liste-${today()}.html`, outList(outSel()))
+  );
+  $('#outc').addEventListener('click', () =>
+    outSave(`hoerplan-${OWN[outSel().w]}-tabelle-${today()}.csv`, outCsv(outSel()))
+  );
   $('#inc').addEventListener('change', async e => {
     const f = e.target.files[0];
     e.target.value = '';

@@ -6,6 +6,19 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-24',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Ausgeben: Unter ⚙ → Ausgeben wählst du jetzt Plan, Merkliste, 🎁 Wünsche oder Alles – als Liste zum Drucken (auf Wunsch mit Covern) oder als Tabelle für Excel.',
+        go: {tab: 'set', open: 'Ausgeben'}
+      },
+      {
+        t: '„Tabelle laden“ versteht die neue Spalte „Bereich“: Bücher können so auf die Merkliste wandern, und Wunschlisten übernehmen Reihenfolge und Auswahl aus der Tabelle.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-23',
     d: '2026-12-23',
     p: [

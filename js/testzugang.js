@@ -9,7 +9,7 @@ import {fromWish, toWish} from './merkliste.js';
 import {WK, isWish, spoNeed, wishList} from './grundlagen.js';
 import {serSet, seriesList} from './reihen.js';
 import {pauseText, qState, setPause} from './aufgaben.js';
-import {importCsv, outCsv} from './bearbeiten.js';
+import {importCsv, outCsv, outList} from './bearbeiten.js';
 import {weekInfo} from './erfolge.js';
 import {previewReplan} from './tempo.js';
 import {V} from './zustand.js';
@@ -90,6 +90,7 @@ export function init() {
     parseStandText,
     parseColText,
     outCsv,
+    outList,
     setPause,
     pauseText,
     qState,

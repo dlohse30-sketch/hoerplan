@@ -138,7 +138,7 @@ export const GUIDE = [
       'Cover: Beim Screenshot einer Detailseite schneidet die App das Cover aus (in der Vorschau „Ausschnitt anpassen“). Im Buch geht es auch nachträglich mit „Cover aus Screenshot“. Cover werden über Google Drive abgeglichen; in die Sicherung nur mit „Mit Covern“. Eine reine Cover-Datei lädst du über „Sicherung laden“ – sie ergänzt nur fehlende Cover.',
       'Bücher bearbeiten: auf ein Buch tippen. Dort gibt es auch Reihe, Genre, Sprecher, Bewertung, Gedanken, Notiz und „Englische Ausgabe“.',
       'Spotify-Bücher: im Buch „Hörbuch+“, „Album“ oder „Gekauft“ wählen. Nur Hörbuch+ zählt ins monatliche Kontingent. Steht auf dem Screenshot „Album“, wählt der Import das schon vor.',
-      'Viele Bücher auf einmal ändern: ⚙ → Plan ausgeben → als Tabelle, in Excel bearbeiten und mit „Tabelle laden“ zurückholen.'
+      'Viele Bücher auf einmal ändern: ⚙ → Ausgeben → als Tabelle, in Excel bearbeiten und mit „Tabelle laden“ zurückholen.'
     ]
   },
   {
@@ -187,7 +187,8 @@ export const GUIDE = [
       'Merkliste-Bücher zählen nicht im Plan, in der Statistik, bei Guthaben und Kontingent und nicht bei den Erfolgen. In den Reihen zählen sie mit.',
       'Beim Import: unter „Neue Bücher einplanen“ „🔖 auf die Merkliste“ wählen.',
       'Viele Bücher auf einmal: unten in der Merkliste „Bücher aus dem Plan hierher verschieben“ – etwa alles ab einem bestimmten Monat.',
-      'Beim Umplanen füllt „Lücken aus der Merkliste füllen“ freie Zeit ab 3 Stunden mit dem obersten passenden Buch.'
+      'Beim Umplanen füllt „Lücken aus der Merkliste füllen“ freie Zeit ab 3 Stunden mit dem obersten passenden Buch.',
+      'Zum Ausdrucken oder für Excel: ⚙ → Ausgeben → „Merkliste“. Die Liste ist nach Reihen geordnet.'
     ]
   },
   {
@@ -203,7 +204,8 @@ export const GUIDE = [
     tip: [
       'Im Text stehen Sprecher·in, Länge und ein Suchlink zu Audible bzw. Spotify – so findet man genau deine Ausgabe. Der Hinweis „Bitte genau diese Ausgabe“ lässt sich abschalten.',
       'Die Reihenfolge fürs Teilen merkt sich die App; „Automatisch ordnen“ stellt die Grundordnung wieder her (erst Merkliste, dann nach Monat).',
-      'Eigene Listen für verschiedene Leute: beim Teilen oben „＋ Neue Liste …“ wählen. Jede Liste merkt sich, welche Bücher dabei sind (Häkchen) und ihre Reihenfolge. Neue Wünsche sind in allen Listen automatisch dabei.'
+      'Eigene Listen für verschiedene Leute: beim Teilen oben „＋ Neue Liste …“ wählen. Jede Liste merkt sich, welche Bücher dabei sind (Häkchen) und ihre Reihenfolge. Neue Wünsche sind in allen Listen automatisch dabei.',
+      'Zum Ausdrucken oder als Tabelle: ⚙ → Ausgeben → „🎁 Wünsche“ und die Liste wählen – in ihrer Reihenfolge, auf Wunsch mit Covern.'
     ]
   },
   {
@@ -253,6 +255,23 @@ export const GUIDE = [
     ]
   },
   {
+    t: 'Ausgeben, Drucken und Excel',
+    k: 'Plan, Merkliste und Wünsche als Liste oder Tabelle.',
+    go: {tab: 'set', open: 'Ausgeben'},
+    s: [
+      '⚙ → Ausgeben: oben wählen, was ausgegeben wird – Plan, Merkliste, 🎁 Wünsche (bei mehreren Listen darunter die Liste) oder Alles.',
+      '„Als Liste (Druck)“ speichert eine Seite zum Ausdrucken: im Browser öffnen, dann drucken oder als PDF speichern. Mit „Mit Covern“ stehen kleine Cover dabei.',
+      '„Als Tabelle (Excel)“ speichert eine CSV-Datei. Die Spalte „Bereich“ sagt, ob ein Buch im Plan, auf der Merkliste oder auf einer Wunschliste steht; „Liste“ nennt die Wunschliste.',
+      'In Excel bearbeiten, als CSV speichern und mit „Tabelle laden“ zurückholen.'
+    ],
+    tip: [
+      'Beim Laden zählt die Spalte „Bereich“: „Merkliste“ legt ein Buch auf die Merkliste, „Plan“ mit Jahr und Monat plant es ein.',
+      'Bei „Wunsch“-Zeilen übernimmt die App Reihenfolge und Auswahl der genannten Wunschliste. Wünsche ohne Zeile sind in dieser Liste danach nicht mehr dabei; ein neuer Listenname legt eine neue Liste an, ein neuer Titel einen neuen Wunsch auf der Merkliste.',
+      'Bei „Alles“ steht ein Buch, das auch ein Wunsch ist, zweimal in der Tabelle: einmal bei Plan bzw. Merkliste, einmal bei Wunsch.',
+      'Ältere Tabellen ohne Spalte „Bereich“ lassen sich weiter laden.'
+    ]
+  },
+  {
     t: 'Daten und Geräte',
     k: 'Auf dem Gerät, in deinem Google Drive, als Sicherung.',
     go: {tab: 'set', open: 'Speichern'},
@@ -264,7 +283,7 @@ export const GUIDE = [
     tip: [
       'Die App sieht in deinem Drive nur ihren eigenen, versteckten Ordner.',
       'Neu anfangen: ⚙ → Sicherung → Zurücksetzen (Erfolge, Plan oder alles).',
-      'Den Plan zum Ausdrucken oder für Excel: ⚙ → Plan ausgeben.'
+      'Plan, Merkliste oder Wünsche zum Ausdrucken oder für Excel: ⚙ → Ausgeben.'
     ]
   }
 ];

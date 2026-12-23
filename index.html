@@ -110,14 +110,19 @@
       <div class="rsl"><button class="btn del" data-rs="x">Alles zurücksetzen</button><span class="meta">Wie neu installiert.</span></div>
     </div>
     </div></details>
-    <details class="setd"><summary><span class="st">Plan ausgeben</span></summary><div class="sdb">
-    <p class="meta">Dein Plan als lesbare Datei: als Liste zum Ausdrucken (im Browser öffnen, dann drucken oder als PDF speichern) oder als Tabelle für Excel.</p>
+    <details class="setd" id="outd"><summary><span class="st">Ausgeben</span><span class="sv">Plan, Merkliste, Wünsche</span></summary><div class="sdb">
+    <p class="meta">Als Liste zum Ausdrucken (im Browser öffnen, dann drucken oder als PDF speichern) oder als Tabelle für Excel. Wähle zuerst, was ausgegeben wird.</p>
+    <div class="seg" id="outw" role="group" aria-label="Was ausgeben" style="margin-top:10px">
+      <button type="button" class="chip" data-ow="plan" aria-pressed="true">Plan</button><button type="button" class="chip" data-ow="wish" aria-pressed="false">Merkliste</button><button type="button" class="chip" data-ow="gift" aria-pressed="false">🎁 Wünsche</button><button type="button" class="chip" data-ow="all" aria-pressed="false">Alles</button>
+    </div>
+    <label class="hide" id="outglw" style="display:block;margin-top:8px">Wunschliste <select id="outgl" aria-label="Wunschliste"></select></label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="outcov"> Mit Covern (nur Liste)</label>
     <div class="acts" style="margin-top:10px">
       <button class="btn" id="outl">Als Liste (Druck)</button>
       <button class="btn" id="outc">Als Tabelle (Excel)</button>
       <span class="btn filebtn">Tabelle laden<input type="file" id="inc" accept=".csv,text/csv,text/plain" aria-label="Tabelle laden"></span>
     </div>
-    <p class="meta">„Tabelle laden“ übernimmt Änderungen aus einer zuvor ausgegebenen und in Excel bearbeiteten Tabelle (als CSV gespeichert). Bücher werden über den Titel zugeordnet, neue Zeilen werden als neue Bücher angelegt, Bücher ohne Zeile bleiben unverändert.</p>
+    <p class="meta">„Tabelle laden“ übernimmt Änderungen aus einer zuvor ausgegebenen und in Excel bearbeiteten Tabelle (als CSV gespeichert). Bücher werden über den Titel zugeordnet, neue Zeilen werden als neue Bücher angelegt, Bücher ohne Zeile bleiben unverändert. Die Spalte „Bereich“ entscheidet: „Merkliste“ legt ein Buch auf die Merkliste, „Wunsch“ setzt Reihenfolge und Auswahl der Wunschliste aus der Spalte „Liste“ – Wünsche ohne Zeile sind in dieser Liste dann nicht mehr dabei.</p>
     </div></details>
     <details class="setd" id="setvid"><summary><span class="st">Was kann der Hörplan?</span><span class="sv">Video · 1:38</span></summary><div class="sdb"><video class="tvid" controls playsinline preload="none" poster="media/teaser.jpg" src="media/teaser.mp4" aria-label="Video: Was kann der Hörplan?"></video><p class="meta">Ein kurzer Rundgang durch alle Funktionen. Das Video lädt erst, wenn du es startest. Zum Nachschlagen: <a href="#" data-guide>Anleitung</a>.</p></div></details>
     <details class="setd"><summary><span class="st">Als App auf den Startbildschirm</span></summary><div class="sdb">
