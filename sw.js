@@ -15,6 +15,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('message', e => {
   if (e.data === 'skip') self.skipWaiting();
+  if (e.data === 'ver' && e.ports && e.ports[0]) e.ports[0].postMessage(self.HP_VERSION);
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

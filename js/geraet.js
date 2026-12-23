@@ -41,11 +41,31 @@ export function init() {
       navigator.serviceWorker
         .register('sw.js?v=' + encodeURIComponent(self.HP_VERSION || ''), {updateViaCache: 'none'})
         .then(reg => {
-          const offer = w => {
+          /* Version des wartenden Service Workers erfragen (ältere antworten nicht) */
+          const verOf = w =>
+            new Promise(r => {
+              try {
+                const ch = new MessageChannel();
+                ch.port1.onmessage = e => r(e.data);
+                w.postMessage('ver', [ch.port2]);
+              } catch (e) {
+                r('');
+              }
+              setTimeout(() => r(''), 1500);
+            });
+          const offer = async w => {
             if (!w) return;
+            /* Gleiche Version wie die laufende Seite: still übernehmen, kein zweiter Knopf */
+            if ((await verOf(w)) === self.HP_VERSION) {
+              quiet = true;
+              w.postMessage('skip');
+              return;
+            }
             const show = () => {
+              if (document.querySelector('#swupd')) return;
               const b = document.createElement('div');
               b.className = 'upd';
+              b.id = 'swupd';
               b.innerHTML = '<span>Neue Version verfügbar</span><button>Aktualisieren</button>';
               b.querySelector('button').onclick = () => {
                 w.postMessage('skip');
@@ -65,10 +85,11 @@ export function init() {
           setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
         })
         .catch(() => {});
-      let rl = false;
+      let rl = false,
+        quiet = false;
       const had = !!navigator.serviceWorker.controller; /* erster Besuch: Übernahme ohne Neuladen */
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (rl || !had) return;
+        if (rl || !had || quiet) return;
         rl = true;
         location.reload();
       });

@@ -43,6 +43,7 @@ const BROWSER = new Set([
   'requestAnimationFrame',
   'localStorage',
   'indexedDB',
+  'MessageChannel',
   'sessionStorage',
   'navigator',
   'location',

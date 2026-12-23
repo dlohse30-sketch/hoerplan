@@ -52,5 +52,11 @@ def test_offline_und_update(browser, copy_url):
     pg.click('.upd button')
     pg.wait_for_function("document.querySelector('#vno') && document.querySelector('#vno').textContent.includes('2099')", timeout=15000)
     assert pg.evaluate("hp.S.books.some(b=>b.id==='o1')")              # Daten bleiben beim Update erhalten
+    # derselbe Stand kommt noch einmal als wartender Service Worker an → kein zweiter „Aktualisieren“-Knopf
+    pg.wait_for_timeout(500); pg.evaluate('window.__mark = 1')
+    pg.evaluate("navigator.serviceWorker.register('sw.js?v=nochmal',{updateViaCache:'none'})")
+    pg.wait_for_timeout(4000)
+    assert not pg.evaluate("!!document.querySelector('#swupd')")
+    assert pg.evaluate('window.__mark') == 1                            # nicht neu geladen
     assert errs == []
     ctx.close()

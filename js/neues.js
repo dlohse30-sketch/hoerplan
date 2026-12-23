@@ -6,6 +6,15 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-26',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Behoben: Nach „Aktualisieren“ erschien manchmal gleich noch einmal „Neue Version verfügbar“. Ist die wartende Version dieselbe, übernimmt die App sie jetzt still – es gibt nur noch einen Knopf.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-25',
     d: '2026-12-23',
     p: [
