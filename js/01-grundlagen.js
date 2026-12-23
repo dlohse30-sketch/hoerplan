@@ -27,12 +27,12 @@ const T=new Date();
 const view={y:T.getFullYear(),m:T.getMonth()+1};
 let tab='plan',filter='all',query='',showPast=false;
 const undoStack=[];
-const store={mode:'loading',base:null,col:null};
+const store={mode:'loading'};
 const pending=new Map(),pf=new Map();
 function markSet(id){pending.set(id,'set');pf.delete(id)}
 function markDel(id){pending.set(id,'del');pf.delete(id)}
 function markUpd(id,fields){const p=pending.get(id);if(p==='set'||p==='del')return;pending.set(id,'upd');const x=pf.get(id)||new Set();for(const f of fields)x.add(f);pf.set(id,x)}
-const pendOut=()=>[...pending].map(([id,op])=>[id,op,op==='upd'?[...(pf.get(id)||[])]:null]);let setDirty=false,ftimer=0,flushing=false;
+const pendOut=()=>[...pending].map(([id,op])=>[id,op,op==='upd'?[...(pf.get(id)||[])]:null]);let setDirty=false,ftimer=0;
 
 const ymi=(y,m)=>y*12+m-1;
 const curK=()=>{const t=new Date();return ymi(t.getFullYear(),t.getMonth()+1)};

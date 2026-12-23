@@ -58,33 +58,6 @@ function keyBars(B,Bp,kf,lf){
   const top=Object.entries(g).sort((x,y)=>y[1]-x[1]).slice(0,10),mx=top.length?top[0][1]:1;
   return top.map(([n,v])=>{const a=lf?lf(n):'',tg=a?'button':'div';return`<${tg} class="br wide" ${a}><span>${esc(n)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><em>${Math.round(v/60)} Std.${Bp?` <small>(${Math.round((gp[n]||0)/60)})</small>`:''}</em></${tg}>`}).join('');
 }
-async function fillGenres(){
-  const s=await sampleP;if(!s){toast('Claude ist hier nicht verfügbar');return}
-  const todo=S.books.filter(b=>!b.genre&&!b.reOf);if(!todo.length){toast('Alle Bücher haben schon ein Genre');return}
-  const ctl=new AbortController();sheetOnly('gen');gen={ctl,res:{}};
-  openSheet2(`<h3>Genres werden ergänzt</h3><p id="gnp"><span class="spin"></span>Claude ordnet ${todo.length} Bücher zu …</p><div class="acts"><button class="btn" data-close>Abbrechen</button></div>`);
-  for(let i=0;i<todo.length;i+=60){
-    const part=todo.slice(i,i+60);
-    const prompt=`Ordne jedem Hörbuch genau ein Genre aus dieser Liste zu: ${GENRES.join(', ')}.
-Antworte nur mit JSON: {"genres":{"<id>":"<Genre>"}}. Lass Bücher weg, die du nicht kennst.
-Bücher (id|Titel|Autor|Reihe):
-${part.map(b=>`${b.id}|${b.title}|${b.author}|${b.series}`).join('\n')}`;
-    let d;try{d=await s.json(prompt,{signal:ctl.signal})}catch(e){if(!gen)return;if(e&&e.code==='not_granted'){closeSheet2();toast('Claude ist nicht freigegeben');return}break}
-    if(!gen)return;
-    const g=d&&d.genres&&typeof d.genres==='object'?d.genres:{};
-    for(const b of part){const v=g[b.id];if(typeof v==='string'&&GENRES.includes(v))gen.res[b.id]=v}
-    const p=$('#gnp');if(p)p.innerHTML=`<span class="spin"></span>${Math.min(i+60,todo.length)} von ${todo.length} geprüft …`;
-  }
-  const res=gen.res,n=Object.keys(res).length;
-  if(!n){openSheet2(`<h3>Keine Genres gefunden</h3><p>Claude konnte keine Zuordnung liefern. Bitte später noch einmal versuchen.</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);gen=null;return}
-  const cnt={};for(const v of Object.values(res))cnt[v]=(cnt[v]||0)+1;
-  openSheet2(`<h3>${n} Genres gefunden</h3><p class="meta">${todo.length-n?`${todo.length-n} Bücher bleiben ohne Genre. `:''}Du kannst jedes Genre später beim Buch ändern.</p>
-  <ul class="dl">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([g,c])=>`<li><span>${esc(g)}</span><small>${c}</small></li>`).join('')}</ul>
-  <div class="acts"><button class="btn pri" id="gngo">Übernehmen</button><button class="btn" data-close>Abbrechen</button></div>`);
-}
-let gen=null;
-$('#sh2').addEventListener('click',e=>{if(e.target.id!=='gngo'||!gen)return;const r=gen.res;gen=null;change(()=>{for(const id in r){const b=find(id);if(b&&!b.genre)b.genre=r[id]}},`${Object.keys(r).length} Genres ergänzt`);closeSheet2()});
-
 /* ---------- Rückblick als Bild ---------- */
 async function drawCard(o){
   try{await document.fonts.ready}catch(e){}
@@ -141,7 +114,7 @@ async function showCard(o){
 $('#sh2').addEventListener('click',async e=>{
   if(!card)return;
   if(e.target.id==='cdshare'){try{await navigator.share({files:[new File([card.blob],card.file,{type:'image/png'})]})}catch(err){}}
-  if(e.target.id==='cdsave'){try{const d=await dlP;if(!d)throw{code:'unavailable'};await d.save({filename:card.file,data:card.blob});toast('Bild gespeichert')}catch(err){toast(err&&err.code==='declined'?'Nicht gespeichert':'Speichern geht hier nicht – lange auf das Bild drücken')}}
+  if(e.target.id==='cdsave'){try{await LOCAL_DL.save({filename:card.file,data:card.blob});toast('Bild gespeichert')}catch(err){toast(err&&err.code==='declined'?'Nicht gespeichert':'Speichern geht hier nicht – lange auf das Bild drücken')}}
 });
 $('#vstats').addEventListener('click',e=>{const y=e.target.closest('[data-ycard]');if(y)showCard(yearCard(+y.dataset.ycard));const m=e.target.closest('[data-mcard]');if(m)showCard(monthCard(+m.dataset.mcard))});
 $('#sh2').addEventListener('click',e=>{const m=e.target.closest('[data-mcard]');if(m)showCard(monthCard(+m.dataset.mcard))});

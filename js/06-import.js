@@ -1,41 +1,16 @@
 /* Hörplan – 06-import (Teil der App, wird in dieser Reihenfolge geladen) */
 /* ---------- Import per Screenshot ---------- */
 let imp=null;
-const sampleP=Promise.resolve(LOCAL_OCR);
-sampleP.then(async s=>{if(!s)return;const l=await s.limits().catch(()=>null);if(!l||!l.images)return;$('#impb').classList.remove('hide');$('#impb2').classList.remove('hide')});
 const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
 async function runImport(files){
   if(!files.length)return;
-  const s=await sampleP;if(!s){toast('Import ist hier nicht verfügbar');return}
-  const lim=await s.limits().catch(()=>null),max=lim&&lim.images?lim.images.maxCount:1;
-  const pics=[...files].slice(0,max);
+  const pics=[...files].slice(0,OCR_MAX);
   openSheet2(`<h3>Screenshot wird gelesen</h3><p><span class="spin"></span>Texterkennung liest ${pics.length===1?'den Screenshot':pics.length+' Screenshots'} … Beim ersten Mal werden die Sprachdaten geladen, das kann etwas dauern.</p><div class="acts"><button class="btn" data-close id="impstop">Abbrechen</button></div>`);
   const ctl=new AbortController();$('#impstop').onclick=()=>ctl.abort();
-  const list=S.books.map(b=>`${b.id}|${b.title}|${b.author}|${b.min}`).join('\n');
-  const prompt=`Du bekommst Screenshots aus einer Hörbuch-App (z. B. Audible: Bibliothek, Merkzettel, Reihen- oder Detailseite, Player).
-Erfasse jedes sichtbare Hörbuch, auch das im Mini-Player am unteren Rand, falls dort eine Restzeit steht. Abgeschnittene Titel ergänzt du nur, wenn eindeutig.
-Felder je Buch:
-- title: Titel ohne Zusätze wie "(Ungekürzt)"
-- author: Autor (ohne Übersetzer) oder null
-- narrator: Sprecher oder null
-- series: Reihe mit Band, z. B. "Kingsbridge 2", oder null
-- lengthMin: Gesamtlänge in Minuten (z. B. "15h 6m" = 906) oder null
-- remainingMin: Restzeit in Minuten (z. B. "23h 43min übrig", "4min 14s verbleibend" = 4) oder null
-- finished: true, wenn beim Buch "Fertig" steht, sonst false
-- app: "audible" oder "spotify", je nachdem aus welcher App der Screenshot erkennbar stammt, sonst null
-- owned: true bei Abspielen-/Play-Knopf oder "Weiterhören", false bei "Titel holen", Preis oder Guthaben-Kauf, sonst null
-- matchId: die id aus der Liste unten, wenn es eindeutig dasselbe Buch ist (Schreibweise darf abweichen), sonst null
-Antworte nur mit JSON in dieser Form: {"items":[{"title":"…","author":"…","narrator":null,"series":null,"lengthMin":906,"remainingMin":null,"finished":false,"owned":true,"app":"audible","matchId":null}]}
-Bücher im Plan (id|Titel|Autor|Länge in Minuten):
-${list}`;
-  let data;
-  try{data=await s.json(prompt,{images:pics,signal:ctl.signal})}
-  catch(e){
-    const m={cancelled:'',not_granted:'Du hast Claude für diese App nicht freigegeben.',rate_limited:'Gerade zu viele Anfragen – bitte später noch einmal.',image_rejected:'Dieses Bild konnte nicht gelesen werden.',invalid_json:'Die Antwort war unvollständig – bitte noch einmal versuchen.',refused:'Claude konnte diesen Screenshot nicht auswerten.'}[e&&e.code];
-    if(m===''){closeSheet2();return}
-    openSheet2(`<h3>Import nicht möglich</h3><p>${esc(m||'Es ist ein Fehler aufgetreten. Bitte noch einmal versuchen.')}</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return;
-  }
-  const items=Array.isArray(data&&data.items)?data.items:[];
+  let items;
+  try{items=await ocrBooks(pics,ctl.signal)}
+  catch(e){if(e&&e.code==='cancelled'){closeSheet2();return}
+    openSheet2(`<h3>Import nicht möglich</h3><p>Der Screenshot konnte nicht gelesen werden. Bitte noch einmal versuchen oder „Text einfügen“ nutzen.</p><div class="acts"><button class="btn" data-close>Schließen</button></div>`);return}
   buildImport(items);
 }
 function buildImport(items){

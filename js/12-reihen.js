@@ -34,12 +34,6 @@ function seriesList(){
     out.push({k,bs,total:bs.length,done,open:open.length,rem:sum(open,rem),owned:bs.filter(b=>b.owned).length,gaps,nextB,seq,lastDone,
       grp:open.length===0?2:(done>0||run.length)?0:1})}
   return out.sort((a,b)=>a.grp-b.grp||(a.grp<2?kOf(a.nextB)-kOf(b.nextB)||a.nextB.order-b.nextB.order:b.lastDone.localeCompare(a.lastDone))||a.k.localeCompare(b.k))}
-function serCard(s){
-  const pct=s.total?s.done/s.total*100:0,nb=s.nextB,n=nb&&serNum(nb);
-  const nx=nb?`<span class="nx">${nb.status==='run'?'Läuft':'Als Nächstes'}: <b>${n>=0&&!isNaN(n)?'Band '+String(n).replace('.',',')+' – ':''}${esc(nb.title)}</b> · ${MN[nb.month-1]} ${nb.year}</span>`:'';
-  const warn=[s.gaps.length?`Band ${s.gaps.slice(0,3).join(', ')}${s.gaps.length>3?' …':''} fehlt im Plan`:'',s.seq?`Reihenfolge prüfen (${s.seq})`:''].filter(Boolean);
-  return`<button class="srs" data-ser="${esc(s.k)}"><h3>${esc(s.k)}</h3><span class="t"><i style="width:${pct}%"></i></span>
-  <span class="meta">${s.done} von ${s.total} gehört${s.open?` · noch ${hrs(s.rem)}`:''} · ${s.owned} von ${s.total} vorhanden</span>${nx}${warn.length?`<span class="meta w2">${warn.join(' · ')}</span>`:''}</button>`}
 let serSub=null;
 function serRow(s){
   const pct=s.total?s.done/s.total*100:0,nb=s.nextB,n=nb&&serNum(nb),warn=[s.gaps.length?`Band ${s.gaps.slice(0,3).join(', ')}${s.gaps.length>3?' …':''} fehlt im Plan`:'',s.seq?`Reihenfolge prüfen (${s.seq})`:''].filter(Boolean);

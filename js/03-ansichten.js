@@ -190,10 +190,9 @@ $('#vstats').addEventListener('change',e=>{
 function renderSet(){
   try{$('#srcset').innerHTML=srcSetHTML()}catch(e){}
   {const g=$('#gamon');if(g)g.checked=S.gam!==false;try{$('#gpzst').textContent=pauseText()}catch(e){}}
-  {const n=S.books.filter(b=>!b.genre&&!b.reOf).length;$('#gnb').textContent=n?`Fehlende Genres ergänzen (${n})`:'Alle Bücher haben ein Genre';$('#gnb').disabled=!n}
   try{renderSetPace()}catch(e){}
   $('#spd').value=S.speed;$('#spdv').textContent=spT();
-  const m={loading:['Verbinde …','Dein Stand wird abgerufen.'],cloud:['Gespeichert in deinem Claude-Konto',pending.size?'Änderungen werden übertragen …':'Privat, nur für dich sichtbar. Jede Änderung wird sofort gesichert, zusätzlich liegt eine Kopie in diesem Browser.'],offline:['Gerade keine Verbindung','Änderungen liegen in diesem Browser und werden nachgereicht.'],local:['Gespeichert auf diesem Gerät','Deine Daten bleiben in diesem Browser. Speichere ab und zu eine Sicherung – bald kommt der Abgleich über Google Drive.']}[store.mode];
+  const m=['Gespeichert auf diesem Gerät','Deine Daten bleiben in diesem Browser. Speichere ab und zu eine Sicherung – oder verbinde Google Drive, dann sind sie zusätzlich in deinem Drive und auf allen Geräten.'];
   if(typeof DRV!=='undefined'&&DRV.on){m[0]='Gespeichert auf diesem Gerät und in Google Drive';m[1]='Jede Änderung wird nach kurzer Zeit mit der Datei in deinem Drive abgeglichen. Andere Geräte holen sich den Stand beim Öffnen.'}
   $('#stt').textContent=m[0];$('#sttx').textContent=m[1];
   try{const sv=(id,t)=>{const e=$('#'+id);if(e)e.textContent=t};
@@ -204,7 +203,7 @@ function renderSet(){
 }
 
 let QPS=new Set();
-function render(){migrateSrc();pdCache=null;serStats.c=null;try{QPS=typeof qPlanSet==='function'?qPlanSet():new Set()}catch(e){QPS=new Set()}renderHero();try{renderNext()}catch(e){}if(tab==='plan')renderList();else if(tab==='stats')renderStats();else if(tab==='series')renderSeries();else if(tab==='ach')renderAch();else renderSet();try{renderAchTeaser()}catch(e){}$('#undo').disabled=!undoStack.length;try{maybeRecap()}catch(e){}try{maybeOnboard()}catch(e){}}
+function render(){migrateSrc();pdCache=null;serStats.c=null;try{QPS=typeof qPlanSet==='function'?qPlanSet():new Set()}catch(e){QPS=new Set()}renderHero();try{renderNext()}catch(e){}if(tab==='plan')renderList();else if(tab==='stats')renderStats();else if(tab==='series')renderSeries();else if(tab==='ach')renderAch();else renderSet();try{renderAchTeaser()}catch(e){}$('#undo').disabled=!undoStack.length;try{maybeRecap()}catch(e){}}
 
 /* ---------- Kleine Helfer ---------- */
 let tt=0;

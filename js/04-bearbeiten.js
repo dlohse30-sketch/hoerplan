@@ -171,9 +171,8 @@ $('#spd').addEventListener('input',e=>{S.speed=Math.round(+e.target.value*100)/1
 /* ---------- Sicherung ---------- */
 const exportText=()=>JSON.stringify({app:'hoerplan',v:2,exported:today(),speed:S.speed,set:{...paceOut(),...extraOut(),col:S.col},books:S.books},null,1);
 function showText(){const t=$('#tx');t.value=exportText();t.classList.remove('hide');t.select()}
-dlP.then(d=>{if(!d)$('#dl').classList.add('hide')});
 $('#dl').addEventListener('click',async()=>{
-  try{const d=await dlP;if(!d)throw 0;await d.save({filename:`hoerplan-${today()}.json`,data:exportText()});toast('Sicherung gespeichert')}
+  try{await LOCAL_DL.save({filename:`hoerplan-${today()}.json`,data:exportText()});toast('Sicherung gespeichert')}
   catch(e){showText();toast('Datei ging nicht – Text unten kopieren')}
 });
 $('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(exportText());toast('Sicherung in die Zwischenablage kopiert')}catch(e){showText();toast('Text unten markiert – bitte kopieren')}});
@@ -219,7 +218,7 @@ function outCsv(){
   const rows=[['Jahr','Monat','Titel','Autor','Sprecher','Reihe','Länge (Std.)','Gehört (Std.)','Status','Vorhanden','Bewertung','Fertig am','Notiz']];
   for(const b of outBooks())rows.push([b.year,MN[b.month-1],b.title,b.author,b.narrator,b.series,(b.min/60).toFixed(1).replace('.',','),(b.heard/60).toFixed(1).replace('.',','),STN[b.status],b.owned?'ja':'',b.rating||'',b.done?b.done.split('-').reverse().join('.'):'',b.note]);
   return '\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')}
-async function outSave(name,data){try{const d=await dlP;if(!d)throw 0;await d.save({filename:name,data});toast('Datei gespeichert')}catch(e){try{await navigator.clipboard.writeText(data);toast('Speichern ging nicht – Inhalt in die Zwischenablage kopiert')}catch(e2){toast('Speichern ist hier nicht möglich')}}}
+async function outSave(name,data){try{await LOCAL_DL.save({filename:name,data});toast('Datei gespeichert')}catch(e){try{await navigator.clipboard.writeText(data);toast('Speichern ging nicht – Inhalt in die Zwischenablage kopiert')}catch(e2){toast('Speichern ist hier nicht möglich')}}}
 $('#outl').addEventListener('click',()=>outSave(`hoerplan-liste-${today()}.html`,outList()));
 $('#outc').addEventListener('click',()=>outSave(`hoerplan-tabelle-${today()}.csv`,outCsv()));
 

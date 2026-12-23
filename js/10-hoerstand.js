@@ -18,7 +18,7 @@ function openStand(id){
   <label class="f" for="hsb">Buch</label>
   <select id="hsb" class="sel">${og('Läuft',c.run)}${og('Aktueller Monat',c.now)}${og('Alle offenen Bücher',c.rest)}</select>
   <div id="hsneu" class="hide box" style="margin-top:10px"></div>
-  <div class="acts"><span class="btn filebtn hide" id="hsimg">Aus Screenshot lesen<input type="file" id="hsf" accept="image/*" aria-label="Screenshot auswählen"></span></div>
+  <div class="acts"><span class="btn filebtn" id="hsimg">Aus Screenshot lesen<input type="file" id="hsf" accept="image/*" aria-label="Screenshot auswählen"></span></div>
   <p class="meta hide" id="hsmsg"></p>
   <span class="lbl">Eingeben als</span>
   <div class="seg" id="hsmode"><button type="button" class="chip" data-hm="rem" aria-pressed="true">Restzeit</button><button type="button" class="chip" data-hm="heard" aria-pressed="false">Gehört</button><button type="button" class="chip" data-hm="pct" aria-pressed="false">Prozent</button><button type="button" class="chip hide" data-hm="crem" aria-pressed="false">Rest im Sammelband</button></div>
@@ -28,7 +28,6 @@ function openStand(id){
   <p class="big2" id="hsp" style="font-size:20px" aria-live="polite"></p>
   <div class="acts"><button class="btn pri" id="hssave">Speichern</button><button class="btn" id="hsdone">Fertig – abhaken</button><button class="btn" data-close>Abbrechen</button></div>`);
   if(first)$('#hsb').value=first;
-  sampleP.then(async s=>{if(!s)return;const l=await s.limits().catch(()=>null);if(l&&l.images&&$('#hsimg'))$('#hsimg').classList.remove('hide')});
   standInputs();
 }
 function standBook(){return stand&&stand.neu?stand.neu:find(stand&&stand.id)}
@@ -79,18 +78,10 @@ function standSave(done){
   closeSheet2();stand=null;
 }
 async function standShot(file){
-  const s=await sampleP,msg=$('#hsmsg');if(!s||!file||!msg)return;
+  const msg=$('#hsmsg');if(!file||!msg)return;
   msg.classList.remove('hide');msg.innerHTML='<span class="spin"></span>Screenshot wird gelesen … (beim ersten Mal etwas länger)';
-  const open=S.books.filter(b=>isOpen(b));
-  const prompt=`Der Screenshot zeigt eine Hörbuch-App mit einem Player (oft als Leiste am unteren Rand). Finde das Hörbuch, das dort gerade abgespielt wird, und seine Restzeit.
-Antworte nur mit JSON: {"title":"…","author":null,"lengthMin":null,"remainingMin":123,"matchId":null}
-- remainingMin: verbleibende Zeit des ganzen Buchs in Minuten (z. B. "1h 5min verbleibend" = 65, "4min 14s verbleibend" = 4)
-- lengthMin: Gesamtlänge in Minuten, nur falls sichtbar, sonst null
-- matchId: id aus der Liste, wenn es dasselbe Buch ist (Schreibweise darf abweichen), sonst null
-Offene Bücher (id|Titel|Autor):
-${open.map(b=>`${b.id}|${b.title}|${b.author}`).join('\n')}`;
   let d;
-  try{d=await s.json(prompt,{images:[file],modelTier:'quick'})}
+  try{d=await ocrStand(file)}
   catch(e){if(!$('#hsmsg'))return;msg.textContent='Der Screenshot konnte nicht gelesen werden – bitte Restzeit eintippen.';return}
   if(!stand||!$('#hsmsg'))return;
   if(!d||typeof d!=='object'||!d.title){msg.textContent='Kein Player erkannt – bitte Restzeit eintippen.';return}
@@ -132,7 +123,6 @@ $('#sh2').addEventListener('click',e=>{
 });
 $('#standb').addEventListener('click',()=>openStand());
 
-$('#gnb').addEventListener('click',fillGenres);
 $('#replanb').addEventListener('click',previewReplan);
 
 for(const id of ['#impf','#impf2'])$(id).addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';runImport(f)});

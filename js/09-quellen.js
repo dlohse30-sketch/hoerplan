@@ -49,11 +49,10 @@ function openOnboard(){
   <input type="range" id="obt" min="15" max="300" step="15" value="${ob.day}" class="rng" aria-label="Hörzeit pro Tag">
   <span class="lbl">3. Deine ersten Bücher</span>
   <p class="meta">Am schnellsten: Screenshots deiner Bibliothek oder Merkliste in Audible bzw. Spotify. Die App liest Titel, Autor und Länge. Danach verteilt „Umplanen“ die Bücher auf die Monate.</p>
-  <div class="acts"><span class="btn filebtn pri hide" id="obimp">Per Screenshot importieren<input type="file" id="obf" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="obadd">Buch eintippen</button></div>
+  <div class="acts"><span class="btn filebtn pri" id="obimp">Per Screenshot importieren<input type="file" id="obf" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="obadd">Buch eintippen</button></div>
   <div class="acts"><button class="btn" id="obdone">Erst einmal umsehen</button></div>
   <p class="meta"><a href="#" data-guide>Anleitung: alle Funktionen ansehen</a></p>`);
   $('#obv').textContent=hm(ob.day)+' Std.';
-  sampleP.then(s=>{if(s&&$('#obimp'))$('#obimp').classList.remove('hide')});
 }
 function obFinish(){if(!ob)return;S.defSrc=ob.src;S.pm='own';S.perDay=ob.day;S.onb=true;ob=null;persist();closeSheet2();render()}
 $('#sh2').addEventListener('click',e=>{
@@ -64,9 +63,4 @@ $('#sh2').addEventListener('click',e=>{
 });
 $('#sh2').addEventListener('input',e=>{if(ob&&e.target.id==='obt'){ob.day=+e.target.value;$('#obv').textContent=hm(ob.day)+' Std.'}});
 $('#sh2').addEventListener('change',e=>{if(ob&&e.target.id==='obf'){const f=[...e.target.files];e.target.value='';obFinish();if(f.length)runImport(f)}});
-let obChecked=false;
-function maybeOnboard(){
-  if(obChecked||store.mode!=='cloud'||S.books.length||S.onb||mine()&&isOwner===null)return;obChecked=true;
-  setTimeout(()=>{if($('#ov2').classList.contains('hide')&&!S.books.length)openOnboard()},400);
-}
 $('#list').addEventListener('click',e=>{if(e.target.closest('#obopen'))openOnboard()});

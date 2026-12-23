@@ -208,19 +208,14 @@ function parseColText(text){
 }
 if(typeof module!=='undefined')module.exports={parseBooksText,parseStandText,hpDur,hpClean,parseColText};
 
-/* ---------- Ersatz für Claudes „sample“: Texterkennung auf dem Gerät ---------- */
-const LOCAL_OCR=typeof window==='undefined'?null:{
-  local:true,
-  limits:async()=>({images:{maxCount:8}}),
-  async json(prompt,opt={}){
-    const imgs=opt.images||[];if(!imgs.length)throw{code:'unsupported'};
-    let text='';for(const f of imgs){if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};text+='\n'+await ocrImage(f)}
-    if(opt.signal&&opt.signal.aborted)throw{code:'cancelled'};
-    window.lastOcrText=text;
-    if(/gerade abgespielt/.test(prompt))return parseStandText(text,S.books.filter(b=>isOpen(b)&&!b.cid).concat(typeof colPseudo==='function'?colPseudo(true):[]));
-    return{items:parseBooksText(text,S.books.filter(b=>!b.cid).concat(typeof colPseudo==='function'?colPseudo():[]))};
-  }
-};
+/* ---------- Texterkennung auf dem Gerät: Bücher (Import) und Hörstand (Player) ---------- */
+const OCR_MAX=8;
+async function ocrFiles(files,signal){let text='';for(const f of files){if(signal&&signal.aborted)throw{code:'cancelled'};text+='\n'+await ocrImage(f)}
+  if(signal&&signal.aborted)throw{code:'cancelled'};window.lastOcrText=text;return text}
+/* Sammelbände: deren Bücher stehen nicht einzeln in Audible, dafür der Band (und im Player die Kapitelnamen) */
+const ocrPlan=stand=>S.books.filter(b=>(!stand||isOpen(b))&&!b.cid).concat(typeof colPseudo==='function'?colPseudo(!!stand):[]);
+const ocrBooks=async(files,signal)=>parseBooksText(await ocrFiles(files,signal),ocrPlan(false));
+const ocrStand=async file=>parseStandText(await ocrFiles([file]),ocrPlan(true));
 /* ---------- Dateien speichern ---------- */
 const LOCAL_DL=typeof window==='undefined'?null:{
   async save({filename,data}){

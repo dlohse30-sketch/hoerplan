@@ -39,7 +39,7 @@
     <div class="tools">
       <input type="search" id="q" placeholder="Titel, Autor, Sprecher suchen" aria-label="Suchen">
       <div class="chips" id="chips"></div>
-      <span class="btn filebtn imp hide" id="impb">Screenshot importieren<input type="file" id="impf" accept="image/*" multiple aria-label="Screenshots auswählen"></span>
+      <span class="btn filebtn imp" id="impb">Screenshot importieren<input type="file" id="impf" accept="image/*" multiple aria-label="Screenshots auswählen"></span>
     </div>
     <div id="list"></div>
   </section>
@@ -64,11 +64,10 @@
     </div></details>
     <details class="setd"><summary><span class="st">Genres</span><span class="sv" id="sv_gn"></span></summary><div class="sdb">
     <p class="meta" id="gninfo">Das Genre trägst du beim Bearbeiten eines Buchs ein. Oben siehst du, ob noch Genres fehlen.</p>
-    <div class="acts"><button class="btn hide" id="gnb">Fehlende Genres ergänzen</button></div>
     </div></details>
     <details class="setd"><summary><span class="st">Import per Screenshot</span></summary><div class="sdb">
     <p class="meta" id="impinfo">Screenshots aus deiner Hörbuch-App (Bibliothek, Merkzettel, Detailseite, Player) werden direkt auf deinem Gerät gelesen (Texterkennung). Danach siehst du eine Vorschau und entscheidest, was übernommen wird. Beim ersten Mal lädt die Texterkennung einmalig ihre Sprachdaten.</p>
-    <div class="acts"><span class="btn filebtn hide" id="impb2">Screenshots auswählen<input type="file" id="impf2" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="pasteb">Text einfügen</button></div>
+    <div class="acts"><span class="btn filebtn" id="impb2">Screenshots auswählen<input type="file" id="impf2" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="pasteb">Text einfügen</button></div>
     <p class="meta">„Text einfügen“: Auf Android kannst du in einem Screenshot oder mit Google Lens Text markieren und kopieren und ihn hier einfügen.</p>
     </div></details>
     <details class="setd"><summary><span class="st">Speichern</span><span class="sv" id="sv_stt"></span></summary><div class="sdb">
@@ -112,7 +111,7 @@
     </div>
     <p class="meta">„Tabelle laden“ übernimmt Änderungen aus einer zuvor ausgegebenen und in Excel bearbeiteten Tabelle (als CSV gespeichert). Bücher werden über den Titel zugeordnet, neue Zeilen werden als neue Bücher angelegt, Bücher ohne Zeile bleiben unverändert.</p>
     </div></details>
-    <p class="meta" id="appver" style="margin-top:14px"><a href="datenschutz.html">Datenschutzhinweise</a> · Version 23.12.2026-3</p>
+    <p class="meta" id="appver" style="margin-top:14px"><a href="datenschutz.html">Datenschutzhinweise</a> · Version 23.12.2026-4</p>
     <details class="setd" id="setvid"><summary><span class="st">Was kann der Hörplan?</span><span class="sv">Video · 1:38</span></summary><div class="sdb"><video class="tvid" controls playsinline preload="none" poster="media/teaser.jpg" src="media/teaser.mp4" aria-label="Video: Was kann der Hörplan?"></video><p class="meta">Ein kurzer Rundgang durch alle Funktionen. Das Video lädt erst, wenn du es startest. Zum Nachschlagen: <a href="#" data-guide>Anleitung</a>.</p></div></details>
     <details class="setd"><summary><span class="st">Als App auf den Startbildschirm</span></summary><div class="sdb">
     <ol class="howto">
