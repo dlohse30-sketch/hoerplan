@@ -81,7 +81,7 @@ function qEval(q,k,x){
   else if(x.t==='ser'){ok=S.books.some(y=>doneIn(y)&&y.series&&serNum(y)>1);v=ok?1:0;txt=ok?'geschafft':'noch kein Folgeband'}
   else if(x.t==='voice'){const nb=narBefore(a);ok=S.books.some(y=>doneIn(y)&&splitNar(y.narrator).some(n=>!nb.has(n.toLowerCase())));v=ok?1:0;txt=ok?'geschafft':'noch keine neue Stimme'}
   else if(x.t==='en'){ok=S.books.some(y=>doneIn(y)&&isEn(y));v=ok?1:0;txt=ok?'geschafft':'noch kein englisches Buch'}
-  if(q.st[q.v?qKey(x):x.t]){ok=true;v=1}
+  if(qLatch(q,x)){ok=true;v=1}
   return{ok,v:Math.max(0,Math.min(1,v)),txt};
 }
 const qPts=T=>T.reduce((s,x)=>s+x.l,0);
@@ -115,6 +115,7 @@ function questEnsure(){
   if(!S.qst||typeof S.qst!=='object')S.qst={};
   const k=curK();let ch=false;if(!S.qst[k]){S.qst[k]=qCreate(k);if(pausedAt(k))S.qst[k].pz=true;ch=true}
   if(S.qst[k]&&qNames(S.qst[k]))ch=true;
+  {const q=S.qst[k];if(q&&q.rp&&Object.keys(q.rp).length&&!q.rpd){q.rpd=today();ch=true}}
   /* Vergangene Monate einfrieren: Ergebnis wird gespeichert und nicht mehr neu berechnet */
   for(const kk in S.qst){const q=S.qst[kk];if(+kk>=k||q.fz)continue;const T=qTasks(q);q.fz={n:T.filter(x=>qEval(q,+kk,x).ok).length,d:today()};ch=true}
   if(ch)qSave();
@@ -123,9 +124,11 @@ function questEnsure(){
 function qSave(){setDirty=true;saveLocal();schedule()}
 /* Neu erledigte Aufgaben und Ziehung */
 let drawOpen=null;
+/* Erledigt bleibt erledigt – außer beim Monatsplan, wenn danach gelöschte Bücher ersetzt wurden (q.rpd) */
+function qLatch(q,x){const v=q.st&&q.st[q.v?qKey(x):x.t];if(!v)return false;if(x.t==='plan'&&q.rpd&&String(v)<=q.rpd)return false;return true}
 function questEvents(){
   const q=questEnsure();if(!q||q.pz)return[];const k=curK(),td=today(),ev=[],T=qTasks(q),nt=[];
-  for(const x of T){const key=q.v?qKey(x):x.t;if(q.st[key])continue;if(qEval(q,k,x).ok){q.st[key]=td;nt.push(qLab(q,x))}}
+  for(const x of T){const key=q.v?qKey(x):x.t;if(qLatch(q,x))continue;if(qEval(q,k,x).ok){q.st[key]=td;nt.push(qLab(q,x))}}
   if(nt.length){ev.push({t:nt.length===1?'Monats-Aufgabe geschafft':`${nt.length} Monats-Aufgaben geschafft`,x:nt.join(' · '),q:1});qSave()}
   if(T.length===3&&T.every(x=>qEval(q,k,x).ok)&&!q.dr){q.dr=true;qSave();drawOpen=k;
     ev.push({t:`${MN[k%12]} gemeistert`,x:'Alle drei Monats-Aufgaben geschafft – deine Joker-Ziehung:',h:`<div class="qdraw" data-k="${k}">${drawInner(k)}</div>${rulesFold()}`,draw:k})}
@@ -151,11 +154,11 @@ function qMerge(o){if(!o||typeof o!=='object'||Array.isArray(o))return;const L=S
     const st=q.st&&typeof q.st==='object'?q.st:{},ids=Array.isArray(q.ids)?q.ids.filter(x=>typeof x==='string'):[];
     if(q.v===2){if(!q.a.every(okT))continue;const off=Array.isArray(q.off)?q.off.filter(okT):[];
       R[k]={v:2,c:q.c,per:+q.per||30,R:+q.R||0,avg:+q.avg||60,sh:+q.sh||.6,ids,a:q.a,off,ch:Number.isInteger(q.ch)&&q.ch>=0&&q.ch<off.length?q.ch:null,
-        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(QC.rr,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.nm&&typeof q.nm==='object'?{nm:Object.fromEntries(Object.entries(q.nm).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(q.rp&&typeof q.rp==='object'?{rp:Object.fromEntries(Object.entries(q.rp).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
+        sw:Array.isArray(q.sw)?q.sw.filter(s=>s&&Number.isInteger(s.p)&&okT(s)):[],rr:Math.max(0,Math.min(QC.rr,+q.rr||0)),dz:!!q.dz,dr:!!q.dr,res:['s','g','x'].includes(q.res)?q.res:null,pop:!!q.pop,pz:!!q.pz,st,...(q.nm&&typeof q.nm==='object'?{nm:Object.fromEntries(Object.entries(q.nm).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(/^\d{4}-\d\d-\d\d$/.test(q.rpd||'')?{rpd:q.rpd}:{}),...(q.rp&&typeof q.rp==='object'?{rp:Object.fromEntries(Object.entries(q.rp).filter(([a,b])=>typeof b==='string').slice(0,80))}:{}),...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}
     else{const ok=t=>typeof t==='string'&&QT[t];if(!q.a.every(ok))continue;
       R[k]={pz:!!q.pz,c:q.c,ids,R:+q.R||0,tg:{hrs:+(q.tg&&q.tg.hrs)||10,days:+(q.tg&&q.tg.days)||10},a:q.a,off:Array.isArray(q.off)?q.off.filter(ok):[],ch:ok(q.ch)?q.ch:null,st,...(q.fz&&Number.isInteger(q.fz.n)?{fz:{n:q.fz.n,d:String(q.fz.d||'')}}:{})}}}
   for(const k in L){if(!R[k]){R[k]=L[k];continue}const l=L[k],r=R[k];if(!!l.v!==!!r.v){R[k]=l;continue}
-    R[k]={...l,ch:l.ch!=null?l.ch:r.ch,st:{...r.st,...l.st},fz:l.fz||r.fz,nm:{...(r.nm||{}),...(l.nm||{})},rp:{...(r.rp||{}),...(l.rp||{})}};if(!R[k].fz)delete R[k].fz;
+    R[k]={...l,ch:l.ch!=null?l.ch:r.ch,st:{...r.st,...l.st},fz:l.fz||r.fz,nm:{...(r.nm||{}),...(l.nm||{})},rp:{...(r.rp||{}),...(l.rp||{})},...((l.rpd||r.rpd)?{rpd:[l.rpd||'',r.rpd||''].sort().pop()}:{})};if(!R[k].fz)delete R[k].fz;
     if(l.v){Object.assign(R[k],{sw:(l.sw||[]).length>=(r.sw||[]).length?l.sw:r.sw,rr:Math.max(l.rr||0,r.rr||0),dz:l.dz||r.dz,dr:l.dr||r.dr,res:l.res||r.res,pop:l.pop||r.pop})}}
   S.qst=R}
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d&&d.qst)qMerge(d.qst)}catch(e){}
@@ -278,7 +281,7 @@ function qRepSheet(id){const k=curK(),q=S.qst[k];if(!q)return;qRepId=id;
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-qrep]');if(t){e.preventDefault();qRepSheet(t.dataset.qrep);return}
   if(e.target.id==='qrepok'&&qRepId){const k=curK(),q=S.qst[k],to=$('#qrepsel').value;if(!q||!find(to))return;
-    q.rp=q.rp&&typeof q.rp==='object'?q.rp:{};const all=$('#qrepall')&&$('#qrepall').checked;
+    q.rp=q.rp&&typeof q.rp==='object'?q.rp:{};q.rpd=today();const all=$('#qrepall')&&$('#qrepall').checked;
     const ids=all?qPlanBooks(q,k).filter(y=>!y.b).map(y=>y.id):[qRepId];for(const id of ids)q.rp[id]=to;
     qRepId=null;closeSheet2();qSave();render();toast(`„${find(to).title}“ zählt jetzt für den Monatsplan`,true)}
 });
