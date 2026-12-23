@@ -6,6 +6,19 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-30',
+    d: '2026-12-23',
+    p: [
+      {
+        t: '💝 Danke wie bei der Wunschliste: Bücher abwählen, nur einen Geschenktag nehmen oder „Noch ohne Danke“ – mit Bild und Text samt eigener Anrede.',
+        go: {tab: 'wish', wm: 'got'}
+      },
+      {
+        t: 'Die App merkt sich, wofür du dich schon bedankt hast („Danke gesagt?“ nach dem Teilen). Diese Bücher sind beim nächsten Danke nicht mehr vorgewählt; unter „Bekommen“ steht „💝 bedankt“ und in der Tabelle „Bedankt am“.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-29',
     d: '2026-12-23',
     p: [

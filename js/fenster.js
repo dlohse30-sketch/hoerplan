@@ -21,6 +21,10 @@ export function sheetOnly(k) {
   }
   if (k !== 'stand') V.stand = null;
   if (k !== 'gsh') V.gsh = false;
+  if (k !== 'tsh' && V.tsh) {
+    if (V.tsh.url) URL.revokeObjectURL(V.tsh.url);
+    V.tsh = null;
+  }
   if (k !== 'rp' && V.rp) {
     V.rp = false;
     V.rpD = null;
@@ -42,11 +46,12 @@ export function toast(msg, canUndo) {
   clearTimeout(V.tt);
   V.tt = setTimeout(() => $('#toast').classList.add('hide'), 5000);
 }
-export function ask(t, m, ok) {
+export function ask(t, m, ok, no) {
   return new Promise(r => {
     $('#cft').textContent = t;
     $('#cfm').textContent = m;
     $('#cfok').textContent = ok;
+    $('#cfno').textContent = no || 'Abbrechen';
     $('#cf').classList.remove('hide');
     const done = v => {
       $('#cf').classList.add('hide');

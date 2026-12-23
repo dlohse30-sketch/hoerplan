@@ -81,6 +81,7 @@ export function mk(o) {
     giftOrd: Number.isFinite(+o.giftOrd) && +o.giftOrd > 0 ? +o.giftOrd : 0 /* eigene Reihenfolge beim Teilen */,
     giftFrom: str(o.giftFrom).slice(0, 80),
     giftAt: /^\d{4}-\d\d-\d\d$/.test(o.giftAt || '') ? o.giftAt : '',
+    thankAt: /^\d{4}-\d\d-\d\d$/.test(o.thankAt || '') ? o.thankAt : '' /* Danke gesagt am */,
     rating: int(o.rating, 0, 5, 0),
     note: str(o.note),
     done: /^\d{4}-\d\d-\d\d$/.test(o.done || '') ? o.done : '',
@@ -134,6 +135,7 @@ export const S = {
   cpz: {a: -1, b: -1} /* Audible-Abo pausiert von Monat a bis b */,
   spdH: [] /* Verlauf der Hörgeschwindigkeit: [[Datum, Wert], …] */,
   gopt: {len: true, link: true, ed: true} /* Wunschliste teilen: Längen, Links, „genau diese Ausgabe“ */,
+  thg: {} /* Danke: eigene Anrede je Person {name klein: Anrede} */,
   gl: {} /* benannte Wunschlisten: {id: {n: Name, o: [Reihenfolge], x: [nicht dabei], t, del}} */,
   glCur: 'std',
   pcov: true /* Cover im Plan zeigen */,
@@ -188,6 +190,11 @@ export function loadExtra(d) {
   if (typeof d.pcov === 'boolean') S.pcov = d.pcov;
   logFixMerge(d.logFix);
   if (typeof d.glCur === 'string' && /^[a-z0-9]{1,20}$/.test(d.glCur)) S.glCur = d.glCur;
+  if (d.thg && typeof d.thg === 'object' && !Array.isArray(d.thg)) {
+    const o = {...S.thg};
+    for (const k in d.thg) if (typeof d.thg[k] === 'string') o[String(k).slice(0, 80)] = d.thg[k].slice(0, 120);
+    S.thg = o;
+  }
   if (d.gopt && typeof d.gopt === 'object')
     S.gopt = {len: d.gopt.len !== false, link: d.gopt.link !== false, ed: d.gopt.ed !== false};
   if (typeof d.fill === 'boolean') S.fill = d.fill;
@@ -253,6 +260,7 @@ export const extraOut = () => ({
   cpz: S.cpz,
   spdH: S.spdH,
   gopt: S.gopt,
+  thg: S.thg,
   gl: S.gl,
   glCur: S.glCur,
   pcov: S.pcov,

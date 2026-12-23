@@ -203,9 +203,11 @@ export const GUIDE = [
       'Unter 🔖 → „🎁 Wünsche“ siehst du alle Wünsche.',
       '„Wunschliste teilen“ zeigt Bild und Text; die Reihenfolge änderst du dort mit ↑ ↓. „Teilen“ öffnet z. B. WhatsApp.',
       'Bekommen? Im Buch „🎁 Geschenkt bekommen“ tippen und auf Wunsch eintragen, von wem und wann. Das Buch gilt dann als vorhanden.',
-      'Unter 🔖 → „💝 Bekommen“ siehst du alle Geschenke nach Personen – auf Wunsch nur ein Jahr – und mit „💝 Danke-Bild“ ein Dankeschön zum Teilen.'
+      'Unter 🔖 → „💝 Bekommen“ siehst du alle Geschenke nach Personen – auf Wunsch nur ein Jahr – und mit „💝 Danke“ ein Dankeschön als Bild und Text zum Teilen.'
     ],
     tip: [
+      'Im Danke-Fenster wählst du, wofür du dich bedankst: „Noch ohne Danke“, ein bestimmter Geschenktag oder einzelne Bücher per Häkchen. Die Anrede merkt sich die App je Person.',
+      'Nach dem Teilen fragt die App „Danke gesagt?“ – mit „Ja“ merkt sie sich die Bücher, und beim nächsten Danke sind sie nicht mehr vorgewählt. Im Buch lässt sich „bedankt“ auch von Hand setzen oder zurücknehmen.',
       'Beim Eintragen schlägt die App schon verwendete Namen vor; „christina“ wird so automatisch zu „Christina“. Name oder Datum später ändern: im Buch auf „ändern“ neben dem Geschenk tippen.',
       'Im Plan findet die Suche auch, wer dir ein Buch geschenkt hat. In der Tabelle (⚙ → Ausgeben) stehen die Spalten „Geschenk von“ und „Geschenkt am“.',
       '„Deine Listen“ zeigt alle Wunschlisten mit der Zahl der Wünsche – antippen öffnet die Liste zum Ansehen und Teilen.',

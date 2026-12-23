@@ -1,7 +1,6 @@
 /* Hörplan – merkliste: Bücher ohne Monat („irgendwann hören“).
    Sie liegen im Platzhalter-Monat WK, sind fest (pinned) und zählen nirgends als geplant. */
-import {glLists, gotHTML, isGot, thankCard} from './wunsch.js';
-import {showCard} from './auswertung.js';
+import {glLists, gotHTML, isGot, thankShare} from './wunsch.js';
 import {giftOrdered} from './wunsch.js';
 import {covImg} from './cover.js';
 import {giftDetails} from './wunsch.js';
@@ -178,7 +177,7 @@ export function init() {
     }
     const gt = e.target.closest('[data-gthank]');
     if (gt) {
-      showCard(thankCard(gt.dataset.gthank, V.gotY || 0));
+      thankShare(gt.dataset.gthank);
       return;
     }
     if (e.target.id === 'gopen') {

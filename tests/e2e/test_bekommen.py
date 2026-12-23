@@ -20,7 +20,7 @@ def test_bekommen_ansicht_und_danke(app):
     assert txt.index('Christina') < txt.index('Oma')                       # meiste Geschenke zuerst
     pg.click('[data-gy="2026"]'); pg.wait_for_timeout(150)
     assert pg.ev("document.querySelectorAll('#vwish .gotg .wrow').length") == 2   # Sturmklänge war 2025
-    pg.click('[data-gthank="Christina"]'); pg.wait_for_timeout(1500)
+    pg.click('[data-gthank="Christina"]'); pg.wait_for_timeout(1200)
     assert 'Danke, Christina!' in pg.ev("document.querySelector('#sh2').textContent")
     assert pg.ev("!!document.querySelector('#sh2 .cardimg')")
 
@@ -49,3 +49,29 @@ def test_suche_und_tabelle(app):
     pg.ev("t=>{hp.importCsv(t)}", csv.replace('Christina;23.12.2026', 'Mama;24.12.2026')); pg.wait_for_timeout(150)
     pg.click('#cfok'); pg.wait_for_timeout(300)
     assert pg.ev("[hp.find('a').giftFrom,hp.find('a').giftAt]") == ['Mama', '2026-12-24']
+
+
+def test_danke_auswahl_und_merken(app):
+    pg = app(); setup(pg)
+    pg.ev("hp.thankShare('Christina')"); pg.wait_for_timeout(600)
+    # vorgewählt: alle noch ohne Danke (beide)
+    assert pg.ev("[...document.querySelectorAll('#tsel [data-tx]')].filter(x=>x.checked).length") == 2
+    pg.click('[data-tq="2026-12-23"]'); pg.wait_for_timeout(300)                 # nur ein Geschenktag
+    assert pg.ev("[...document.querySelectorAll('#tsel [data-tx]')].filter(x=>x.checked).map(x=>x.dataset.tx)") == ['a']
+    assert '„Elantris“' in pg.ev("document.querySelector('#ttext').textContent")
+    pg.fill('#tgreet', 'Liebe Christina,'); pg.wait_for_timeout(100)
+    assert pg.ev("document.querySelector('#ttext').textContent").startswith('Liebe Christina,')
+    pg.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+    pg.click('#tcopy'); pg.wait_for_timeout(300)
+    assert 'Danke gesagt?' in pg.ev("document.querySelector('#cft').textContent")
+    assert pg.ev("document.querySelector('#cfno').textContent") == 'Später'
+    pg.click('#cfok'); pg.wait_for_timeout(300)
+    assert pg.ev("hp.find('a').thankAt") == pg.ev('hp.today()') and not pg.ev("hp.find('b').thankAt")
+    # beim nächsten Mal nur noch Sturmklänge vorgewählt, Anrede gemerkt
+    pg.ev("hp.thankShare('Christina')"); pg.wait_for_timeout(400)
+    assert pg.ev("[...document.querySelectorAll('#tsel [data-tx]')].filter(x=>x.checked).map(x=>x.dataset.tx)") == ['b']
+    assert pg.ev("document.querySelector('#tgreet').value") == 'Liebe Christina,'
+    pg.ev('hp.closeSheet2()')
+    assert 'Bedankt am' in pg.ev("hp.outCsv({w:'plan'})")
+    pg.ev("hp.openSheet('a')"); pg.wait_for_timeout(150)
+    assert 'bedankt am' in pg.ev("document.querySelector('#shc').textContent")

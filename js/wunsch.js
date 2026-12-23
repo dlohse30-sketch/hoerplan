@@ -1,5 +1,6 @@
 /* Hörplan – wunsch: Wunschliste (🎁) aus allen noch nicht vorhandenen Büchern, Teilen als Bild und Text,
    „Geschenkt bekommen“. Die Reihenfolge fürs Teilen (giftOrd) gilt nur hier, Plan und Merkliste bleiben unberührt. */
+import {drawCard} from './auswertung.js';
 import {covImg} from './cover.js';
 import {ask} from './fenster.js';
 import {covOf} from './cover.js';
@@ -424,14 +425,14 @@ export function gotHTML() {
   return `<p class="meta">${n} ${n === 1 ? 'Buch' : 'Bücher'} geschenkt bekommen${y ? ' ' + y : ''}.</p>
   ${ys.length ? `<div class="chips">${[0, ...ys].map(v => `<button class="chip" data-gy="${v}" aria-pressed="${v === y}">${v || 'Alle Jahre'}</button>`).join('')}</div>` : ''}
   ${G.map(
-    g => `<div class="gotg"><div class="gotn"><span><b>${esc(g.n)}</b><small class="meta"> · ${g.L.length} ${g.L.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(g.L.reduce((s, b) => s + (b.min || 0), 0) / 60)} Std.</small></span>${g.n === GOT_NONE ? '' : `<button type="button" class="btn sm" data-gthank="${esc(g.n)}">💝 Danke-Bild</button>`}</div>
-    <div class="wl">${g.L.map(b => `<div class="row wrow" data-wid="${esc(b.id)}">${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, b.giftAt ? fdate(b.giftAt) : '', gotState(b)].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div></div>`
+    g => `<div class="gotg"><div class="gotn"><span><b>${esc(g.n)}</b><small class="meta"> · ${g.L.length} ${g.L.length === 1 ? 'Buch' : 'Bücher'} · ${Math.round(g.L.reduce((s, b) => s + (b.min || 0), 0) / 60)} Std.${g.n !== GOT_NONE && g.L.some(b => !b.thankAt) ? ` · ${g.L.filter(b => !b.thankAt).length} noch ohne Danke` : ''}</small></span>${g.n === GOT_NONE ? '' : `<button type="button" class="btn sm" data-gthank="${esc(g.n)}">💝 Danke</button>`}</div>
+    <div class="wl">${g.L.map(b => `<div class="row wrow" data-wid="${esc(b.id)}">${covImg(b.id, 'cvs')}<button class="rb" data-wopen><b>${esc(b.title || 'Ohne Titel')}</b><small>${esc([b.author, b.giftAt ? fdate(b.giftAt) : '', gotState(b), b.thankAt ? '💝 bedankt' : ''].filter(Boolean).join(' · '))}</small></button></div>`).join('')}</div></div>`
   ).join('')}
   <p class="meta">Name oder Datum ändern: im Buch auf „ändern“ neben dem Geschenk tippen.</p>`;
 }
-export function thankCard(name, y = 0) {
+export function thankCard(name, y = 0, ids = null) {
   const g = gotGroups(y).find(x => x.n.toLowerCase() === String(name).toLowerCase());
-  const L = g ? g.L : [],
+  const L = ids ? ids.map(find).filter(Boolean) : g ? g.L : [],
     done = L.filter(b => b.status === 'done'),
     best = Math.max(0, ...done.map(b => b.rating || 0));
   return {
@@ -448,6 +449,103 @@ export function thankCard(name, y = 0) {
     listTitle: 'Deine Geschenke',
     foot: `Erstellt mit Hörplan – Planen. Hören. Abhaken. · ${fdate(today())}`
   };
+}
+/* ---------- Danke sagen: Auswahl, Bild und Text, gemerkt pro Buch ---------- */
+const andList = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1]);
+export const thankGreet = name => S.thg[String(name).toLowerCase()] || `Hallo ${name},`;
+export function thankText(name, L) {
+  const t = L.map(b => `„${b.title}“`),
+    heard = L.filter(b => b.status === 'done');
+  let s = `${thankGreet(name)}\n\nvielen Dank für ${andList(t)}! Ich habe mich sehr darüber gefreut.`;
+  if (heard.length)
+    s += `\n\n${heard.length === 1 ? 'Schon gehört' : 'Schon gehört'}: ${andList(heard.map(b => `„${b.title}“${b.rating ? ' ' + '★'.repeat(b.rating) : ''}`))}.`;
+  return s;
+}
+let tTimer = 0;
+export function thankShare(name) {
+  const g = gotGroups(0).find(x => x.n.toLowerCase() === String(name).toLowerCase());
+  if (!g) return;
+  const open = g.L.filter(b => !b.thankAt);
+  sheetOnly('tsh');
+  V.tsh = {n: g.n, sel: new Set((open.length ? open : g.L).map(b => b.id)), q: open.length ? 'open' : 'all'};
+  openSheet2(`<h3>💝 Danke, ${esc(g.n)}!</h3>
+  <div id="timg" class="gimgs"><p><span class="spin"></span></p></div>
+  <label class="f" for="tgreet">Anrede</label><input type="text" id="tgreet" maxlength="120" value="${esc(thankGreet(g.n))}">
+  <pre class="ttext" id="ttext"></pre>
+  <span class="lbl">Welche Geschenke?</span><div class="chips" id="tq"></div>
+  <ul class="dl tsel" id="tsel"></ul>
+  <div class="acts"><button class="btn pri" id="tshare">Teilen</button><button class="btn" id="tcopy">Nur Text kopieren</button><button class="btn" id="tsave">Bild speichern</button><button class="btn" data-close>Schließen</button></div>
+  <p class="meta">Danach fragt die App, ob du dich bedankt hast – diese Bücher sind beim nächsten Mal nicht mehr vorgewählt.</p>`);
+  thankRefresh();
+}
+export function thankRefresh() {
+  const t = V.tsh;
+  if (!t) return;
+  const g = gotGroups(0).find(x => x.n.toLowerCase() === t.n.toLowerCase());
+  if (!g) return;
+  const dates = [...new Set(g.L.map(b => b.giftAt).filter(Boolean))].sort().reverse(),
+    nOpen = g.L.filter(b => !b.thankAt).length;
+  $('#tq').innerHTML = [
+    nOpen ? ['open', `Noch ohne Danke (${nOpen})`] : null,
+    ...dates.map(d => [d, `${fdate(d)} (${g.L.filter(b => b.giftAt === d).length})`]),
+    ['all', `Alle (${g.L.length})`]
+  ]
+    .filter(Boolean)
+    .map(([k, l]) => `<button type="button" class="chip" data-tq="${k}" aria-pressed="${t.q === k}">${esc(l)}</button>`)
+    .join('');
+  $('#tsel').innerHTML = g.L.map(
+    b =>
+      `<li class="${t.sel.has(b.id) ? '' : 'off'}"><label class="chk"><input type="checkbox" data-tx="${esc(b.id)}"${t.sel.has(b.id) ? ' checked' : ''}> <span><b>${esc(b.title)}</b><small class="meta"> · ${b.giftAt ? fdate(b.giftAt) : 'ohne Datum'}${b.thankAt ? ' · 💝 bedankt am ' + fdate(b.thankAt) : ''}</small></span></label></li>`
+  ).join('');
+  const L = g.L.filter(b => t.sel.has(b.id));
+  $('#ttext').textContent = L.length ? thankText(t.n, L) : 'Kein Buch ausgewählt.';
+  clearTimeout(tTimer);
+  tTimer = setTimeout(async () => {
+    if (!V.tsh || !$('#timg')) return;
+    if (!L.length) {
+      V.tsh.blob = null;
+      $('#timg').innerHTML = '<p class="meta">Kein Buch ausgewählt.</p>';
+      return;
+    }
+    const o = thankCard(
+      t.n,
+      0,
+      L.map(b => b.id)
+    );
+    let blob = null;
+    try {
+      blob = await drawCard(o);
+    } catch (e) {}
+    if (!V.tsh || !$('#timg')) return;
+    if (V.tsh.url) URL.revokeObjectURL(V.tsh.url);
+    V.tsh.blob = blob;
+    V.tsh.file = o.file;
+    V.tsh.url = blob ? URL.createObjectURL(blob) : '';
+    $('#timg').innerHTML = blob
+      ? `<img src="${V.tsh.url}" alt="Danke-Bild" class="cardimg">`
+      : '<p class="meta">Das Bild ist hier nicht möglich – der Text geht trotzdem.</p>';
+  }, 120);
+}
+async function thankDone() {
+  const t = V.tsh;
+  if (!t) return;
+  const L = [...t.sel].map(find).filter(Boolean);
+  if (!L.length) return;
+  if (
+    !(await ask(
+      'Danke gesagt?',
+      `${L.length === 1 ? `„${L[0].title}“` : L.length + ' Bücher'} als bedankt merken? Beim nächsten Danke an ${t.n} sind ${L.length === 1 ? 'es' : 'sie'} dann nicht mehr vorgewählt.`,
+      'Ja, bedankt',
+      'Später'
+    ))
+  )
+    return;
+  const d = today();
+  change(
+    () => L.forEach(b => (b.thankAt = d)),
+    `💝 ${L.length === 1 ? '1 Buch' : L.length + ' Bücher'} als bedankt gemerkt`
+  );
+  closeSheet2();
 }
 /* Geschenkt bekommen – auch zum Nachtragen oder Ändern von Name und Datum */
 export function giftedSheet(b) {
@@ -473,7 +571,73 @@ export function giftedSheet(b) {
 }
 
 export function init() {
+  $('#sh2').addEventListener('input', e => {
+    if (e.target.id !== 'tgreet' || !V.tsh) return;
+    S.thg[V.tsh.n.toLowerCase()] = e.target.value.slice(0, 120);
+    persist();
+    $('#ttext').textContent = (() => {
+      const g = gotGroups(0).find(x => x.n.toLowerCase() === V.tsh.n.toLowerCase()),
+        L = g ? g.L.filter(b => V.tsh.sel.has(b.id)) : [];
+      return L.length ? thankText(V.tsh.n, L) : 'Kein Buch ausgewählt.';
+    })();
+  });
   $('#sh2').addEventListener('click', async e => {
+    if (V.tsh) {
+      const q = e.target.closest('[data-tq]');
+      if (q) {
+        const g = gotGroups(0).find(x => x.n.toLowerCase() === V.tsh.n.toLowerCase()),
+          k = q.dataset.tq;
+        V.tsh.q = k;
+        V.tsh.sel = new Set(
+          g.L.filter(b => (k === 'all' ? true : k === 'open' ? !b.thankAt : b.giftAt === k)).map(b => b.id)
+        );
+        thankRefresh();
+        return;
+      }
+      const tx = e.target.closest('[data-tx]');
+      if (tx) {
+        if (tx.checked) V.tsh.sel.add(tx.dataset.tx);
+        else V.tsh.sel.delete(tx.dataset.tx);
+        V.tsh.q = '';
+        thankRefresh();
+        return;
+      }
+      if (e.target.id === 'tcopy' || e.target.id === 'tshare' || e.target.id === 'tsave') {
+        const g = gotGroups(0).find(x => x.n.toLowerCase() === V.tsh.n.toLowerCase()),
+          L = g ? g.L.filter(b => V.tsh.sel.has(b.id)) : [];
+        if (!L.length) return toast('Erst mindestens ein Buch auswählen');
+        const text = thankText(V.tsh.n, L),
+          blob = V.tsh.blob;
+        let ok = false;
+        if (e.target.id === 'tcopy')
+          try {
+            await navigator.clipboard.writeText(text);
+            toast('Text kopiert');
+            ok = true;
+          } catch (x) {
+            toast('Kopieren nicht möglich');
+          }
+        if (e.target.id === 'tsave' && blob)
+          try {
+            await LOCAL_DL.save({filename: V.tsh.file, data: blob});
+            ok = true;
+          } catch (x) {}
+        if (e.target.id === 'tshare') {
+          try {
+            const files = blob ? [new File([blob], V.tsh.file, {type: 'image/png'})] : [];
+            if (files.length && navigator.canShare && navigator.canShare({files})) await navigator.share({files, text});
+            else if (navigator.share) await navigator.share({text});
+            else {
+              await navigator.clipboard.writeText(text);
+              toast('Teilen geht hier nicht – Text kopiert');
+            }
+            ok = true;
+          } catch (x) {}
+        }
+        if (ok) thankDone();
+        return;
+      }
+    }
     const gn = e.target.closest('[data-gname]');
     if (gn && $('#gfrom')) {
       $('#gfrom').value = gn.dataset.gname;

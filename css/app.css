@@ -422,3 +422,4 @@ nav.tabs .wrap{gap:2px}nav.tabs button{font-size:14px}nav.tabs button.tgear{flex
 .gotg{margin-top:18px}.gotn{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.gotn b{font-size:17px}
 .gfc{margin-top:8px}
 #wmode{gap:5px}#wmode .chip{padding-left:11px;padding-right:11px;font-size:14px}
+.ttext{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:10px 0}.tsel li.off{opacity:.55}.tsel .chk{margin-top:0;font-weight:600}
