@@ -168,6 +168,7 @@ export const GUIDE = [
       'Bücher mit „Fest in diesem Monat“ bleiben beim Umplanen, wo sie sind.',
       'In der Vorschau kannst du einen Abstand zwischen Bänden einer Reihe verlangen (1 oder 2 andere Bücher dazwischen) und Lücken aus der Merkliste füllen lassen.',
       'Mit ⋮⋮ ziehst du ein Buch an eine andere Stelle; mit ‹ › blätterst du durch die Monate.',
+      '„AUD ✓“ bzw. „SPO ✓“ heißt: Das Buch ist schon vorhanden. Links steht das Cover (ausschaltbar unter ⚙ → Darstellung).',
       'Ein Sammelband mit mehreren Büchern? Beim Import „Sammelband – aufteilen“ anhaken oder im Buch „Aufteilen“ tippen. Die Liste der Bücher mit Längen kannst du per Screenshot oder als Text übernehmen (z. B. von einer Webseite). Jedes Buch wird einzeln geplant, die Restzeit aus Audible verteilt die App automatisch.',
       'Hörgeschwindigkeit, Audible-Guthaben (auch eine Abo-Pause), Spotify-Stunden und den Tag, an dem sie sich erneuern, stellst du in ⚙ ein.',
       '↶ oben macht die letzte Änderung rückgängig.'

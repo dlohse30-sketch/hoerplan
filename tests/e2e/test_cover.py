@@ -109,3 +109,20 @@ def test_mehrere_screenshots_mit_detailseite(app, shot):
     pg.set_input_files('#impf', [shot[0], shot[0]]); pg.wait_for_selector('#impgo', timeout=10000)
     t = pg.ev("document.querySelector('#sh2 .chg').textContent")
     assert 'Erster Titel' in t and 'Zweiter Titel' in t and 'Die Brücke' in t
+
+
+def test_cover_im_plan(app):
+    pg = app(); pg.ev('hp.S.gam=false')
+    add_books(pg, [{'id': 'p1', 'title': 'Mit Bild', 'min': 300, 'src': 'aud', 'owned': True, **ym(pg, 0)},
+                   {'id': 'p2', 'title': 'Ohne Bild', 'min': 300, 'src': 'spo', **ym(pg, 0)}])
+    pg.ev("hp.covSet('p1','data:image/jpeg;base64,AAAA')"); pg.wait_for_timeout(100)
+    pg.ev("hp.render()")
+    assert pg.ev("!!document.querySelector('.row[data-id=p1] img.cvp')")
+    assert pg.ev("!!document.querySelector('.row[data-id=p2] .cvp.cvn')")              # Platzhalter
+    assert 'AUD ✓' in pg.ev("document.querySelector('.row[data-id=p1]').textContent")
+    assert 'vorhanden' not in pg.ev("document.querySelector('.row[data-id=p1] .meta').textContent")
+    pg.ev("document.querySelector('.row[data-id=p1] .cvw').click()"); pg.wait_for_timeout(100)
+    assert pg.ev("document.querySelector('#f_t').value") == 'Mit Bild'                  # Cover antippen öffnet das Buch
+    pg.click('#f_cancel')
+    pg.ev("hp.showTab('set');document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.uncheck('#pcov'); pg.ev("hp.showTab('plan')"); pg.wait_for_timeout(100)
+    assert not pg.ev("!!document.querySelector('#list .cvp')")

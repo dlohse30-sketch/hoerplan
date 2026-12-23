@@ -926,6 +926,11 @@ export function init() {
       openSheet(null, {year: view.y, month: view.m});
     }
   });
+  $('#pcov').addEventListener('change', e => {
+    S.pcov = e.target.checked;
+    persist();
+    render();
+  });
   $('#spd').addEventListener('input', e => {
     S.speed = Math.round(+e.target.value * 100) / 100;
     speedLog();

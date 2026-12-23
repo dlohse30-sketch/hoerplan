@@ -135,7 +135,8 @@ export const S = {
   spdH: [] /* Verlauf der Hörgeschwindigkeit: [[Datum, Wert], …] */,
   gopt: {len: true, link: true, ed: true} /* Wunschliste teilen: Längen, Links, „genau diese Ausgabe“ */,
   gl: {} /* benannte Wunschlisten: {id: {n: Name, o: [Reihenfolge], x: [nicht dabei], t, del}} */,
-  glCur: 'std'
+  glCur: 'std',
+  pcov: true /* Cover im Plan zeigen */
 };
 export function loadExtra(d) {
   if (!d) return;
@@ -183,6 +184,7 @@ export function loadExtra(d) {
     }
     S.gl = o;
   }
+  if (typeof d.pcov === 'boolean') S.pcov = d.pcov;
   if (typeof d.glCur === 'string' && /^[a-z0-9]{1,20}$/.test(d.glCur)) S.glCur = d.glCur;
   if (d.gopt && typeof d.gopt === 'object')
     S.gopt = {len: d.gopt.len !== false, link: d.gopt.link !== false, ed: d.gopt.ed !== false};
@@ -230,7 +232,8 @@ export const extraOut = () => ({
   spdH: S.spdH,
   gopt: S.gopt,
   gl: S.gl,
-  glCur: S.glCur
+  glCur: S.glCur,
+  pcov: S.pcov
 });
 export function loadPace(d) {
   if (!d) return;

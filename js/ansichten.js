@@ -1,4 +1,5 @@
 /* Hörplan – ansichten */
+import {covOf} from './cover.js';
 import {hlHTML, tempoHTML, wdHTML} from './verlauf.js';
 import {renderWish} from './merkliste.js';
 import {isWish} from './grundlagen.js';
@@ -194,21 +195,24 @@ export function rowHTML(b) {
   const ss = serKey(b) && serStats()[serKey(b)];
   const sc = SRC.find(x => x[0] === b.src);
   const tags =
-    (sc ? `<span class="tag src-${sc[0]}">${sc[2]}</span>` : '') +
+    (sc
+      ? `<span class="tag src-${sc[0]}"${b.owned ? ` title="vorhanden" aria-label="${sc[1]}, vorhanden"` : ''}>${sc[2]}${b.owned ? ' ✓' : ''}</span>`
+      : b.owned
+        ? '<span class="tag">✓ vorhanden</span>'
+        : '') +
     (b.round > 1 ? `<span class="tag">${b.round}. Mal</span>` : '') +
     (ss && ss.total > 1 ? `<span class="tag">Reihe ${ss.done}/${ss.total}</span>` : '') +
     (QPS.has(b.id)
       ? '<span class="tag qtag" title="gehört zur Monatsaufgabe „Monatsplan schaffen“">🎯 Aufgabe</span>'
       : '') +
     (b.pinned ? '<span class="tag">fest</span>' : '') +
-    (b.owned ? '<span class="tag">vorhanden</span>' : '') +
     (b.gift && !b.owned ? '<span class="tag" title="auf der Wunschliste">🎁</span>' : '') +
     (b.src === 'spo' && b.spoT === 'album' && !b.owned ? '<span class="tag">Album</span>' : '') +
     (st === 'run' ? '<span class="tag">läuft</span>' : '') +
     (st === 'pause' ? '<span class="tag">pausiert</span>' : '') +
     (st === 'dnf' ? '<span class="tag">abgebrochen</span>' : '') +
     (b.rating ? '<span class="tag">' + '★'.repeat(b.rating) + '</span>' : '');
-  return `<div class="row ${st}${is.lvl ? ' iss' + is.lvl : ''}" data-id="${esc(b.id)}"><button class="grip" data-grip aria-label="Verschieben: ziehen oder Pfeiltaste hoch/runter">⋮⋮</button><button class="ck" data-ck aria-pressed="${st === 'done'}" aria-label="${st === 'done' ? 'Wieder als offen markieren' : 'Als gehört abhaken'}"><span>${st === 'done' ? '✓' : ''}</span></button><button class="bd" data-ed><strong>${esc(b.title)}</strong><span class="meta">${meta}${tags}</span>${st === 'run' ? `<span class="pb"><i style="width:${pct}%"></i></span>` : ''}</button>${st === 'run' ? '<button class="stb" data-stand>Stand</button>' : ''}</div>`;
+  return `<div class="row ${st}${is.lvl ? ' iss' + is.lvl : ''}" data-id="${esc(b.id)}"><button class="grip" data-grip aria-label="Verschieben: ziehen oder Pfeiltaste hoch/runter">⋮⋮</button><button class="ck" data-ck aria-pressed="${st === 'done'}" aria-label="${st === 'done' ? 'Wieder als offen markieren' : 'Als gehört abhaken'}"><span>${st === 'done' ? '✓' : ''}</span></button>${S.pcov ? (covOf(b.id) ? `<span class="cvw" data-ed aria-hidden="true"><img src="${covOf(b.id)}" alt="" class="cv cvp" loading="lazy"></span>` : '<span class="cvw" data-ed aria-hidden="true"><span class="cv cvp cvn">🎧</span></span>') : ''}<button class="bd" data-ed><strong>${esc(b.title)}</strong><span class="meta">${meta}${tags}</span>${st === 'run' ? `<span class="pb"><i style="width:${pct}%"></i></span>` : ''}</button>${st === 'run' ? '<button class="stb" data-stand>Stand</button>' : ''}</div>`;
 }
 export function renderList() {
   const el = $('#list');
@@ -494,6 +498,7 @@ export function renderStats() {
 
 /* ---------- Einstellungen ---------- */
 export function renderSet() {
+  if ($('#pcov')) $('#pcov').checked = S.pcov !== false;
   try {
     $('#srcset').innerHTML = srcSetHTML();
   } catch (e) {}

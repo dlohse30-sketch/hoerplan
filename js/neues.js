@@ -6,6 +6,17 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-21',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Cover jetzt auch im Plan – bei Büchern ohne Cover steht ein Platzhalter. Antippen öffnet das Buch. Ausschalten: ⚙ → Darstellung.',
+        go: {tab: 'set', open: 'Darstellung'}
+      },
+      {t: 'Platz gespart: Statt „vorhanden“ steht jetzt ein Häkchen an der Quelle, z. B. „AUD ✓“.'}
+    ]
+  },
+  {
     v: '2026-12-23-20',
     d: '2026-12-23',
     p: [
