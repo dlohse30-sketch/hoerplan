@@ -78,3 +78,21 @@ def test_anleitung_zeigen_springt_an_die_stelle(app):
         pg.ev("hp.showTab('set');document.querySelector('#setguide').open=true")
         pg.ev(f"document.querySelectorAll('#guide [data-ggo]')[{i-1}].click()"); pg.wait_for_timeout(150)
         assert pg.ev('hp.tab') == tab
+
+
+def test_beispieldaten_vollstaendig(app):
+    """Die Beispieldatei zeigt alle Bereiche: Merkliste, Wünsche mit eigener Liste, Cover, Gedanken, Sprecher."""
+    pg = app()
+    pg.ev("hp.covSet('echt','data:image/jpeg;base64,AAAA')"); pg.wait_for_timeout(100)
+    pg.ev('hp.demoStart()'); pg.wait_for_function('window.hp && hp.S.books.length>20'); pg.ev('hp.closeSheet2()')
+    pg.wait_for_timeout(500)
+    assert pg.ev('hp.wishList().length') == 5                            # Merkliste bleibt Merkliste (kein Datumsversatz)
+    assert pg.ev('hp.giftList().length') >= 5
+    assert any(l['n'] == 'Für Oma' for l in pg.ev('Object.values(hp.S.gl)'))
+    assert pg.ev("hp.S.books.filter(b=>b.thought).length") >= 3
+    assert pg.ev("hp.S.books.filter(b=>!b.narrator).length") == 0
+    assert pg.ev("hp.S.books.every(b=>!!hp.covOf(b.id))")                 # Beispiel-Cover …
+    assert not pg.ev("hp.covOf('echt')")                                   # … im eigenen Speicher, getrennt von deinen
+    pg.click('#demoend'); pg.wait_for_timeout(1200); pg.wait_for_function('window.hp && hp.S')
+    pg.wait_for_timeout(400)
+    assert pg.ev("hp.covOf('echt')") and not pg.ev("hp.covOf('h0')")

@@ -6,6 +6,19 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-27',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Ausprobieren zeigt jetzt alles: Die Beispieldaten haben Cover, eine Merkliste, Wünsche mit eigener Liste „Für Oma“, Gedanken bei den Highlights, Sprecher·innen und eine pausierte Reihe.',
+        go: {tab: 'set', open: 'Ausprobieren'}
+      },
+      {
+        t: 'Die Beispiel-Cover liegen in einem eigenen Speicher und kommen nie zu deinen echten Covern.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-26',
     d: '2026-12-23',
     p: [

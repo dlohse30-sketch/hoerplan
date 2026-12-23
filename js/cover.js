@@ -1,7 +1,7 @@
 /* Hörplan – cover: Cover aus Screenshots der Detailseite ausschneiden und als kleines Bild speichern.
    Die Bilder liegen im eigenen Bildspeicher des Browsers (IndexedDB), getrennt vom Plan, und werden
    über eine eigene Datei im versteckten Drive-Ordner abgeglichen. */
-import {S} from './grundlagen.js';
+import {DEMO, S} from './grundlagen.js';
 import {V} from './zustand.js';
 
 export const CSIZE = 160,
@@ -13,7 +13,8 @@ export function covDb() {
   if (!dbP)
     dbP = new Promise((ok, no) => {
       try {
-        const r = indexedDB.open('hoerplan-cover', 1);
+        /* Probemodus: eigener Bildspeicher, damit Beispiel-Cover nie zu deinen echten kommen */
+        const r = indexedDB.open(DEMO ? 'hoerplan-cover-demo' : 'hoerplan-cover', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('c');
         r.onsuccess = () => ok(r.result);
         r.onerror = () => no(r.error);

@@ -1,7 +1,7 @@
 /* Hörplan – probe: Probemodus mit Beispieldaten und Zurücksetzen */
 import {V} from './zustand.js';
 import {LOCAL_DL} from './geraet.js';
-import {$, DEMO, LS, S, markDel, today, undoStack} from './grundlagen.js';
+import {$, DEMO, LS, S, WM, WY, markDel, today, undoStack} from './grundlagen.js';
 import {ask, closeSheet2, openSheet2, sheetOnly, toast} from './fenster.js';
 import {S_DEF, saveLocal} from './speichern.js';
 import {render} from './ansichten.js';
@@ -16,6 +16,7 @@ export async function demoStart() {
     const d = await r.json();
     if (!d || !Array.isArray(d.books)) throw 0;
     demoShift(d);
+    if (d.covers && typeof d.covers === 'object') await demoCovers(d.covers);
     const p = {...(d.set || {}), books: d.books, speed: +d.speed || 1, onb: true};
     localStorage.setItem('hoerplan.demo', JSON.stringify(p));
     sessionStorage.setItem('hpDemo', '1');
@@ -23,6 +24,33 @@ export async function demoStart() {
   } catch (e) {
     toast('Die Beispieldaten konnten nicht geladen werden');
   }
+}
+/* Beispiel-Cover in den eigenen Bildspeicher des Probemodus legen (vorher leeren) */
+export function demoCovers(c) {
+  return new Promise(ok => {
+    try {
+      const r = indexedDB.open('hoerplan-cover-demo', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('c');
+      r.onerror = () => ok();
+      r.onsuccess = () => {
+        const tx = r.result.transaction('c', 'readwrite'),
+          st = tx.objectStore('c'),
+          t = Date.now();
+        st.clear();
+        for (const k in c) {
+          const d = typeof c[k] === 'string' ? c[k] : c[k] && c[k].d;
+          if (typeof d === 'string' && d.startsWith('data:image/')) st.put({d, t}, k);
+        }
+        tx.oncomplete = () => {
+          r.result.close();
+          ok();
+        };
+        tx.onerror = () => ok();
+      };
+    } catch (e) {
+      ok();
+    }
+  });
 }
 /* Beispieldaten stammen vom 15.12.2026: alle Daten so verschieben, dass sie zum heutigen Tag passen */
 export function demoShift(d) {
@@ -42,7 +70,7 @@ export function demoShift(d) {
     if (b.status === 'done' && b.done) {
       b.year = +b.done.slice(0, 4);
       b.month = +b.done.slice(5, 7);
-    } else if (b.year && b.month) {
+    } else if (b.year && b.month && !(b.year === WY && b.month === WM)) {
       const k = b.year * 12 + b.month - 1 + M;
       b.year = Math.floor(k / 12);
       b.month = (k % 12) + 1;
