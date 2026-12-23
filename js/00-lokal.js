@@ -167,7 +167,15 @@ function parseStandText(text,books){
     let t=null;
     for(let j=i-1;j>=Math.max(0,i-3)&&!t;j--){const m=L[j].match(/^(.{4,}?)\s*[-–:|]\s*(chapter|kapitel|teil|part|track)\b/i);if(m)t=m[1].trim()}
     if(!t)for(let j=i-1;j>=Math.max(0,i-3);j--){if(/narrated by|and more|gelesen von|und mehr|^[A-ZÄÖÜ ,.!&]+$/.test(L[j]))continue;if(!hpIsTitle(L[j].replace(/\.{2,}|…/g,'')))continue;const c=L[j].replace(/\.{2,}|…/g,'').replace(/\s*\d+\s*$/,'').trim();if(hpIsTitle(c)&&!hpJunk(c)){t=c;break}}
-    const b=(t&&hpMatch(t,books))||hpScan(text,books);
+    let b=(t&&hpMatch(t,books))||hpScan(text,books);
+    /* Sammelband im Player: Der Kapiteltitel läuft als Laufschrift, oft ist nur ein Wort sichtbar („Wardrobe - Chapter 4“) */
+    if(!b){const col=books.filter(x=>/^col:/.test(x.id));
+      if(col.length){const ws=hpNorm(t||'').split(' ').filter(w=>w.length>=5);
+        const hit=col.filter(x=>ws.some(w=>(' '+hpNorm(x.title)+' ').includes(' '+w+' ')));
+        if(hit.length&&new Set(hit.map(x=>x.id)).size===1)b=hit[0];
+        else if(/chapter|kapitel|teil|part/i.test(text)){const ids=[...new Set(col.map(x=>x.id))];
+          const tot=id=>Math.max(...col.filter(x=>x.id===id).map(x=>x.min));
+          const ok=ids.filter(id=>R<=tot(id)&&col.some(x=>x.id===id&&x.status==='run'));if(ok.length===1)b=col.find(x=>x.id===ok[0]&&x.status==='run')}}}
     return{title:b?b.title:(t||'').replace(/\s*\(.*$/,'').trim()||null,author:null,lengthMin:null,remainingMin:R,matchId:b?b.id:null};
   }
   const any=L.map(hpDur).find(x=>x!==null);
