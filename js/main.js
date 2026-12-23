@@ -20,6 +20,7 @@ import * as m_anleitung from './anleitung.js';
 import * as m_neues from './neues.js';
 import * as m_drive from './drive.js';
 import * as m_probe from './probe.js';
+import * as m_einfach from './einfach.js';
 import * as m_sammelband from './sammelband.js';
 import * as m_merkliste from './merkliste.js';
 import * as m_verlauf from './verlauf.js';
@@ -45,6 +46,7 @@ for (const m of [
   m_neues,
   m_drive,
   m_probe,
+  m_einfach,
   m_sammelband,
   m_merkliste,
   m_verlauf,

@@ -34,10 +34,15 @@ export function sheetOnly(k) {
     } catch (e) {}
   }
 }
+export const close2Hooks = [];
 export function closeSheet2() {
   $('#ov2').classList.add('hide');
   document.body.style.overflow = '';
   sheetOnly('');
+  for (const f of close2Hooks)
+    try {
+      f();
+    } catch (e) {}
 }
 export function toast(msg, canUndo) {
   $('#tmsg').textContent = msg;

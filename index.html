@@ -22,6 +22,7 @@
   <div class="pace" id="pace"></div>
   <button class="nxt hide" id="nextb"></button>
   <button class="nxt achb hide" id="achb"></button>
+  <div class="fsb hide" id="fsb"></div>
   <details id="hdet" class="hdet"><summary>Details</summary><div class="pace" id="pace2"></div></details>
   <div class="hint hide" id="hint"><p id="hintx"></p><div class="acts"><button id="hintgo">Vorschau ansehen</button><button id="hintno">Später</button></div></div>
 </div></header>
@@ -52,11 +53,12 @@
 
   <section id="vset" class="vs set hide" role="tabpanel" aria-labelledby="tab-set">
     <h2>Einstellungen</h2>
+    <div class="box uibox" id="uibox"><b>Ansicht</b><div class="seg" id="uiseg" role="group" aria-label="Ansicht"><button type="button" class="chip" data-ui="simple" aria-pressed="false">Einfach</button><button type="button" class="chip" data-ui="all" aria-pressed="false">Alle Funktionen</button></div><p class="meta" id="uix"></p></div>
     <details class="setd"><summary><span class="st">Hörgeschwindigkeit</span><span class="sv" id="sv_spd"></span></summary><div class="sdb">
     <div class="spd"><input type="range" id="spd" min="0.8" max="2.5" step="0.05" aria-label="Hörgeschwindigkeit"><b id="spdv">1,0×</b></div>
     <p class="meta">Alle Restzeiten und das Tagespensum werden durch diesen Wert geteilt. Die Buchlängen in der Liste bleiben die Originallängen.</p>
     </div></details>
-    <details class="setd"><summary><span class="st">Darstellung</span></summary><div class="sdb">
+    <details class="setd adv"><summary><span class="st">Darstellung</span></summary><div class="sdb">
     <label class="chk"><input type="checkbox" id="pcov"> Cover im Plan zeigen</label>
     <p class="meta">Cover übernimmt die App beim Import einer Detailseite oder im Buch mit „Cover aus Screenshot“. Ohne Cover steht ein Platzhalter da.</p>
     </div></details>
@@ -68,10 +70,10 @@
     <div class="acts"><button class="btn pri" id="replan">Tempo einstellen und umplanen</button></div>
     <p class="meta">Wähle gemessenes Tempo (mit Korrektur), einen eigenen Wert pro Tag oder ein Zieldatum, dazu Monatsfaktoren für Ferien. Offene Bücher werden in ihrer Reihenfolge ab heute neu auf die Monate verteilt. Gehörte und als „fest“ markierte Bücher bleiben, wo sie sind. Du siehst vorher eine Vorschau.</p>
     </div></details>
-    <details class="setd"><summary><span class="st">Genres</span><span class="sv" id="sv_gn"></span></summary><div class="sdb">
+    <details class="setd adv"><summary><span class="st">Genres</span><span class="sv" id="sv_gn"></span></summary><div class="sdb">
     <p class="meta" id="gninfo">Das Genre trägst du beim Bearbeiten eines Buchs ein. Oben siehst du, ob noch Genres fehlen.</p>
     </div></details>
-    <details class="setd"><summary><span class="st">Import per Screenshot</span></summary><div class="sdb">
+    <details class="setd adv"><summary><span class="st">Import per Screenshot</span></summary><div class="sdb">
     <p class="meta" id="impinfo">Screenshots aus deiner Hörbuch-App (Bibliothek, Merkzettel, Detailseite, Player) werden direkt auf deinem Gerät gelesen (Texterkennung). Danach siehst du eine Vorschau und entscheidest, was übernommen wird. Beim ersten Mal lädt die Texterkennung einmalig ihre Sprachdaten.</p>
     <div class="acts"><span class="btn filebtn" id="impb2">Screenshots auswählen<input type="file" id="impf2" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="pasteb">Text einfügen</button></div>
     <p class="meta">„Text einfügen“: Auf Android kannst du in einem Screenshot oder mit Google Lens Text markieren und kopieren und ihn hier einfügen.</p>
@@ -80,7 +82,7 @@
     <div class="box"><b id="stt">…</b><p class="meta" id="sttx"></p></div>
     <div id="drvbox"></div>
     </div></details>
-    <details class="setd"><summary><span class="st">Erfolge</span><span class="sv" id="sv_gam"></span></summary><div class="sdb">
+    <details class="setd adv"><summary><span class="st">Erfolge</span><span class="sv" id="sv_gam"></span></summary><div class="sdb">
     <label class="chk"><input type="checkbox" id="gamon" checked> Erfolge aktiv (Feiern, Monats-Aufgaben und Joker)</label>
     <p class="meta" id="gpzst"></p>
     <p class="meta">Ausschalten pausiert die Erfolge: Pausierte Monate zählen nicht – keine Aufgaben, keine Ziehung, die Serie wächst nicht und reißt nicht, Joker bleiben im Lager. Die Pause gilt ab dem nächsten Monat, in den ersten 7 Tagen eines Monats auch für den laufenden. Fortsetzen funktioniert genauso. Stufen und Abzeichen laufen weiter.</p>
@@ -110,7 +112,7 @@
       <div class="rsl"><button class="btn del" data-rs="x">Alles zurücksetzen</button><span class="meta">Wie neu installiert.</span></div>
     </div>
     </div></details>
-    <details class="setd" id="outd"><summary><span class="st">Ausgeben</span><span class="sv">Plan, Merkliste, Wünsche</span></summary><div class="sdb">
+    <details class="setd adv" id="outd"><summary><span class="st">Ausgeben</span><span class="sv">Plan, Merkliste, Wünsche</span></summary><div class="sdb">
     <p class="meta">Als Liste zum Ausdrucken (im Browser öffnen, dann drucken oder als PDF speichern) oder als Tabelle für Excel. Wähle zuerst, was ausgegeben wird.</p>
     <div class="seg" id="outw" role="group" aria-label="Was ausgeben" style="margin-top:10px">
       <button type="button" class="chip" data-ow="plan" aria-pressed="true">Plan</button><button type="button" class="chip" data-ow="wish" aria-pressed="false">Merkliste</button><button type="button" class="chip" data-ow="gift" aria-pressed="false">🎁 Wünsche</button><button type="button" class="chip" data-ow="all" aria-pressed="false">Alles</button>
@@ -133,6 +135,7 @@
     </ol>
     <p class="meta">Danach startet der Hörplan wie eine App, ohne Adresszeile, und funktioniert auch offline. Auf dem iPhone: in Safari auf „Teilen“ und „Zum Home-Bildschirm“.</p>
     </div></details>
+    <div class="acts advw"><button type="button" class="btn" id="advb" aria-expanded="false">Weitere Einstellungen</button></div>
     <p class="meta" id="appver" style="margin-top:14px"><a href="datenschutz.html">Datenschutzhinweise</a> · Version <span id="vno"></span></p>
   </section>
 </main>

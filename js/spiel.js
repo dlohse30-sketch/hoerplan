@@ -1,5 +1,5 @@
 /* Hörplan – spiel: Hörer-Stufen, Abzeichen, Mammut-Reihen, Erfolge-Tab */
-import {isWish} from './grundlagen.js';
+import {isWish, simple} from './grundlagen.js';
 import {V} from './zustand.js';
 import {$, S, esc, hm, kOf, persist, serKey, store, today} from './grundlagen.js';
 import {saveLocal, schedule} from './speichern.js';
@@ -291,7 +291,7 @@ export function achSync(silent) {
 }
 /* Für das Feier-Fenster: nur, was die bestehenden Feiern nicht schon zeigen */
 export function achEvents() {
-  if (!S.gam) return [];
+  if (!S.gam || simple()) return [];
   let qe = [];
   try {
     qe = questEvents();

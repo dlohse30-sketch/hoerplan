@@ -135,6 +135,11 @@ export const S = {
   cpz: {a: -1, b: -1} /* Audible-Abo pausiert von Monat a bis b */,
   spdH: [] /* Verlauf der Hörgeschwindigkeit: [[Datum, Wert], …] */,
   gopt: {len: true, link: true, ed: true} /* Wunschliste teilen: Längen, Links, „genau diese Ausgabe“ */,
+  ui: '' /* Ansicht: 'simple' (einfach), 'all' (alle Funktionen), '' (noch nicht gewählt) */,
+  uiT: 0,
+  uiAt: '' /* seit wann einfach */,
+  onbAt: '' /* Tag der Einrichtung */,
+  hint: {more: 0, ser: 0, drv: '', bk: 0} /* einmalige Hinweise */,
   thg: {} /* Danke: eigene Anrede je Person {name klein: Anrede} */,
   gl: {} /* benannte Wunschlisten: {id: {n: Name, o: [Reihenfolge], x: [nicht dabei], t, del}} */,
   glCur: 'std',
@@ -190,6 +195,22 @@ export function loadExtra(d) {
   if (typeof d.pcov === 'boolean') S.pcov = d.pcov;
   logFixMerge(d.logFix);
   if (typeof d.glCur === 'string' && /^[a-z0-9]{1,20}$/.test(d.glCur)) S.glCur = d.glCur;
+  if (['simple', 'all'].includes(d.ui) && (+d.uiT || 0) >= S.uiT) {
+    S.ui = d.ui;
+    S.uiT = +d.uiT || 0;
+  }
+  if (typeof d.onbAt === 'string' && /^\d{4}-\d\d-\d\d$/.test(d.onbAt) && !S.onbAt) S.onbAt = d.onbAt;
+  if (typeof d.uiAt === 'string' && /^\d{4}-\d\d-\d\d$/.test(d.uiAt) && (!S.uiAt || d.uiAt < S.uiAt)) S.uiAt = d.uiAt;
+  if (d.hint && typeof d.hint === 'object') {
+    const h = d.hint,
+      rk = x => ['', 'later', 'done'].indexOf(x);
+    S.hint = {
+      more: h.more || S.hint.more ? 1 : 0,
+      ser: h.ser || S.hint.ser ? 1 : 0,
+      bk: h.bk || S.hint.bk ? 1 : 0,
+      drv: rk(h.drv) > rk(S.hint.drv) ? h.drv : S.hint.drv
+    };
+  }
   if (d.thg && typeof d.thg === 'object' && !Array.isArray(d.thg)) {
     const o = {...S.thg};
     for (const k in d.thg) if (typeof d.thg[k] === 'string') o[String(k).slice(0, 80)] = d.thg[k].slice(0, 120);
@@ -240,6 +261,17 @@ export function logFixApply() {
   }
 }
 /* Reihen-Status lesen: '' (aktiv), 'pause' oder 'end' */
+/* Anteil des Monats, der bis heute gehört sein sollte. Im Monat der Einrichtung zählt erst ab diesem Tag. */
+export function expFrac(k, day, dim) {
+  const o = S.onbAt;
+  if (o && +o.slice(0, 4) * 12 + +o.slice(5, 7) - 1 === k) {
+    const s0 = +o.slice(8, 10);
+    if (s0 > 1) return Math.max(0, day - s0) / (dim - s0 + 1);
+  }
+  return day / dim;
+}
+/* Einfacher Modus: gewählt oder (ohne Wahl) eine ganz neue, leere App */
+export const simple = () => S.ui === 'simple' || (!S.ui && !S.onb && !S.books.length);
 export const serState = k => (S.serSt[k] && S.serSt[k].st) || '';
 export const extraOut = () => ({
   log: S.log,
@@ -249,6 +281,11 @@ export const extraOut = () => ({
   cred: S.cred,
   srcMig: S.srcMig,
   onb: S.onb,
+  ui: S.ui,
+  uiT: S.uiT,
+  uiAt: S.uiAt,
+  onbAt: S.onbAt,
+  hint: S.hint,
   ach: S.ach,
   gam: S.gam,
   qst: S.qst,

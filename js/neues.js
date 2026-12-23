@@ -6,6 +6,20 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-23-31',
+    d: '2026-12-23',
+    p: [
+      {
+        t: 'Neu: „Einfach“ oder „Alle Funktionen“ (⚙ → Ansicht). Neue Nutzer·innen starten mit dem Wichtigsten, Reihen erscheinen von selbst. Bei dir bleibt alles, wie es ist.',
+        go: {tab: 'set', el: '#uibox'}
+      },
+      {
+        t: 'Die Einrichtung führt jetzt Schritt für Schritt: Quelle samt Guthaben bzw. Spotify-Stunden, Hörzeit, erste Bücher mit Vorschau und Sicherung mit Google Drive.'
+      },
+      {t: 'Neues Video (1:45) mit Einrichtung, Geschenken und Danke.', go: {tab: 'set', open: 'Was kann der Hörplan?'}}
+    ]
+  },
+  {
     v: '2026-12-23-30',
     d: '2026-12-23',
     p: [

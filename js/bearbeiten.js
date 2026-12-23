@@ -5,7 +5,7 @@ import {fdate} from './grundlagen.js';
 import {giftDetails, giftList, giftOpen, glGet, glLists, glTouch, giftedSheet} from './wunsch.js';
 import {speedLog} from './verlauf.js';
 import {toWish, wishEnd, wishPlanSheet} from './merkliste.js';
-import {WM, WY, isWish, wishList} from './grundlagen.js';
+import {WM, WY, isWish, simple, wishList} from './grundlagen.js';
 import {V} from './zustand.js';
 import {LOCAL_DL} from './geraet.js';
 import {
@@ -121,11 +121,11 @@ export function openSheet(id, preset) {
     `<div class="shxw"><button type="button" class="shx" id="f_close" aria-label="Fenster schließen">✕</button></div><h3>${b ? 'Buch bearbeiten' : ins ? (ins.after ? 'Neues Buch danach' : 'Neues Buch davor') : 'Neues Buch'}</h3>
   <div class="fcov">${d.id && covOf(d.id) ? `<img src="${covOf(d.id)}" alt="Cover" class="cv cvl" data-covimg="f">` : '<span class="cv cvl cvn" aria-hidden="true" data-covimg="f">🎧</span>'}<span class="fcb"><span class="btn filebtn sm">Cover aus Screenshot<input type="file" id="f_covf" accept="image/*" aria-label="Screenshot mit Cover wählen"></span>${d.id && covOf(d.id) ? '<button type="button" class="btn sm" id="f_covdel">Cover entfernen</button>' : ''}<button type="button" class="lnk hide" data-covadj="f" id="f_covadj">Ausschnitt anpassen</button></span></div><span class="covs hide" data-covsl="f"></span>
   <label class="f" for="f_t">Titel</label><input type="text" id="f_t" value="${esc(d.title)}" autocomplete="off">
-  <div class="g2"><div><label class="f" for="f_a">Autor·in</label><input type="text" id="f_a" value="${esc(d.author)}" autocomplete="off"></div><div><label class="f" for="f_n">Sprecher·in</label><input type="text" id="f_n" value="${esc(d.narrator)}" autocomplete="off"></div></div>
-  <label class="f" for="f_s">Reihe</label><input type="text" id="f_s" value="${esc(d.series)}" placeholder="z. B. Sturmlicht-Chroniken 3" autocomplete="off">
+  <div class="g2"><div><label class="f" for="f_a">Autor·in</label><input type="text" id="f_a" value="${esc(d.author)}" autocomplete="off"></div><!--mv--><div><label class="f" for="f_n">Sprecher·in</label><input type="text" id="f_n" value="${esc(d.narrator)}" autocomplete="off"></div><!--/mv--></div>
+  <!--mv--><label class="f" for="f_s">Reihe</label><input type="text" id="f_s" value="${esc(d.series)}" placeholder="z. B. Sturmlicht-Chroniken 3" autocomplete="off">
   <label class="f" for="f_g">Genre</label><input type="text" id="f_g" list="f_gl" value="${esc(d.genre)}" autocomplete="off"><datalist id="f_gl">${genreList()
     .map(g => `<option value="${esc(g)}">`)
-    .join('')}</datalist>
+    .join('')}</datalist><!--/mv-->
   <span class="lbl">Länge</span><div class="hm"><input type="number" id="f_dh" min="0" inputmode="numeric" aria-label="Länge Stunden" value="${Math.floor(d.min / 60)}"> Std. <input type="number" id="f_dm" min="0" max="59" inputmode="numeric" aria-label="Länge Minuten" value="${d.min % 60}"> Min.</div>
   <div class="g3"><div><label class="f" for="f_y">Jahr</label><select id="f_y">${yearRange(d.year)
     .map(y => `<option${y === d.year ? ' selected' : ''}>${y}</option>`)
@@ -133,7 +133,7 @@ export function openSheet(id, preset) {
       ''
     )}<option value="${WY}"${d.year === WY ? ' selected' : ''}>🔖 Merkliste</option></select></div><div><label class="f" for="f_q">Quartal</label><select id="f_q">${[1, 2, 3, 4].map(q => `<option value="${q}"${q === qn ? ' selected' : ''}>Q${q}</option>`).join('')}</select></div><div><label class="f" for="f_m">Monat</label><select id="f_m"></select></div></div>
   <span class="lbl">Status</span><div class="seg" id="f_st">${ST.map(([k, l]) => `<button type="button" class="chip" data-st="${k}">${l}</button>`).join('')}</div>
-  <span class="lbl">Fortschritt</span>
+  <!--mv--><span class="lbl">Fortschritt</span>
   <div class="g2"><div><span class="meta">Gehört (Std. : Min.)</span><div class="hm"><input type="number" id="f_hh" min="0" inputmode="numeric" aria-label="Gehört Stunden"> : <input type="number" id="f_hm" min="0" max="59" inputmode="numeric" aria-label="Gehört Minuten"></div></div><div><span class="meta">Restzeit laut Hörbuch-App</span><div class="hm"><input type="number" id="f_rh" min="0" inputmode="numeric" aria-label="Rest Stunden"> : <input type="number" id="f_rm" min="0" max="59" inputmode="numeric" aria-label="Rest Minuten"></div></div></div>
   <input type="range" id="f_p" min="0" max="100" step="1" aria-label="Fortschritt in Prozent"><span class="meta" id="f_pt" aria-live="polite"></span>
   <span class="lbl">Quelle</span><div class="seg" id="f_src">${SRC.map(([k, l]) => `<button type="button" class="chip" data-src="${k}" aria-pressed="${k === d.src}">${l}</button>`).join('')}</div>
@@ -142,11 +142,11 @@ export function openSheet(id, preset) {
   <label class="chk${d.owned ? ' hide' : ''}" id="f_gw"><input type="checkbox" id="f_gift"${d.gift ? ' checked' : ''}> 🎁 Auf meiner Wunschliste</label>
   ${d.giftFrom || d.giftAt ? `<p class="meta">🎁 Geschenk${d.giftFrom ? ' von ' + esc(d.giftFrom) : ''}${d.giftAt ? ', ' + fdate(d.giftAt) : ''}${d.id && find(d.id) ? ` · <button type="button" class="lnk" data-a="gifted">ändern</button> · ${d.thankAt ? `💝 bedankt am ${fdate(d.thankAt)} <button type="button" class="lnk" data-a="thank">zurücknehmen</button>` : '<button type="button" class="lnk" data-a="thank">als bedankt markieren</button>'}` : ''}</p>` : ''}
   <label class="chk"><input type="checkbox" id="f_en"${d.lang === 'en' ? ' checked' : ''}> Englische Ausgabe</label>
-  <label class="chk"><input type="checkbox" id="f_pin"${d.pinned ? ' checked' : ''}> Fest in diesem Monat (beim Umplanen nicht verschieben)</label>
+  <label class="chk"><input type="checkbox" id="f_pin"${d.pinned ? ' checked' : ''}> Fest in diesem Monat (beim Umplanen nicht verschieben)</label><!--/mv-->
   <span class="lbl">Bewertung</span><div class="stars" id="f_r">${[1, 2, 3, 4, 5].map(i => `<button type="button" aria-label="${i} von 5 Sternen">★</button>`).join('')}</div>
-  <label class="f" for="f_d">Fertig gehört am</label><input type="date" id="f_d" value="${esc(d.done)}">
+  <!--more--><!--mv--><label class="f" for="f_d">Fertig gehört am</label><input type="date" id="f_d" value="${esc(d.done)}">
   <label class="f" for="f_th">Gedanken / Lieblingsstelle</label><textarea id="f_th" placeholder="Erscheint bei den Highlights (ab 4 Sternen)">${esc(d.thought)}</textarea>
-  <label class="f" for="f_x">Notiz</label><textarea id="f_x">${esc(d.note)}</textarea>
+  <label class="f" for="f_x">Notiz</label><textarea id="f_x">${esc(d.note)}</textarea><!--/mv-->
   <div class="acts"><button class="btn pri" id="f_save">Speichern</button><button class="btn" id="f_cancel">Abbrechen</button></div>
   ${
     b
@@ -156,6 +156,17 @@ export function openSheet(id, preset) {
   ${b.cid ? `<div class="box colinfo"><b>Buch ${b.ci} von ${b.cn}</b> aus dem Sammelband „${esc(b.ct)}“<p class="meta">Die Restzeit aus Audible gilt für den ganzen Band – beim Hörstand „Rest im Sammelband“ wählen. Gekauft wird der Band nur einmal.</p><div class="acts"><button class="btn" data-a="join">Wieder zu einem Hörbuch zusammenfügen</button></div></div>` : b.reOf ? '' : `<div class="acts"><button class="btn" data-a="split">${colKnown(b.title) ? 'Sammelband: in die enthaltenen Bücher aufteilen' : 'Enthält mehrere Bücher? Aufteilen'}</button></div>`}`
       : ''
   }`;
+  if (simple()) {
+    const sh = $('#shc'),
+      mv = [];
+    let h = sh.innerHTML.replace(/<!--mv-->([\s\S]*?)<!--\/mv-->/g, (_, x) => (mv.push(x), ''));
+    const open = !!(d.narrator || d.series || d.note || d.thought || d.giftFrom || d.heard || d.lang || d.pinned);
+    h = h.replace(
+      '<!--more-->',
+      `<details class="fmore"${open ? ' open' : ''}><summary>Mehr: Sprecher, Reihe, Fortschritt, Quelle, Notiz …</summary>${mv.join('')}</details>`
+    );
+    sh.innerHTML = h;
+  }
   fillMonths(qn, d.month);
   wishUI();
   syncProg();
@@ -1177,6 +1188,8 @@ export function init() {
   $('#dl').addEventListener('click', async () => {
     try {
       await LOCAL_DL.save({filename: `hoerplan-${today()}.json`, data: exportText(withCov())});
+      S.hint.bk = 1;
+      persist();
       toast('Sicherung gespeichert');
     } catch (e) {
       showText();

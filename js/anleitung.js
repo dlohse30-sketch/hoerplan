@@ -114,14 +114,30 @@ export const GUIDE = [
     k: 'Einrichten oder erst mit Beispieldaten umsehen.',
     go: {tab: 'set', open: 'Ausprobieren'},
     s: [
-      'Auf der leeren Startseite „Jetzt einrichten“ tippen: wo du hörst und wie viel pro Tag.',
-      'Erste Bücher per Screenshot holen oder eintippen.',
-      '„Umplanen“ verteilt sie auf die Monate.'
+      'Auf der leeren Startseite „Jetzt einrichten“ tippen. Die Einrichtung fragt Schritt für Schritt: wo du hörst (bei Audible auch das Guthaben, bei Spotify die Stunden), wie viel pro Tag, deine ersten Bücher und ob du mit Google Drive sichern willst.',
+      'Bücher per Screenshot holen oder direkt in der Einrichtung eintippen. Eine Vorschau zeigt, wie „Umplanen“ sie auf die Monate verteilt.',
+      'Jeder Schritt lässt sich überspringen, die Sicherung auch auf „Später“ legen. Oben auf der Startseite zeigt „Erste Schritte“, was noch fehlt.'
     ],
     tip: [
+      'Schon auf einem anderen Gerät? In der Einrichtung „Mit Google Drive verbinden“ tippen – dein Plan kommt dann von dort.',
       'Zum Umsehen ohne eigene Daten: ⚙ → Ausprobieren. Dein Plan bleibt dabei unberührt.',
       'Nach jedem Update zeigt die App, was neu ist. Nachlesen: ⚙ → Anleitung → „Was ist neu?“.',
       'Als App auf dem Startbildschirm startet der Hörplan schneller und läuft auch offline: ⚙ → Als App auf den Startbildschirm.'
+    ]
+  },
+  {
+    t: 'Einfach oder alle Funktionen',
+    k: 'Mit dem Wichtigsten starten, mehr jederzeit zuschalten.',
+    go: {tab: 'set', el: '#uibox'},
+    s: [
+      'Neu eingerichtet startet der Hörplan „Einfach“: Plan, Merkliste 🔖 und Statistik. Wer schon Bücher hatte, sieht weiter alle Funktionen.',
+      'Umschalten: ⚙ → Ansicht → „Einfach“ oder „Alle Funktionen“.',
+      'Einfach heißt: Im Buch stehen Titel, Autor, Länge, Monat, Status und Bewertung; der Rest liegt unter „Mehr“. Die Statistik zeigt Überblick und Highlights, „Mehr Auswertungen“ den Rest. Seltene Einstellungen liegen unter „Weitere Einstellungen“.'
+    ],
+    tip: [
+      'Der Reiter „Reihen“ erscheint von selbst, sobald zwei Bücher einer Reihe im Plan stehen. Erfolge und Feiern gibt es nur bei „Alle Funktionen“.',
+      'Nach 10 Büchern oder einem Monat fragt die App einmal, ob du mehr sehen möchtest.',
+      'Ausprobieren mit Beispieldaten zeigt immer alle Funktionen. Danach ist deine Ansicht wieder wie vorher.'
     ]
   },
   {

@@ -1,5 +1,5 @@
 /* Hörplan – aufgaben: Monats-Aufgaben mit Stufen, Wahl, Joker (Bronze/Silber/Gold) und Ziehung */
-import {isWish} from './grundlagen.js';
+import {isWish, simple} from './grundlagen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -441,7 +441,7 @@ export function questEvents() {
       draw: k
     });
   }
-  return S.gam ? ev : [];
+  return S.gam && !simple() ? ev : [];
 }
 export function drawInner(k) {
   const st = qState(),
@@ -766,7 +766,7 @@ let popWait = false;
 export function questPopup() {
   try {
     const q = questEnsure();
-    if (!q || q.pz || !q.v || q.ch != null || q.pop || !S.gam || today() > qDeadline(q)) return;
+    if (!q || q.pz || !q.v || q.ch != null || q.pop || !S.gam || simple() || today() > qDeadline(q)) return;
     /* Ist gerade ein anderes Fenster offen (z. B. der Monatsrückblick), warten, bis es geschlossen ist */
     const tryOpen = n => {
       if (!S.qst || S.qst[curK()] !== q || q.pop || q.ch != null) return;

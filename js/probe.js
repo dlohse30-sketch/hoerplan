@@ -17,7 +17,7 @@ export async function demoStart() {
     if (!d || !Array.isArray(d.books)) throw 0;
     demoShift(d);
     if (d.covers && typeof d.covers === 'object') await demoCovers(d.covers);
-    const p = {...(d.set || {}), books: d.books, speed: +d.speed || 1, onb: true};
+    const p = {...(d.set || {}), books: d.books, speed: +d.speed || 1, onb: true, ui: 'all', uiT: 1};
     localStorage.setItem('hoerplan.demo', JSON.stringify(p));
     sessionStorage.setItem('hpDemo', '1');
     location.reload();
@@ -221,7 +221,7 @@ export function init() {
     b.className = 'demob';
     b.setAttribute('role', 'status');
     b.innerHTML =
-      '<span><b>Probemodus</b> · Beispieldaten – dein eigener Plan bleibt unberührt</span><button type="button" id="demoend">Beenden</button>';
+      '<span><b>Probemodus</b> · Beispiel zeigt alle Funktionen – dein eigener Plan bleibt unberührt</span><button type="button" id="demoend">Beenden</button>';
     document.body.prepend(b);
     document.body.classList.add('demo');
   }

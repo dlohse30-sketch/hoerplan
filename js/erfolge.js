@@ -1,5 +1,5 @@
 /* Hörplan – erfolge */
-import {isWish} from './grundlagen.js';
+import {isWish, simple} from './grundlagen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -201,7 +201,7 @@ export function afterDone(beforeArr, newIds) {
   try {
     ev.push(...achEvents());
   } catch (e) {}
-  if (ev.length && S.gam)
+  if (ev.length && S.gam && !simple())
     setTimeout(() => {
       if (!$('#ov2').classList.contains('hide')) return;
       clearTimeout(V.tt);

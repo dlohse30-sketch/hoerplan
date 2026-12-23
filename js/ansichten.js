@@ -2,7 +2,7 @@
 import {covOf} from './cover.js';
 import {hlHTML, tempoHTML, wdHTML} from './verlauf.js';
 import {renderWish} from './merkliste.js';
-import {isWish} from './grundlagen.js';
+import {expFrac, isWish, simple} from './grundlagen.js';
 import {V} from './zustand.js';
 import {
   $,
@@ -42,6 +42,7 @@ import {genreBars, heatHTML, keyBars} from './auswertung.js';
 import {credSum, monthBadges, srcSetHTML} from './quellen.js';
 import {narHTML, renderNext, renderSeries} from './reihen.js';
 import {renderAch, renderAchTeaser} from './spiel.js';
+import {uiRender} from './einfach.js';
 import {pauseText, qPlanSet} from './aufgaben.js';
 import {DRV, driveLine} from './drive.js';
 /* ---------- Kopfbereich ---------- */
@@ -102,7 +103,7 @@ export function renderHero() {
     if (v === cur) {
       const day = t.getDate(),
         left = dim - day + 1,
-        exp = (P * day) / dim,
+        exp = P * expFrac(cur, day, dim),
         d = H - exp;
       mk2.style.left = `calc(${(exp / P) * 100}% - 1px)`;
       mk2.classList.remove('hide');
@@ -341,7 +342,15 @@ export function renderStats() {
     ['vt', 'Verteilung'],
     ['hl', 'Highlights']
   ];
-  const tabHTML = `<div class="asub" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${statSub === k}" class="${statSub === k ? 'on' : ''}" data-ssub="${k}">${t}</button>`).join('')}</div>`;
+  const few = simple() && !V.statAll;
+  if (few && !['ov', 'hl'].includes(statSub)) statSub = 'ov';
+  const tabHTML = `<div class="asub" role="tablist">${tabs
+    .filter(([k]) => !few || k === 'ov' || k === 'hl')
+    .map(
+      ([k, t]) =>
+        `<button role="tab" aria-selected="${statSub === k}" class="${statSub === k ? 'on' : ''}" data-ssub="${k}">${t}</button>`
+    )
+    .join('')}${few ? '<button type="button" class="lnk smore" data-sall>Mehr Auswertungen</button>' : ''}</div>`;
   if (statSub === 'hl') {
     el.innerHTML = tabHTML + hlHTML();
     return;
@@ -570,6 +579,9 @@ export function render() {
   try {
     renderAchTeaser();
   } catch (e) {}
+  try {
+    uiRender();
+  } catch (e) {}
   $('#undo').disabled = !undoStack.length;
   try {
     maybeRecap();
@@ -613,6 +625,11 @@ export function init() {
   ).join('');
   sp = {mode: 'year', k: ymi(T.getFullYear(), T.getMonth() + 1), from: null, to: null};
   $('#vstats').addEventListener('click', e => {
+    if (e.target.closest('[data-sall]')) {
+      V.statAll = true;
+      renderStats();
+      return;
+    }
     const c = e.target.closest('[data-sm]');
     if (c) {
       const [a, b] = range();

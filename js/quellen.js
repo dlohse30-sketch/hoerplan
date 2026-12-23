@@ -100,38 +100,6 @@ export function srcSetHTML() {
   ${credSumHTML()}${rows.length ? `<details class="bcd"><summary><span class="bcn">Monate anzeigen</span><span class="meta">${rows.length}</span></summary><ul class="dl">${rows.map(r => `<li><span>${mLabel(r.k)}</span><small>${r.need ? `<span class="${r.bal < 0 ? 'w2' : ''}">${r.need} kaufen · Guthaben ${r.bal}</span>` : ''}${r.need && r.spo ? ' · ' : ''}${r.spo ? `<span class="${r.spo > S.spoQ * 60 ? 'w2' : ''}">Spotify ${Math.round(r.spo / 60)}/${S.spoQ} Std.</span>` : ''}</small></li>`).join('')}</ul></details>` : '<p class="meta">In den nächsten 12 Monaten ist nichts zu kaufen und keine Spotify-Zeit geplant.</p>'}`;
 }
 
-/* ---------- Einstieg für neue Nutzer ---------- */
-
-export function openOnboard() {
-  sheetOnly('ob');
-  V.ob = {src: S.defSrc || 'aud', day: 60};
-  openSheet2(`<h3>Willkommen beim Hörplan</h3>
-  <p class="tagl">Planen. Hören. Abhaken.</p>
-  <details class="bcd tvd"><summary><span class="bcn">▶ Kurzes Video: Was kann der Hörplan?</span><span class="meta">1:45</span></summary><video class="tvid" controls playsinline preload="none" poster="media/teaser.jpg" src="media/teaser.mp4" aria-label="Video: Was kann der Hörplan?"></video></details>
-  <p class="meta">Dein eigener, privater Plan: Niemand sonst sieht deine Bücher (<a href="datenschutz.html">Datenschutz</a>). Drei kurze Fragen, dann geht es los.</p>
-  <span class="lbl">1. Wo hörst du meistens?</span>
-  <div class="seg" id="obsrc">${SRC.map(([k, l]) => `<button type="button" class="chip" data-obs="${k}" aria-pressed="${k === V.ob.src}">${l}</button>`).join('')}</div>
-  <label class="f" for="obt">2. Wie viel hörst du ungefähr pro Tag? <span id="obv"></span></label>
-  <input type="range" id="obt" min="15" max="300" step="15" value="${V.ob.day}" class="rng" aria-label="Hörzeit pro Tag">
-  <span class="lbl">3. Deine ersten Bücher</span>
-  <p class="meta">Am schnellsten: Screenshots deiner Bibliothek oder Merkliste in Audible bzw. Spotify. Die App liest Titel, Autor und Länge. Danach verteilt „Umplanen“ die Bücher auf die Monate.</p>
-  <div class="acts"><span class="btn filebtn pri" id="obimp">Per Screenshot importieren<input type="file" id="obf" accept="image/*" multiple aria-label="Screenshots auswählen"></span><button class="btn" id="obadd">Buch eintippen</button></div>
-  <div class="acts"><button class="btn" id="obdone">Erst einmal umsehen</button></div>
-  <p class="meta"><a href="#" data-guide>Anleitung: alle Funktionen ansehen</a></p>`);
-  $('#obv').textContent = hm(V.ob.day) + ' Std.';
-}
-export function obFinish() {
-  if (!V.ob) return;
-  S.defSrc = V.ob.src;
-  S.pm = 'own';
-  S.perDay = V.ob.day;
-  S.onb = true;
-  V.ob = null;
-  persist();
-  closeSheet2();
-  render();
-}
-
 export function init() {
   $('#vset').addEventListener('change', e => {
     const id = e.target.id;
@@ -151,40 +119,5 @@ export function init() {
     if (id === 'cp') S.cred.per = int(e.target.value, 0, 12, 1);
     persist();
     render();
-  });
-  $('#sh2').addEventListener('click', e => {
-    if (!V.ob) return;
-    const c = e.target.closest('[data-obs]');
-    if (c) {
-      V.ob.src = c.dataset.obs;
-      for (const x of document.querySelectorAll('#obsrc [data-obs]')) x.setAttribute('aria-pressed', x === c);
-      return;
-    }
-    if (e.target.id === 'obadd') {
-      obFinish();
-      openSheet(null);
-      return;
-    }
-    if (e.target.id === 'obdone') {
-      obFinish();
-      return;
-    }
-  });
-  $('#sh2').addEventListener('input', e => {
-    if (V.ob && e.target.id === 'obt') {
-      V.ob.day = +e.target.value;
-      $('#obv').textContent = hm(V.ob.day) + ' Std.';
-    }
-  });
-  $('#sh2').addEventListener('change', e => {
-    if (V.ob && e.target.id === 'obf') {
-      const f = [...e.target.files];
-      e.target.value = '';
-      obFinish();
-      if (f.length) runImport(f);
-    }
-  });
-  $('#list').addEventListener('click', e => {
-    if (e.target.closest('#obopen')) openOnboard();
   });
 }

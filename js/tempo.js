@@ -1,5 +1,5 @@
 /* Hörplan – tempo */
-import {WK, audBuy, find, isWish, spoPlus, wishList} from './grundlagen.js';
+import {WK, audBuy, expFrac, find, isWish, spoPlus, wishList} from './grundlagen.js';
 import {credPaused} from './quellen.js';
 import {V} from './zustand.js';
 import {
@@ -289,7 +289,7 @@ export function renderHint0() {
   const bs = S.books.filter(b => kOf(b) === p.cur),
     P0 = sum(bs, planOf),
     H0 = sum(bs, heardOf),
-    behind = (P0 * t.getDate()) / dim - H0;
+    behind = P0 * expFrac(p.cur, t.getDate(), dim) - H0;
   let msg = '';
   if (p.backlog > 600) msg = `Aus früheren Monaten sind noch ${fmt(p.backlog / S.speed)} offen.`;
   else if (behind > 600) msg = `Du liegst in diesem Monat ${fmt(behind / S.speed)} hinter dem Plan.`;

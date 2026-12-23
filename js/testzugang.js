@@ -21,7 +21,8 @@ import {render} from './ansichten.js';
 import {exportText, importText, openSheet, setTab} from './bearbeiten.js';
 import {buildImport} from './import.js';
 import {logDelta} from './erfolge.js';
-import {credPlan, openOnboard} from './quellen.js';
+import {credPlan} from './quellen.js';
+import {firstSteps, openOnboard, serCount, setMode, uiRender} from './einfach.js';
 import {openStand} from './hoerstand.js';
 import {qEval, qKey, qPlanBooks, qSave, qTasks, questEnsure, questEvents} from './aufgaben.js';
 import {DRV, driveOff, driveOn, driveSync} from './drive.js';
@@ -41,6 +42,9 @@ export function init() {
     },
     get pending() {
       return pending;
+    },
+    get V() {
+      return V;
     },
     get tab() {
       return V.tab;
@@ -66,6 +70,10 @@ export function init() {
     openSheet,
     openStand,
     openOnboard,
+    firstSteps,
+    serCount,
+    setMode,
+    uiRender,
     openReset,
     buildImport,
     credPlan,

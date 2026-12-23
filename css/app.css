@@ -423,3 +423,18 @@ nav.tabs .wrap{gap:2px}nav.tabs button{font-size:14px}nav.tabs button.tgear{flex
 .gfc{margin-top:8px}
 #wmode{gap:5px}#wmode .chip{padding-left:11px;padding-right:11px;font-size:14px}
 .ttext{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--soft);border-radius:10px;padding:10px 12px;margin:10px 0}.tsel li.off{opacity:.55}.tsel .chk{margin-top:0;font-weight:600}
+/* Einfacher Modus */
+body.simple #tab-ach,body.simple:not(.hasser) #tab-series{display:none}
+body.simple:not(.advon) .setd.adv{display:none}
+.advw{display:none}body.simple .advw{display:flex}
+.uibox .seg{margin-top:8px}
+.fmore{margin-top:14px;border-radius:12px;background:var(--soft);padding:2px 12px 10px}
+.fmore>summary{padding:10px 0 4px;font-weight:700;cursor:pointer}
+#shc .g2>div:only-child{grid-column:1/-1}
+.smore{margin-left:auto;align-self:center;font-size:14px}
+.fsb{margin-top:10px;border-radius:12px;background:rgba(255,255,255,.12);padding:10px 12px;font-size:14px}
+.fsb ul{list-style:none;margin:6px 0 0;padding:0}.fsb li{padding:3px 0}.fsb li.ok{opacity:.7}
+.fsb .lnk{color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;padding:0;background:none;border:0;text-align:left}
+.obdots{display:flex;gap:6px;margin:4px 0 10px}.obdots i{width:8px;height:8px;border-radius:50%;background:var(--line,#ccd)}.obdots i.ok{background:var(--acc)}.obdots i.on{background:var(--acc);width:22px;border-radius:4px}
+.obnav{margin-top:16px}.obform{margin-top:10px}
+.obbl small{white-space:nowrap}
