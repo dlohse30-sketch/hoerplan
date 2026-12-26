@@ -17,6 +17,16 @@ const PLAN = [
     heard: 400,
     status: 'run'
   },
+  {
+    id: 'rr1',
+    title: 'Red Rising (Band 1)',
+    author: 'Pierce Brown',
+    narrator: 'Marco Sven Reinbold',
+    min: 1005,
+    heard: 100,
+    status: 'run'
+  },
+  {id: 'rr2', title: 'Red Rising 2: Im Haus der Feinde', author: 'Pierce Brown', min: 1100, heard: 0, status: 'open'},
   {id: 'w1', title: 'Winnetou I', author: 'Karl May', series: 'Winnetou 1', min: 928, heard: 0, status: 'open'},
   {
     id: 'col:N',
@@ -72,6 +82,11 @@ const must = [
   ],
   ['Player Narnia: abgeschnittenes Wort', 'player-narnia-2.txt', r => r.matchId === 'col:N' && r.remainingMin === 1983],
   ['Player Held aller Zeiten', 'player-held.txt', r => r.matchId === 'h'],
+  [
+    'Neuer Player ohne Buchtitel: über den Autor das laufende Buch',
+    'player-redrising-neu.txt',
+    r => r.matchId === 'rr1' && r.remainingMin === 848
+  ],
   [
     'Detailseite Sherlock: zweizeiliger Titel, Autor ohne Einleitung',
     'detail-sherlock.txt',

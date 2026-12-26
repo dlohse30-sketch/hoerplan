@@ -6,6 +6,15 @@ import {guideGo} from './anleitung.js';
 
 export const NEWS = [
   {
+    v: '2026-12-26-34',
+    d: '2026-12-26',
+    p: [
+      {
+        t: 'Hörstand per Screenshot klappt wieder mit dem neuen Audible-Player: Er zeigt nur das Kapitel, nicht den Buchtitel. Die App erkennt das Buch jetzt am Autor bzw. Sprecher oder nimmt das oben gewählte Buch.'
+      }
+    ]
+  },
+  {
     v: '2026-12-23-33',
     d: '2026-12-23',
     p: [

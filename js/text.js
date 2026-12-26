@@ -515,6 +515,28 @@ export function hpScan(text, books) {
   return best;
 }
 /* Player-Leiste: Titel und Restzeit */
+/* Buch über Autor oder Sprecher finden: ganzer Name im Text, bevorzugt das laufende Buch, sonst das einzige passende */
+export function hpByPeople(text, books, R) {
+  const T = ' ' + hpNorm(String(text)) + ' ',
+    has = n => {
+      const w = hpNorm(n || '')
+        .split(' ')
+        .filter(x => x.length >= 3);
+      return w.length >= 2 && T.includes(' ' + w.join(' ') + ' ');
+    };
+  let C = books.filter(
+    b =>
+      !/^col:/.test(b.id) &&
+      (has(b.author) ||
+        String(b.narrator || '')
+          .split(/,| und | and /)
+          .some(has))
+  );
+  if (R != null) C = C.filter(b => !b.min || b.min >= R - 5);
+  const run = C.filter(b => b.status === 'run');
+  if (run.length === 1) return run[0];
+  return C.length === 1 ? C[0] : null;
+}
 export function parseStandText(text, books) {
   const L = hpClean(text);
   for (let i = L.length - 1; i >= 0; i--) {
@@ -541,6 +563,8 @@ export function parseStandText(text, books) {
         }
       }
     let b = (t && hpMatch(t, books)) || hpScan(text, books);
+    /* Neuer Audible-Player: kein Buchtitel als Text, nur Kapitel – dann über Autor oder Sprecher (das laufende Buch) */
+    if (!b && !t) b = hpByPeople(text, books, R);
     /* Sammelband im Player: Der Kapiteltitel läuft als Laufschrift, oft ist nur ein Wort sichtbar („Wardrobe - Chapter 4“) */
     if (!b) {
       const col = books.filter(x => /^col:/.test(x.id));

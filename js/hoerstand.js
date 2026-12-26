@@ -217,6 +217,15 @@ export async function standShot(file) {
   }
   if (!V.stand || !$('#hsmsg')) return;
   if (!d || typeof d !== 'object' || !d.title) {
+    const R0 = d && Number.isFinite(+d.remainingMin) && d.remainingMin !== null ? Math.round(+d.remainingMin) : null;
+    if (R0 !== null && standBook()) {
+      /* Restzeit gelesen, aber kein Buchtitel (neuer Player zeigt nur das Kapitel): für das gewählte Buch übernehmen */
+      const sb = standBook();
+      msg.textContent = `Restzeit gelesen: noch ${hm(R0)} Std. Den Buchtitel zeigt der Player nicht – übernommen für „${sb.title}“. Stimmt das Buch nicht, oben auswählen.`;
+      V.stand.mode = 'rem';
+      standInputs(Math.min(R0, sb.min || R0));
+      return;
+    }
     msg.textContent = 'Kein Player erkannt – bitte Restzeit eintippen.';
     return;
   }

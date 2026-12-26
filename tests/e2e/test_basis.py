@@ -42,6 +42,23 @@ def test_hoerstand_ueber_plus_mit_screenshot(app):
     assert 'Held aller Zeiten' in pg.ev("document.querySelector('#hsmsg').textContent")
 
 
+def test_hoerstand_neuer_player_ohne_titel(app):
+    from conftest import ocr_text
+    pg = app()
+    add_books(pg, [{'id': 'rr', 'title': 'Red Rising (Band 1)', 'author': 'Pierce Brown', 'min': 1005, 'heard': 100, 'status': 'run', 'year': 2026, 'month': 12},
+                   {'id': 'rr2', 'title': 'Red Rising 2', 'author': 'Pierce Brown', 'min': 1100, 'year': 2027, 'month': 1}])
+    pg.ev('t=>{window.__ocrStub=[t]}', ocr_text('player-redrising-neu.txt'))
+    pg.click('#fab'); pg.set_input_files('#fabst', {'name': 'x.png', 'mimeType': 'image/png', 'buffer': b'x'})
+    pg.wait_for_function("document.querySelector('#hsmsg')&&/Erkannt/.test(document.querySelector('#hsmsg').textContent)")
+    assert 'Red Rising (Band 1)' in pg.ev("document.querySelector('#hsmsg').textContent")
+    # ohne Autor im Bild: Restzeit wird für das gewählte Buch übernommen
+    pg.ev('hp.closeSheet2()')
+    pg.ev('t=>{window.__ocrStub=[t]}', 'Kapitel 12\n12:57 14 St. 8 M. verbleibend -12:21')
+    pg.click('#fab'); pg.set_input_files('#fabst', {'name': 'x.png', 'mimeType': 'image/png', 'buffer': b'x'})
+    pg.wait_for_function("document.querySelector('#hsmsg')&&/Restzeit gelesen/.test(document.querySelector('#hsmsg').textContent)")
+    assert '14:08' in pg.ev("document.querySelector('#hsmsg').textContent")
+
+
 def test_probemodus_laesst_eigenen_plan_unberuehrt(app):
     pg = app()
     add_books(pg, [{'id': 'mein', 'title': 'Mein Buch', 'min': 600, 'year': 2027, 'month': 1}])

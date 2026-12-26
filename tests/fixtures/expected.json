@@ -590,5 +590,12 @@
   "lengthMin": null,
   "remainingMin": 1744,
   "matchId": "col:N"
+ },
+ "player-redrising-neu.txt": {
+  "title": "Red Rising (Band 1)",
+  "author": null,
+  "lengthMin": null,
+  "remainingMin": 848,
+  "matchId": "rr1"
  }
 }
