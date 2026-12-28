@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BuchZeit – neue Adresse</title>
+<meta http-equiv="refresh" content="2; url=https://dlohse30-sketch.github.io/buchzeit/">
+<link rel="canonical" href="https://dlohse30-sketch.github.io/buchzeit/">
+<style>body{font-family:system-ui,sans-serif;background:#f6f5fb;color:#1d1b4b;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}a{color:#2d2a7a;font-weight:700}</style>
+</head>
+<body>
+<main>
+<h1>Aus „Hörplan“ wird BuchZeit</h1>
+<p>Die App ist umgezogen. Du wirst gleich weitergeleitet.</p>
+<p><a id="go" href="https://dlohse30-sketch.github.io/buchzeit/">Zu BuchZeit</a></p>
+<p style="font-size:14px">Deine Daten sind dort schon da. Tipp: BuchZeit neu auf den Startbildschirm legen und das alte Symbol löschen.</p>
+</main>
+<script>
+/* alten Offline-Speicher (Service Worker) des Hörplans abmelden, dann weiter zur neuen Adresse */
+(async () => {
+  try {
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) if (new URL(r.scope).pathname.startsWith('/hoerplan/')) await r.unregister();
+    if (self.caches) for (const k of await caches.keys()) if (/^hp-/.test(k)) await caches.delete(k);
+  } catch (e) {}
+  const u = 'https://dlohse30-sketch.github.io/buchzeit/' + location.hash;
+  document.getElementById('go').href = u;
+  setTimeout(() => location.replace(u), 800);
+})();
+</script>
+</body>
+</html>
